@@ -1,0 +1,55 @@
+// BUCLE: simulación, orden de cada fotograma y resolución adaptable. No suele hacer falta tocarlo: usa modulo().
+const size = () => {
+  ren.setPixelRatio(ratio);
+  ren.setSize(innerWidth, innerHeight, false);
+  cam.aspect = innerWidth / innerHeight;
+  cam.fov = fov0 = innerWidth < innerHeight ? 75 : 62;
+  cam.updateProjectionMatrix();
+};
+let last = 0,
+  slow = 0,
+  sv = 0;
+const sim = dt => {
+  const n = Math.max(1, Math.ceil(dt * 60));
+  avisar('simular', dt);
+  for (let i = 0; i < n; i++) {
+    mode == 'pie' ? stepMan(dt / n) : stepShip(dt / n);
+  }
+  if (mode == 'pie') heatV = 0;
+  if (mode == 'pie' && (sv += dt) > 5) {
+    sv = 0;
+    save();
+  }
+};
+const frame = t => {
+  const raw = (t - last) / 1000,
+    dt = Math.min(0.1, Math.max(0, raw));
+  last = t;
+  if (play) sim(dt);
+  camera(dt);
+  terrain();
+  if (ready || shown.length) plants(mode == 'pie' ? P.p : S.p, (mode == 'pie' ? P.p : S.p).length() - R - gr0(up(C)));
+  place(t / 1000);
+  avisar('dibujar', dt, t / 1000);
+  ren.render(scene, cam);
+  if (!ready) {
+    const s = shown.length ? Math.max(...shown.map(n => n.l)) : 0;
+    $('msg').textContent = 'Preparando el planeta: detalle ' + s + ' de 18';
+    if ((s >= 17 && want.length < 8) || (t > 25000 && s > 8)) {
+      ready = true;
+      $('play').disabled = false;
+      $('msg').textContent =
+        'Tres planetas y una luna, calculados con fórmulas. Camina, despega y viaja de uno a otro sin cortes.';
+    }
+  }
+  if (play && raw < 0.5) {
+    slow += raw > 0.03 ? 1 : raw < 0.02 ? -0.25 : 0;
+    slow = Math.max(0, slow);
+    if (slow > 25 && ratio > 0.5) {
+      ratio = Math.max(0.5, ratio * 0.8);
+      slow = 0;
+      size();
+    }
+  }
+  requestAnimationFrame(frame);
+};

@@ -1,0 +1,105 @@
+// HUD: objetivo, marcadores y datos en pantalla.
+const nf = (v, d = 0) => v.toLocaleString('es', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' }),
+  km = m => (m < 1000 ? nf(m) + ' m' : m < 1e9 ? nf(m / 1000, m < 1e5 ? 1 : 0) + ' km' : nf(m / 1e9, 1) + ' millones de km');
+let edge = false;
+const mark = (e, p, t) => {
+  const v = p.clone().sub(C),
+    D = v.length();
+  v.applyQuaternion(cq.clone().invert());
+  const w = innerWidth,
+    h = innerHeight,
+    k = h / 2 / Math.tan((cam.fov * Math.PI) / 360);
+  let x = (v.x / Math.abs(v.z || 1)) * k,
+    y = (-v.y / Math.abs(v.z || 1)) * k;
+  const o = v.z > 0;
+  const mx = w / 2 - 70,
+    my = h / 2 - 70,
+    s = Math.max(Math.abs(x) / mx, Math.abs(y) / my);
+  edge = s > 1 || o;
+  if (edge) {
+    const q = s || 1;
+    x /= q;
+    y /= q;
+  }
+  e.hidden = false;
+  const fr = x > w / 2 - 215;
+  e.classList.toggle('r', fr);
+  e.style.transform = `translate(${w / 2 + x}px,${h / 2 + y}px)` + (fr ? ' translateX(-100%)' : '');
+  e.textContent = t + ' · ' + km(D);
+};
+const OB = ['Camina hasta la nave y {pulsa} {entrar}', 'Despega: {acelerar} o {subir}', 'Sube hasta el espacio, a 100 km'];
+const goalT = () => {
+  if (obj < 3) return OB[obj];
+  const L = mode == 'pie';
+  if (cru) return 'Viajando a: ' + BD[dest].n;
+  if (open())
+    return L
+      ? 'Vuelve a la nave y vuela hasta la baliza'
+      : S.land && S.p.distanceTo(beacon) < 600
+        ? 'Sal de la nave con {entrar}'
+        : 'Aterriza junto a la baliza: acércate y {pulsa} {aterrizar}';
+  return vis == (1 << BD.length) - 1
+    ? 'Todos los mundos están explorados. Vuela libre'
+    : L
+      ? 'Vuelve a la nave para ir a otro mundo'
+      : '{destino} elige destino (' + BD[dest].n + ') y {hiper} activa el hiperturbo';
+};
+BD.forEach((_, i) => {
+  const e = document.createElement('div');
+  e.id = 'w' + i;
+  e.className = 'mk w';
+  e.hidden = true;
+  $('marcas').append(e);
+});
+document.body.classList.add('pie');
+let uiT = 0;
+const ui = dt => {
+  const L = mode == 'pie';
+  L && P.p.distanceTo(S.p) > 12 ? mark($('m0'), S.p.clone().addScaledVector(up(S.p), 3), 'Nave') : ($('m0').hidden = true);
+  open() ? mark($('m1'), beacon, 'Baliza') : ($('m1').hidden = true);
+  BD.forEach((b, i) => {
+    const e = $('w' + i);
+    if (L || i == act_ || S.p.length() - R < 6e4) e.hidden = true;
+    else {
+      mark(e, BP[i].clone().sub(BP[act_]), b.n);
+      e.classList.toggle('sel', i == dest);
+      if (i != dest && edge) e.hidden = true;
+    }
+  });
+  if (toastT > 0 && (toastT -= dt) <= 0) $('tip').textContent = '';
+  if (toastT <= 0) $('tip').textContent = L && P.p.distanceTo(S.p) < 9 ? tx('{entrar} · Subir a la nave') : '';
+  if ((uiT -= dt) > 0) return;
+  uiT = 0.1;
+  document.body.classList.toggle('pie', L);
+  $('obj').textContent = tx(goalT());
+  const p = L ? P.p : S.p,
+    a = p.length() - R,
+    g = gr0(up(p));
+  $('alt').textContent = km(Math.max(0, a - g - (L ? 0 : 2)));
+  avisar('interfaz', L);
+  const row = [['Mundo', BD[act_].n]].concat(
+    L
+      ? [
+          ['Gravedad', nf(BD[act_].g, 1) + ' m/s²'],
+          ['Jetpack', nf(P.fuel * 100) + ' %'],
+        ].concat(WX.g > 0.05 ? [['Viento', nf(WX.g * 110) + ' km/h']] : [])
+      : [
+          ['Velocidad', S.v.length() < 1000 ? nf(S.v.length() * 3.6) + ' km/h' : nf(S.v.length() / 1000, 1) + ' km/s'],
+          ['Potencia', nf(S.thr * 100) + ' %'],
+          [
+            'Vertical',
+            (q => (q > 0 ? '+' : '') + (Math.abs(q) < 1000 ? nf(q) + ' m/s' : nf(q / 1000, 1) + ' km/s'))(
+              Math.round(S.v.dot(up(S.p))) || 0,
+            ),
+          ],
+          ['Aire', nf(BD[act_].air * Math.exp(-a / 8500) * 100) + ' %'],
+          ['Casco', nf(S.hp * 100) + ' %'],
+        ],
+  );
+  $('st').innerHTML = row.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('');
+};
+modulo({
+  dibujar(dt) {
+    if (ready) ui(dt);
+  },
+});

@@ -1,0 +1,70 @@
+// BASE: motor 3D, escena, uniformes compartidos y registro de módulos.
+// Glosario: T Three.js · V vector · U uniformes de los shaders · BD lista de mundos · act_ mundo activo · R su radio
+// C cámara (respecto al centro del mundo activo) · BP posición de cada mundo · use(i) prepara las fórmulas del mundo i
+const $ = i => document.getElementById(i),
+  T = window.THREE;
+if (!T) {
+  $('msg').textContent = 'No se pudo cargar el motor 3D. Revisa la conexión y recarga la página.';
+  throw Error('three');
+}
+// Una función nueva del juego se registra con modulo({...}). Todos los ganchos son opcionales:
+//   simular(dt) cada paso · aPie(dt) / enNave(dt) según el modo · dibujar(dt,t) cada fotograma · interfaz(aPie) 10 veces por segundo
+//   guardar() devuelve datos para la partida · cargar(datos) · reiniciar() al empezar de nuevo
+const MODULOS = [],
+  modulo = m => MODULOS.push(m),
+  avisar = (gancho, ...x) => {
+    for (const m of MODULOS) m[gancho]?.(...x);
+  };
+const BD = MUNDOS,
+  { setB, N, hei, dirOf, build, pn, ss, hash } = crearRelieve(MUNDOS);
+let R = BD[0].R;
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
+  calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let ren;
+try {
+  ren = new T.WebGLRenderer({ canvas: $('c'), antialias: true, logarithmicDepthBuffer: true });
+} catch (e) {
+  $('msg').textContent = 'Este navegador no tiene WebGL 2, necesario para jugar.';
+  throw e;
+}
+ren.toneMapping = T.ACESFilmicToneMapping;
+let ratio = Math.min(devicePixelRatio || 1, 1.5);
+const scene = new T.Scene(),
+  cam = new T.PerspectiveCamera(62, 1, 0.1, 1e12),
+  sun = V(0.35, 0.55, 0.76).normalize();
+const own = i => {
+  const b = BD[i];
+  return {
+    H: { value: 0 },
+    Up: { value: V(0, 1, 0) },
+    R: { value: b.R / 1000 },
+    ar: { value: b.air },
+    af: { value: 1 },
+    bR: { value: V(...b.bR) },
+    wat: { value: V(...b.wat) },
+    fa: { value: 1 },
+  };
+};
+let act_ = 0;
+const BP = BD.map(b => V(...b.p)),
+  use = i => {
+    setB(i);
+    R = BD[i].R;
+  };
+const U = {
+  ds: { value: new T.Vector4() },
+  sk: { value: 0 },
+  au: { value: 0 },
+  tm: { value: 0 },
+  cf: { value: 1 },
+  ...own(0),
+  cl: { value: 1 },
+  sun: { value: sun },
+  sh: { value: [new T.Vector4(), new T.Vector4()] },
+  lamp: { value: 0 },
+  ip: { value: new T.Matrix4() },
+  cp: { value: V() },
+  cz: { value: V() },
+};
+const ld = '#include <common>\n#include <logdepthbuf_pars_vertex>\n',
+  lf = '#include <common>\n#include <logdepthbuf_pars_fragment>\n';
