@@ -7,7 +7,7 @@ const stepShip = dt => {
   const alt = S.p.length() - R,
     g = gr0(u),
     agl = alt - g,
-    vm = cfg.arc ? 320 + 0.09 * Math.max(0, agl) : 200 + 0.05 * Math.max(0, agl),
+    vm = (cfg.arc ? 320 + 0.09 * Math.max(0, agl) : 200 + 0.05 * Math.max(0, agl)) * mejora('motor'),
     tb = key.ShiftLeft || key.ShiftRight ? (alt > 1e5 ? 6 : 2.5) : 1,
     f = V(0, 0, -1).applyQuaternion(S.q);
   if (!cru) hyp = 0;
@@ -71,7 +71,7 @@ const stepShip = dt => {
     if (D < BD[dest].R * 0.05) {
       cru = false;
       toast('Llegaste a: ' + BD[dest].n + '. {Pulsa} {aterrizar} para bajar', 7);
-      if (dest == act_) dest = (dest + 1) % 4;
+      if (dest == act_) dest = (dest + 1) % BD.length;
     } else {
       if (hyp) hyp = Math.min(1, hyp + dt * 2.5);
       tv.copy(d).multiplyScalar(0.32 * (hyp ? 1 + HX * hyp : 1) * Math.min(alt + 3e4, D));
@@ -106,7 +106,7 @@ const stepShip = dt => {
         cfg.arc ? 35 + 0.32 * vm * Math.min(4, 1 + alt / 5000) : 12 + 0.25 * vm * Math.min(4, 1 + alt / 5000),
       );
     if (key.KeyC)
-      tv.addScaledVector(u, -cfg.arc ? Math.min(25 + 0.25 * vm, 0.9 * agl + 2) : Math.min(12 + 0.1 * vm, 0.4 * agl + 2));
+      tv.addScaledVector(u, -(cfg.arc ? Math.min(25 + 0.25 * vm, 0.9 * agl + 2) : Math.min(12 + 0.1 * vm, 0.4 * agl + 2)));
     if (alt > 3e10 && tv.dot(u) > 0) tv.addScaledVector(u, -tv.dot(u));
   }
   const kx = (key.ArrowRight ? 1 : 0) - (key.ArrowLeft ? 1 : 0),
@@ -145,9 +145,12 @@ const stepShip = dt => {
   // Antichoque: mira el terreno por delante y levanta el vuelo
   if (cfg.safe && !S.auto && !cru && !key.KeyC && !key.KeyX && alt < 3e5 && (spd > 45 || S.thr > 0.25)) {
     let need = 0;
-    for (const k of [0.7, 1.5, 2.6, 4.2]) {
+    // Con mejor motor se mira más lejos y se deja más margen
+    const lejos = mejora('motor');
+    for (const k_ of [0.7, 1.5, 2.6, 4.2, ...(lejos > 1 ? [6] : [])]) {
+      const k = k_ < 1 ? k_ : k_ * lejos;
       const q = S.p.clone().addScaledVector(S.v, k),
-        d = gr0(up(q)) + 18 + spd * 0.07 - (q.length() - R);
+        d = gr0(up(q)) + 18 + spd * 0.07 * lejos - (q.length() - R);
       need = Math.max(need, d / k);
     }
     if (need > 0) {
@@ -227,7 +230,7 @@ const stepShip = dt => {
       toast('Nave posada. {Pulsa} {entrar} para salir', 4);
       landed();
     } else {
-      S.hp -= Math.max(0, imp - 8) * 0.0035 + 0.04;
+      S.hp -= (Math.max(0, imp - 8) * 0.0035 + 0.04) / mejora('blindaje');
       S.p.addScaledVector(u, 2.05 - na);
       S.v.addScaledVector(n, imp * 1.4 + 4);
       S.v.multiplyScalar(0.6);

@@ -64,4 +64,5 @@ const act = c => {
     toast(S.auto ? 'Aterrizaje automático. Cerca del suelo, mueve la nave con {mover}' : 'Control manual');
   }
   if (c == ACCION.camara) first = !first;
+  avisar('accion', c);
 };

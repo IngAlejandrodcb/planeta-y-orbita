@@ -20,6 +20,7 @@ const ACCION = {
   destino: 'KeyT',
   hiper: 'KeyF',
   viajar: 'KeyR',
+  taller: 'KeyU',
 };
 const CONTROLES = {
   // Flechas con la mano derecha, ratón con la izquierda
@@ -45,6 +46,7 @@ const CONTROLES = {
       End: 'hiper',
       KeyO: 'destino',
       KeyI: 'viajar',
+      KeyU: 'taller',
     },
     raton: { 0: 'subir', 2: 'correr' },
     nombres: {
@@ -57,6 +59,7 @@ const CONTROLES = {
       aterrizar: '0 del teclado numérico',
       hiper: 'Fin',
       destino: 'O',
+      taller: 'U',
       mover: 'las flechas',
     },
     ayuda: {
@@ -67,6 +70,7 @@ const CONTROLES = {
         ['Clic o Espacio', 'saltar; mantener, jetpack'],
         ['N', 'cambiar cámara'],
         ['Enter', 'subir a la nave'],
+        ['U', 'taller, junto a la nave'],
       ],
       'En la nave': [
         ['Flechas arriba y abajo', 'potencia'],
@@ -80,6 +84,7 @@ const CONTROLES = {
         ['Fin', 'hiperturbo hacia él'],
         ['I', 'viaje tranquilo'],
         ['Enter', 'salir, ya posada'],
+        ['U', 'taller, junto a la nave'],
       ],
     },
   },
@@ -107,6 +112,7 @@ const CONTROLES = {
       End: 'hiper',
       KeyT: 'destino',
       KeyR: 'viajar',
+      KeyU: 'taller',
     },
     raton: {},
     nombres: {
@@ -119,6 +125,7 @@ const CONTROLES = {
       aterrizar: 'L',
       hiper: 'F',
       destino: 'T',
+      taller: 'U',
       mover: 'WASD',
     },
     ayuda: {
@@ -129,6 +136,7 @@ const CONTROLES = {
         ['Espacio', 'saltar; mantener, jetpack'],
         ['V', 'cambiar cámara'],
         ['E', 'subir a la nave'],
+        ['U', 'taller, junto a la nave'],
       ],
       'En la nave': [
         ['W / S o rueda', 'potencia'],
@@ -142,6 +150,7 @@ const CONTROLES = {
         ['F o Fin', 'hiperturbo hacia él'],
         ['R', 'viaje tranquilo'],
         ['E', 'salir, ya posada'],
+        ['U', 'taller, junto a la nave'],
       ],
     },
   },
@@ -157,6 +166,7 @@ const CONTROLES = {
       aterrizar: 'Aterrizar',
       hiper: 'Hiperturbo',
       destino: 'Destino',
+      taller: 'Taller',
       mover: 'la palanca',
     },
   },

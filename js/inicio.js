@@ -10,6 +10,11 @@ const boot = d => {
   requestAnimationFrame(frame);
 };
 window.juego = {
+  inv,
+  nivel,
+  minadas,
+  mejorar,
+  vetas: () => vetas,
   P,
   S,
   get key() {

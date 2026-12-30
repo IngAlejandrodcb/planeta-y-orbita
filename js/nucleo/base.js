@@ -9,6 +9,7 @@ if (!T) {
 }
 // Una función nueva del juego se registra con modulo({...}). Todos los ganchos son opcionales:
 //   simular(dt) cada paso · aPie(dt) / enNave(dt) según el modo · dibujar(dt,t) cada fotograma · interfaz(aPie) 10 veces por segundo
+//   accion(tecla) al pulsar una tecla de ACCION o un botón táctil
 //   guardar() devuelve datos para la partida · cargar(datos) · reiniciar() al empezar de nuevo
 const MODULOS = [],
   modulo = m => MODULOS.push(m),

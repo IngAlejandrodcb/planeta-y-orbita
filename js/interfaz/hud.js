@@ -67,7 +67,8 @@ const ui = dt => {
     }
   });
   if (toastT > 0 && (toastT -= dt) <= 0) $('tip').textContent = '';
-  if (toastT <= 0) $('tip').textContent = L && P.p.distanceTo(S.p) < 9 ? tx('{entrar} · Subir a la nave') : '';
+  if (toastT <= 0)
+    $('tip').textContent = L && P.p.distanceTo(S.p) < 9 ? tx('{entrar} · Subir a la nave   {taller} · Taller') : '';
   if ((uiT -= dt) > 0) return;
   uiT = 0.1;
   document.body.classList.toggle('pie', L);

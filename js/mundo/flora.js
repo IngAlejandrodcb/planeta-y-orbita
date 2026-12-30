@@ -55,6 +55,15 @@ TREE.push(
     [cy(0.05, 0.05, 1.5, 6), W, -0.42, 0.95, 0],
   ]),
 );
+TREE.push(
+  geo([
+    [new T.DodecahedronGeometry(0.75, 0), '#3a3a40', 0, 0.1, 0, 0.4, 0.3, 0, 1.3, 0.6, 1.1],
+    [new T.OctahedronGeometry(0.5, 0), '#ffffff', 0, 0.85, 0, 0.1, 0.4, 0.1, 0.7, 1.7, 0.7],
+    [new T.OctahedronGeometry(0.4, 0), '#ffffff', 0.55, 0.5, 0.2, 0.2, 0, -0.6, 0.7, 1.5, 0.7],
+    [new T.OctahedronGeometry(0.4, 0), '#ffffff', -0.5, 0.45, -0.25, -0.3, 0, 0.7, 0.7, 1.4, 0.7],
+    [new T.OctahedronGeometry(0.32, 0), '#ffffff', -0.05, 0.45, 0.6, 0.8, 0, 0, 0.7, 1.4, 0.7],
+  ]),
+);
 const glowO = new T.MeshStandardMaterial({ vertexColors: true, emissive: '#1fbf62', emissiveIntensity: 0.75, roughness: 0.3 });
 const glow = new T.MeshStandardMaterial({
   vertexColors: true,
@@ -63,8 +72,10 @@ const glow = new T.MeshStandardMaterial({
   roughness: 0.15,
   flatShading: true,
 });
+// El color de las vetas cambia con el mundo
+const glowM = new T.MeshStandardMaterial({ vertexColors: true, emissiveIntensity: 0.4, roughness: 0.25, flatShading: true });
 const veg = TREE.map((g, i) => {
-    const m = new T.InstancedMesh(g, i == 5 ? glowO : i == 4 ? glow : leaf, 2600);
+    const m = new T.InstancedMesh(g, i == 6 ? glowM : i == 5 ? glowO : i == 4 ? glow : leaf, 2600);
     m.frustumCulled = false;
     m.count = 0;
     scene.add(m);
@@ -74,7 +85,8 @@ const veg = TREE.map((g, i) => {
   cells = new Map();
 let vk = '',
   anchor = V(),
-  caps = [];
+  caps = [],
+  vetas = [];
 const taken = new Set();
 const cube = d => {
   const a = [Math.abs(d.x), Math.abs(d.y), Math.abs(d.z)],
@@ -88,7 +100,7 @@ const cube = d => {
   return [m * 2 + (v < 0 ? 1 : 0), ...o.map(t => (Math.atan(t / Math.abs(v)) * 4) / Math.PI)];
 };
 // Qué crece en cada celda: devuelve un índice de TREE o -1. q(n) azar fijo de la celda, a altura, sl pendiente, w fertilidad.
-// Índices: 0 pino, 1 árbol, 2 roca, 3 cactus, 4 cristal, 5 cápsula de oxígeno (sale sola en los mundos sin aire respirable)
+// Índices: 0 pino, 1 árbol, 2 roca, 3 cactus, 4 cristal, 5 cápsula de oxígeno (sale sola en los mundos sin aire respirable), 6 veta de mineral (sale sola)
 const FLORA = {
   bosque: (q, a, sl, w) =>
     sl < 0.5 && a < 1700 && q(16) < ss(-0.2, 0.7, w) * 0.8 + 0.02 ? (q(20) < 0.7 || a > 900 ? 0 : 1) : q(16) > 0.965 ? 2 : -1,
@@ -118,9 +130,14 @@ const cell = (f, i, j) => {
         .addScaledVector(t, 4 / R)
         .normalize(),
       sl = Math.abs(hei(b.x, b.y, b.z, 0) - a) / 4;
-    const ty = !BD[act_].respirable && q(16) > 0.994 && sl < 0.5 ? 5 : FLORA[BD[act_].flora](q, a, sl, w);
+    const ty =
+      !BD[act_].respirable && q(16) > 0.994 && sl < 0.5
+        ? 5
+        : sl < 0.6 && (hash(i, j, f, 503) >>> 8) % 1000 < 12
+          ? 6
+          : FLORA[BD[act_].flora](q, a, sl, w);
     if (ty >= 0) {
-      const s = ty == 5 ? 1 : ty == 2 ? 0.4 + q(24) * q(24) * 2.4 : 0.7 + q(24) * 0.9;
+      const s = ty >= 5 ? 1 : ty == 2 ? 0.4 + q(24) * q(24) * 2.4 : 0.7 + q(24) * 0.9;
       r = [
         ty,
         u.clone().multiplyScalar(R + a - 0.15 * s),
@@ -153,7 +170,10 @@ const plants = (p, h) => {
   if (cells.size > 16000) cells.clear();
   anchor.copy(p);
   caps = [];
-  const n = [0, 0, 0, 0, 0, 0],
+  vetas = [];
+  glowM.color.set(MINERALES[BD[act_].mineral].color);
+  glowM.emissive.copy(glowM.color);
+  const n = TREE.map(() => 0),
     m4 = new T.Matrix4(),
     rr = 22;
   for (let y = -rr; y <= rr; y++)
@@ -167,6 +187,10 @@ const plants = (p, h) => {
         caps.push(c);
       }
       if (n[t] >= 2600 || (c[1].distanceTo(S.p) < 11 && S.land)) continue;
+      if (t == 6) {
+        if (minadas.has(c.k)) continue;
+        vetas.push(c);
+      }
       veg[t].setMatrixAt(n[t]++, m4.compose(c[1].clone().sub(anchor), c[2], V(c[3], c[3], c[3])));
     }
   veg.forEach((m, t) => {

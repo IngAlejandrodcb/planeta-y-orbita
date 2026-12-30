@@ -12,7 +12,7 @@ const stepMan = dt => {
     l = 1;
   }
   const wet = gh(u) < -0.3 && P.gnd,
-    sp = (key.ShiftLeft || key.ShiftRight || Math.hypot(ax.x, ax.y) > 0.95 ? 11 : 4.8) * (wet ? 0.5 : 1),
+    sp = (key.ShiftLeft || key.ShiftRight || Math.hypot(ax.x, ax.y) > 0.95 ? 11 : 4.8) * (wet ? 0.5 : 1) * mejora('botas'),
     tv = P.f
       .clone()
       .multiplyScalar(y * sp)
@@ -40,7 +40,7 @@ const stepMan = dt => {
     P.hold += dt;
     if (P.hold > 0.25 && P.fuel > 0) {
       P.vr = Math.min(P.vr + 22 * dt, 14);
-      P.fuel = Math.max(0, P.fuel - dt * 0.28);
+      P.fuel = Math.max(0, P.fuel - (dt * 0.28) / mejora('jetpack'));
       P.jet = true;
     }
   }
