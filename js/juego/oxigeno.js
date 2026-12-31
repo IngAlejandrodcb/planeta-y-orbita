@@ -4,14 +4,13 @@ let ox = 1,
   beepT = 0,
   told = 0;
 const falta = () => !BD[act_].respirable;
-const oxUse = () => (P.jet ? 2 : P.v.length() > 7 ? 1.7 : 1) * (1 + 0.5 * WX.s),
-  OXT = 180;
+const oxUse = () => (P.jet ? 2 : P.v.length() > 7 ? 1.7 : 1) * (1 + 0.5 * WX.s);
 const breathe = dt => {
   const near = P.p.distanceTo(S.p) < 12;
   if (!falta() || near) {
     ox = Math.min(1, ox + dt * (falta() ? 0.2 : 0.5));
     faint = 0;
-  } else ox = Math.max(0, ox - (dt * oxUse()) / OXT);
+  } else ox = Math.max(0, ox - (dt * oxUse()) / mejora('oxigeno'));
   for (const c of caps)
     if (!taken.has(c.k) && c[1].distanceTo(P.p) < 2.4) {
       if (ox > 0.97) continue;
@@ -73,7 +72,7 @@ modulo({
   interfaz() {
     $('oxb').style.width = ox * 100 + '%';
     $('ox').className = ox < 0.1 ? 'x' : ox < 0.25 ? 'l' : '';
-    const sec = Math.ceil((ox * OXT) / oxUse());
+    const sec = Math.ceil((ox * mejora('oxigeno')) / oxUse());
     $('oxt').textContent = !falta()
       ? 'Aire respirable'
       : P.p.distanceTo(S.p) < 12

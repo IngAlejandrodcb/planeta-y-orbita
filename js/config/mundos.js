@@ -3,11 +3,13 @@
 //   R radio en metros · g gravedad · air densidad del aire (1 = Tierra) · seed semilla del relieve
 //   sea si hay mar · cl cantidad de nubes · bR color del cielo · wat color del agua · p posición en el espacio (m)
 //   relieve y suelo: funciones de js/mundo/relieve.js · flora: regla de js/mundo/flora.js
+//   mineral: lo que se extrae a pie (ver config/mejoras.js)
 //   respirable, tormentas, auroras: activan esas mecánicas · luzBaliza: altura del sol donde se busca la baliza
 //   punto: color visto desde lejos · polvo: color al aterrizar
 const MUNDOS = [
   {
     n: 'Templado',
+    mineral: 'hierro',
     R: 6371000,
     g: 9.81,
     air: 1,
@@ -26,6 +28,7 @@ const MUNDOS = [
   },
   {
     n: 'Luna',
+    mineral: 'titanio',
     R: 1737000,
     g: 1.62,
     air: 0,
@@ -43,6 +46,7 @@ const MUNDOS = [
   },
   {
     n: 'Desierto',
+    mineral: 'cobre',
     R: 3900000,
     g: 4.9,
     air: 0.7,
@@ -61,6 +65,7 @@ const MUNDOS = [
   },
   {
     n: 'Helado',
+    mineral: 'criolita',
     R: 5200000,
     g: 7.6,
     air: 0.75,

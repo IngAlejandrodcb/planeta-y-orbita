@@ -19,6 +19,9 @@ Sin compilación: `index.html` carga los archivos en orden y comparten variables
 | Caminar, saltar y jetpack | `js/juego/astronauta.js` |
 | Oxígeno | `js/juego/oxigeno.js` |
 | Tormentas | `js/juego/clima.js` |
+| Minerales, mejoras, sus costes y efectos | `js/config/mejoras.js` |
+| Extracción e inventario | `js/juego/recursos.js` |
+| Panel del taller | `js/interfaz/taller.js` |
 | Forma de la nave y del astronauta | `js/modelos/modelos.js` |
 | Datos en pantalla | `js/interfaz/hud.js`, `css/estilo.css` |
 | Cámara | `js/nucleo/camara.js` |
