@@ -279,7 +279,7 @@ const stepShip = dt => {
   }
   if (S.auto && agl < 6e4) S.q.slerp(level(agl < 20 ? nrm(u) : u, f), 1 - Math.exp(-1.6 * dt));
   S.q.normalize();
-  S.gear += ((agl < 60 && S.v.length() < 60 ? 1 : 0) - S.gear) * Math.min(1, dt * 3);
+  S.gear += ((agl < 60 && S.v.length() < 60 && !flota(u) ? 1 : 0) - S.gear) * Math.min(1, dt * 3);
   const ng = gr0(u),
     na = S.p.length() - R - ng;
   if (na < 2) {
@@ -288,7 +288,8 @@ const stepShip = dt => {
       tan = S.v.length();
     if (tan < 22) {
       setLand();
-      toast('Nave posada. {Pulsa} {entrar} para salir', 4);
+      if (hondo(u) > 0) salpicar();
+      toast((flota(u) ? 'La nave flota en el agua' : 'Nave posada') + '. {Pulsa} {entrar} para salir', 4);
       landed();
     } else {
       if (!cfg.dios) S.hp -= (Math.max(0, imp - 8) * 0.0035 + 0.04) / mejora('blindaje');
@@ -309,6 +310,21 @@ const stepShip = dt => {
   }
   const rho = BD[act_].air * Math.exp(-alt / 8500);
   heatV += (Math.min(1, (Math.pow(rho, 0.35) * Math.max(0, S.v.length() - 900)) / 1500) - heatV) * Math.min(1, dt * 3);
+};
+// Agua que levanta la nave al amerizar
+const salpicar = () => {
+  const u = up(S.p),
+    a = tang(u, V(0.3, 0.8, 0.5)),
+    b = V().crossVectors(u, a),
+    color = U.lamp.value > 0.5 ? '#3c4a58' : '#e2f1f8',
+    n = calm ? 4 : 12;
+  for (let i = 0; i < n; i++) {
+    const g = (i / n) * 2 * Math.PI,
+      d = a.clone().multiplyScalar(Math.cos(g)).addScaledVector(b, Math.sin(g)),
+      p = S.p.clone().addScaledVector(u, -1.8).addScaledVector(d, 3.5);
+    humo(p, 1.3, 1.1, color, d.clone().multiplyScalar(4).addScaledVector(u, 1.5));
+    if (!calm) esquirlas(p, 4, 4, 0.1, color);
+  }
 };
 const landed = () => {
   if (open() && S.p.distanceTo(beacon) < 600) {

@@ -1,8 +1,22 @@
 // DIBUJO: coloca los modelos y actualiza luces y uniformes en cada fotograma.
+let hundida = 0, // metros que baja el casco en el agua
+  tAgua = 0;
 const place = t => {
-  const L = mode == 'pie';
-  ship.position.subVectors(S.p, C);
+  const L = mode == 'pie',
+    us = up(S.p),
+    meta = S.land ? Math.min(CALADO, hondo(us)) : 0;
+  hundida += (meta - hundida) * (1 - Math.exp(-3 * Math.min(0.1, Math.max(0, t - tAgua))));
+  tAgua = t;
+  ship.position.subVectors(S.p, C).addScaledVector(us, -hundida);
   ship.quaternion.copy(S.q);
+  // A flote, la nave se mece con las olas
+  if (S.land && !calm && flota(us)) {
+    const k = hundida / CALADO;
+    ship.position.addScaledVector(us, Math.sin(t * 1.3) * 0.12 * k);
+    ship.quaternion.multiply(
+      new T.Quaternion().setFromEuler(new T.Euler(Math.sin(t * 1.1) * 0.022 * k, 0, Math.sin(t * 0.8 + 1) * 0.035 * k)),
+    );
+  }
   ship.visible = L || !first;
   gear.position.y = (1 - S.gear) * 1.3;
   gear.visible = S.gear > 0.05;

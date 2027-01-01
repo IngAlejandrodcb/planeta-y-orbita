@@ -10,6 +10,7 @@ const PREDETERMINADO = {
   dios: true, // modo dios
   enem: true, // enemigos
   graf: 'auto', // gráficos: auto, alta, media o baja (ver config/graficos.js)
+  arma: 'misil', // arma elegida al empezar (ver ARMAS en config/combate.js)
   teclas: {
     // Flechas con la mano derecha, ratón con la izquierda
     flechas: {
@@ -34,7 +35,20 @@ const PREDETERMINADO = {
       viajar: ['KeyI'],
       gusano: ['KeyB'],
       disparar: ['Mouse0', 'KeyZ'],
-      misil: ['Mouse2', 'KeyQ'],
+      misil: ['KeyQ'],
+      nuclear: ['Digit1'],
+      meteoros: ['Digit2'],
+      orbital: ['Digit3'],
+      fuego: ['Mouse2'],
+      cambiar: ['NumpadAdd'],
+      arma1: ['Numpad1'],
+      arma2: ['Numpad2'],
+      arma3: ['Numpad3'],
+      arma4: ['Numpad4'],
+      arma5: ['Numpad5'],
+      arma6: ['Numpad6'],
+      arma7: ['Numpad7'],
+      arma8: ['Numpad8'],
       dios: ['KeyG'],
       taller: ['KeyU'],
       mapa: ['KeyM'],
@@ -63,7 +77,20 @@ const PREDETERMINADO = {
       viajar: ['KeyR'],
       gusano: ['KeyB'],
       disparar: ['Mouse0', 'KeyZ'],
-      misil: ['Mouse2', 'KeyQ'],
+      misil: ['KeyQ'],
+      nuclear: ['Digit1'],
+      meteoros: ['Digit2'],
+      orbital: ['Digit3'],
+      fuego: ['Mouse2'],
+      cambiar: ['NumpadAdd'],
+      arma1: ['Numpad1'],
+      arma2: ['Numpad2'],
+      arma3: ['Numpad3'],
+      arma4: ['Numpad4'],
+      arma5: ['Numpad5'],
+      arma6: ['Numpad6'],
+      arma7: ['Numpad7'],
+      arma8: ['Numpad8'],
       dios: ['KeyG'],
       taller: ['KeyU'],
       mapa: ['KeyM'],

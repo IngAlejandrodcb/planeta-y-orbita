@@ -18,7 +18,115 @@ gl_FragColor=vec4(mix(mix(vec3(.12,.01,0.),vec3(1.5,.26,.02),smoothstep(.15,.6,c
     transparent: true,
     depthWrite: false,
   });
-const bolas = [...Array(14)].map(() => {
+const brilla = (c, k) => fm(new T.Color(c).multiplyScalar(k)),
+  // Llama o cola que sale hacia atrás (+Z)
+  cola = (r, l, c, k) =>
+    new T.Mesh(new T.ConeGeometry(r, l, 14, 1, true).rotateX(Math.PI / 2).translate(0, 0, l / 2), brilla(c, k));
+// Ondas expansivas: cúpulas de las que solo se ve el borde
+const ondas = [...Array(8)].map(() => {
+  const m = new T.Mesh(
+    sp(1, 48, 32),
+    new T.ShaderMaterial({
+      uniforms: { k: { value: 0 } },
+      vertexShader:
+        ld +
+        `varying vec3 n,w;void main(){n=normalMatrix*normal;vec4 m=modelViewMatrix*vec4(position,1.);w=m.xyz;gl_Position=projectionMatrix*m;
+#include <logdepthbuf_vertex>
+}`,
+      fragmentShader:
+        lf +
+        `varying vec3 n,w;uniform float k;void main(){
+#include <logdepthbuf_fragment>
+float a=pow(1.-abs(dot(normalize(n),normalize(w))),3.)*(1.-k);gl_FragColor=vec4(vec3(1.3,1.,.75)*a,a);}`,
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      blending: T.AdditiveBlending,
+    }),
+  );
+  m.visible = m.frustumCulled = false;
+  scene.add(m);
+  return { m, t: 9, dur: 1, r: 1, p: V(), v: V() };
+});
+let iO = 0;
+const onda = (p, r, dur, v) => {
+  const o = ondas[iO++ % ondas.length];
+  o.t = 0;
+  o.r = r;
+  o.dur = dur;
+  o.p.copy(p);
+  o.v.copy(v || V());
+};
+// Estelas: cintas de luz que dejan cazas y misiles. Siguen a su dueño con seguir() y se apagan solas.
+const MAXS = 48,
+  TRAMOS = 30,
+  estelas = [],
+  gE = new T.BufferGeometry(),
+  posE = new Float32Array(MAXS * TRAMOS * 12),
+  colE = new Float32Array(MAXS * TRAMOS * 12);
+gE.setAttribute('position', new T.BufferAttribute(posE, 3));
+gE.setAttribute('color', new T.BufferAttribute(colE, 3));
+gE.setIndex([...Array(MAXS * TRAMOS)].flatMap((_, i) => [0, 1, 2, 2, 1, 3].map(k => i * 4 + k)));
+const mallaE = new T.Mesh(gE, fm('#fff'));
+mallaE.material.vertexColors = true;
+mallaE.material.opacity = 1;
+mallaE.material.side = T.DoubleSide;
+mallaE.frustumCulled = false;
+scene.add(mallaE);
+const estela = (color, brillo, ancho, vida = 0.8) => {
+    const e = { c: new T.Color(color).multiplyScalar(brillo), ancho, vida, pts: [], h: 0 };
+    estelas.push(e);
+    if (estelas.length > MAXS) estelas.shift();
+    return e;
+  },
+  // base: velocidad del combate; la cinta la acompaña en parte para que se vea la curva
+  seguir = (e, p, dt, base) => {
+    if ((e.h -= dt) <= 0) {
+      e.h = e.vida / (TRAMOS - 3);
+      e.pts.unshift({ p: p.clone(), t: 0, v: base ? base.clone().multiplyScalar(0.8) : V() });
+      if (e.pts.length > TRAMOS) e.pts.pop();
+    } else if (e.pts[0]) e.pts[0].p.copy(p);
+  },
+  moverEstelas = dt => {
+    for (let i = estelas.length - 1; i >= 0; i--) {
+      const e = estelas[i];
+      for (const q of e.pts) {
+        q.t += dt;
+        q.p.addScaledVector(q.v, dt);
+      }
+      while (e.pts.length && e.pts.at(-1).t > e.vida) e.pts.pop();
+      e.sin = e.pts.length ? 0 : (e.sin || 0) + dt;
+      if (e.sin > 1) estelas.splice(i, 1);
+    }
+  },
+  dibujarEstelas = () => {
+    let n = 0;
+    for (const e of estelas)
+      for (let i = 0; i < e.pts.length - 1; i++) {
+        const a = e.pts[i],
+          b = e.pts[i + 1],
+          lado = a.p.clone().sub(C).cross(a.p.clone().sub(b.p)).normalize();
+        [a, b].forEach((q, j) => {
+          const k = Math.max(0, 1 - q.t / e.vida);
+          for (const s of [1, -1]) {
+            const o = (n * 4 + j * 2 + (s < 0 ? 1 : 0)) * 3,
+              // Cerca de la cámara se afina para no tapar la vista
+              w = Math.min(e.ancho, a.p.distanceTo(C) * 0.006) * (0.35 + 0.65 * k) * s;
+            posE[o] = q.p.x - C.x + lado.x * w;
+            posE[o + 1] = q.p.y - C.y + lado.y * w;
+            posE[o + 2] = q.p.z - C.z + lado.z * w;
+            colE[o] = e.c.r * k * k;
+            colE[o + 1] = e.c.g * k * k;
+            colE[o + 2] = e.c.b * k * k;
+          }
+        });
+        n++;
+      }
+    gE.setDrawRange(0, n * 6);
+    mallaE.visible = n > 0;
+    if (n) gE.attributes.position.needsUpdate = gE.attributes.color.needsUpdate = true;
+  };
+const bolas = [...Array(24)].map(() => {
     const m = new T.Mesh(sp(1, 20, 14), matFuego());
     m.visible = false;
     m.frustumCulled = false;
@@ -26,7 +134,7 @@ const bolas = [...Array(14)].map(() => {
     return { m, t: 9, dur: 1, r: 1, p: V() };
   }),
   texHumo = new T.CanvasTexture(cvs),
-  humos = [...Array(70)].map(() => {
+  humos = [...Array(110)].map(() => {
     const m = new T.Sprite(new T.SpriteMaterial({ map: texHumo, transparent: true, depthWrite: false }));
     m.visible = false;
     scene.add(m);
@@ -68,7 +176,7 @@ const esquirlas = (p, n, vel, tam, color, base) => {
 const estallido = (p, r, base) => {
   const b = bolas[iB++ % bolas.length];
   b.t = 0;
-  b.dur = 0.55 + r * 0.03;
+  b.dur = Math.min(5, 0.55 + r * 0.03);
   b.m.material.uniforms.sem.value = Math.random() * 50 + 10;
   b.r = r;
   b.p.copy(p);
@@ -87,8 +195,8 @@ const estallido = (p, r, base) => {
   ruidoExplosion(d, r);
 };
 // r es el radio del cráter. La onda expansiva llega al doble y pierde fuerza con la distancia.
-const explotar = (p, r, dano, conCrater, deEnemigo) => {
-  estallido(p, r);
+const explotar = (p, r, dano, conCrater, deEnemigo, base) => {
+  estallido(p, r, base);
   for (const o of objetivos()) {
     const d = o.p.distanceTo(p) - o.r;
     if (d < r * 2) o.herir(dano * (1 - (Math.max(0, d) / (r * 2)) * 0.7));
@@ -100,7 +208,18 @@ const explotar = (p, r, dano, conCrater, deEnemigo) => {
   else if (p.length() - R - gr0(up(p)) < r) arrasar(p, r * 0.7);
 };
 modulo({
+  simular: moverEstelas,
   dibujar(dt) {
+    dibujarEstelas();
+    for (const o of ondas) {
+      const k = (o.t += play ? dt : 0) / o.dur;
+      o.m.visible = k < 1;
+      if (k >= 1) continue;
+      o.p.addScaledVector(o.v, play ? dt : 0);
+      o.m.position.subVectors(o.p, C);
+      o.m.scale.setScalar(Math.max(1, o.r * k));
+      o.m.material.uniforms.k.value = k;
+    }
     const d = play ? dt : 0,
       m4 = new T.Matrix4(),
       q4 = new T.Quaternion();

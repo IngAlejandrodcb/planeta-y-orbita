@@ -497,12 +497,74 @@ body:not(.pie) #tb .p {
   opacity: 0;
   background: radial-gradient(#0000 45%, #d6281e 100%);
 }
+#destello {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: #fff6e4;
+}
 .en {
   color: #ffb4a8;
 }
 .en::before,
 #m4::before {
   background: #ff3b2a;
+}
+/* Armas: lista con la elegida resaltada, marca del blanco fijado y aviso de impacto */
+#armas {
+  position: fixed;
+  right: 16px;
+  bottom: 84px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: right;
+  text-shadow: 0 1px 3px #000c;
+  pointer-events: none;
+}
+#armas li {
+  padding: 0 6px;
+  border-right: 3px solid #0000;
+  opacity: 0.7;
+}
+#armas b {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 6px;
+}
+#armas .sel {
+  border-color: #ff6a3d;
+  opacity: 1;
+  font-weight: 700;
+}
+.touch #armas {
+  display: none;
+}
+#fija {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 46px;
+  height: 46px;
+  margin: -23px;
+  border: 2px solid #ffb35c;
+  border-radius: 6px;
+  clip-path: polygon(0 0, 30% 0, 30% 100%, 70% 100%, 70% 0, 100% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+#fija[hidden] {
+  display: none;
+}
+#toc {
+  opacity: 0;
+  stroke: #fff;
+  stroke-width: 3;
+}
+#mira.toc {
+  border-color: #ff5a3c;
 }
 .touch #tb {
   grid-template-columns: repeat(3, 1fr);

@@ -33,9 +33,11 @@ Sin compilación: `index.html` carga los archivos en orden y comparten variables
 | Minerales, mejoras, sus costes y efectos | `js/config/mejoras.js` |
 | Extracción e inventario | `js/juego/recursos.js` |
 | Daño, vida, oleadas y puesto enemigo | `js/config/combate.js` |
-| Láser y misiles | `js/juego/armas.js` |
+| Selección de armas, láser y misiles | `js/juego/armas.js` |
+| Cazas, nave nodriza y misiles enemigos | `js/juego/aereo.js` |
+| Bomba nuclear, meteoros y rayo orbital | `js/juego/apocalipsis.js` |
 | Drones, torretas y salud | `js/juego/enemigos.js` |
-| Explosiones | `js/juego/explosiones.js` |
+| Explosiones, ondas y estelas | `js/juego/explosiones.js` |
 | Terreno destruible | `js/mundo/crateres.js` |
 | Panel del taller | `js/interfaz/taller.js` |
 | Forma de la nave y del astronauta | `js/modelos/modelos.js` |

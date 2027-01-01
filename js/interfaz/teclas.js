@@ -30,6 +30,7 @@ const guardarTeclas = foco => {
   key = {};
   guardarCfg();
   hd();
+  pintarArmas();
   pintarTeclas(foco);
 };
 const asignar = c => {

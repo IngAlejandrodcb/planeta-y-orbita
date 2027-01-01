@@ -1,4 +1,5 @@
-// ARMAS: láser y misiles del jugador, a pie y en la nave. Se mantienen pulsados para seguir disparando.
+// ARMAS: selección de arma, láser y misiles del jugador, a pie y en la nave. Sin recargas: se mantienen pulsadas para seguir disparando.
+// Las bombas, los meteoros y el rayo orbital están en apocalipsis.js. La lista de armas, en config/combate.js.
 const apuntar = () => {
   if (mode == 'pie') {
     const u = up(P.p);
@@ -44,8 +45,8 @@ const fijar = (a, cono, max) => {
 };
 const TAM = [[3, 1.8], [3.6, 2], [0.3, 0.9], [1.4, 0.7], [1.2, 0.8], null, [0.6, 1]],
   golpes = new Map();
-const rayos = [...Array(8)].map(() => {
-  const m = new T.Mesh(cy(1, 1, 1, 6).translate(0, 0.5, 0), fm('#ff5d4a'));
+const rayos = [...Array(16)].map(() => {
+  const m = new T.Mesh(cy(1, 1, 1, 6).translate(0, 0.5, 0), brilla('#ff5d4a', 5));
   m.visible = false;
   m.frustumCulled = false;
   scene.add(m);
@@ -53,10 +54,11 @@ const rayos = [...Array(8)].map(() => {
 });
 let espL = 0,
   espM = 0,
+  espF = 0,
   iR = 0,
-  ladoL = 1,
-  misilesN = COMBATE.misil.maximo,
-  recarga = 0;
+  pedido = false, // un toque corto también dispara
+  tocado = 0,
+  fijo = null;
 const laser = () => {
   const a = apuntar(),
     k = COMBATE.laser[a.clase],
@@ -82,15 +84,18 @@ const laser = () => {
     if (q) ((t = q), (da = null), (pl = c));
   }
   const fin = a.o.clone().addScaledVector(a.d, t),
-    boca = a.boca || a.o.clone().add(V(5.4 * (ladoL = -ladoL), -0.2, 0.5).applyQuaternion(S.q)),
-    ref = jugador().p,
-    r = rayos[iR++ % rayos.length];
-  r.t = 0;
-  r.a.subVectors(boca, ref);
-  r.b.subVectors(fin, ref);
-  r.g = a.clase == 'pie' ? 0.03 : 0.14;
+    ref = jugador().p;
+  // En la nave disparan las dos alas a la vez
+  for (const boca of a.boca ? [a.boca] : [1, -1].map(x => a.o.clone().add(V(5.4 * x, -0.2, 0.5).applyQuaternion(S.q)))) {
+    const r = rayos[iR++ % rayos.length];
+    r.t = 0;
+    r.a.subVectors(boca, ref);
+    r.b.subVectors(fin, ref);
+    r.g = a.clase == 'pie' ? 0.03 : 0.12;
+  }
   ruidoLaser();
   if (da) {
+    tocado = 1;
     da.herir(k.dano);
     esquirlas(fin, 4, 4, 0.1, '#ffd08a', da.v);
   } else if (pl) {
@@ -117,33 +122,64 @@ const mallaMisil = geo([
     [bx(0.03, 0.5, 0.2), O, 0, 0, 0.36],
   ]),
   misiles = [];
-const lanzar = () => {
-  if (!cfg.dios && misilesN < 1) {
-    espM = 0.5;
-    return toast('Sin misiles: se recargan solos en unos segundos', 1.5);
-  }
-  misilesN--;
-  const a = apuntar(),
-    k = COMBATE.misil[a.clase],
-    m = new T.Mesh(mallaMisil, mat),
-    p = a.boca || a.o.clone().add(V(0, -1.6, -2).applyQuaternion(S.q));
-  // Sin enemigo fijado va al punto que marca la mira
-  const punto = a.o.clone().addScaledVector(a.d, alSuelo(a.o, a.d, a.t0, 2500));
-  m.scale.setScalar(a.clase == 'pie' ? 1 : 3.2);
+const soltarMisil = (a, k, o, punto, lado = V()) => {
+  const m = new T.Mesh(mallaMisil, mat),
+    nave = a.clase == 'nave';
+  m.scale.setScalar((nave ? 3.2 : 1) * (k.radio < 10 && nave ? 0.6 : 1));
   m.frustumCulled = false;
+  m.add(cola(0.1, 1.6, '#ff8a3c', 5));
   scene.add(m);
   misiles.push({
     m,
-    p,
-    v: a.base.clone().addScaledVector(a.d, k.vel * 0.3),
+    p: a.boca ? a.boca.clone() : a.o.clone().add(V(0, -1.6, -2).applyQuaternion(S.q)),
+    v: a.base
+      .clone()
+      .addScaledVector(a.d, k.vel * 0.3)
+      .addScaledVector(lado, k.vel * 0.45),
+    base: a.base,
     vel: k.vel + Math.max(0, a.base.dot(a.d)),
     k,
     t: 0,
     h: 0,
-    o: fijar(a, 0.3, a.clase == 'pie' ? 400 : 3000),
+    o,
     punto,
+    e: estela('#ff9a4a', 2.2, nave ? 0.7 : 0.1, nave ? 0.9 : 0.6),
   });
+};
+// Sin enemigo fijado van al punto que marca la mira
+const lanzar = () => {
+  const a = apuntar(),
+    k = COMBATE.misil[a.clase];
+  soltarMisil(a, k, fijar(a, 0.3, alcanceMisil(a)), a.o.clone().addScaledVector(a.d, alSuelo(a.o, a.d, a.t0, 2500)));
   ruidoMisil();
+};
+const alcanceMisil = a => (a.clase == 'pie' ? 400 : 3000);
+const lanzarEnjambre = () => {
+  const a = apuntar(),
+    k = COMBATE.enjambre[a.clase],
+    n = COMBATE.enjambre.cantidad,
+    t = alSuelo(a.o, a.d, a.t0, 2500),
+    x = V(0, 1, 0).cross(a.d).normalize(),
+    y = V().crossVectors(a.d, x),
+    // Los enemigos que caben en un cono ancho, primero los más centrados
+    l = objetivos()
+      .map(o => {
+        const v = o.p.clone().sub(a.o);
+        return { o, l: v.length(), g: v.angleTo(a.d) };
+      })
+      .filter(q => q.g < 0.75 && q.l < alcanceMisil(a))
+      .sort((p, q) => p.g - q.g);
+  for (let i = 0; i < n; i++) {
+    const g = (i / n) * 2 * Math.PI,
+      lado = x.clone().multiplyScalar(Math.cos(g)).addScaledVector(y, Math.sin(g)),
+      punto = a.o
+        .clone()
+        .addScaledVector(a.d, t)
+        .addScaledVector(lado, Math.min(t * 0.06, 40));
+    soltarMisil(a, k, l.length ? l[i % l.length].o : null, punto, lado);
+  }
+  ruidoMisil();
+  barrido('sawtooth', 300, 900, 0.5, 0.05);
 };
 const quitarMisil = i => {
   scene.remove(misiles[i].m);
@@ -170,24 +206,65 @@ const moverMisiles = dt => {
     }
     if (fin) {
       const { p, k } = m;
+      if (m.o) tocado = 1;
       quitarMisil(i);
-      explotar(p, k.radio, k.dano, true);
-    } else if ((m.h -= dt) <= 0) {
-      m.h = 0.03;
-      humo(m.p, m.k.radio * 0.07, 0.7, '#cfc8c2');
+      // En el aire la bola de fuego sigue al combate; el enjambre no abre cráteres
+      explotar(p, k.radio, k.dano, k.radio >= 7, false, m.o?.v);
+    } else {
+      seguir(m.e, m.p, dt, m.base);
+      if ((m.h -= dt) <= 0) {
+        m.h = 0.09;
+        humo(m.p, m.k.radio * 0.07, 0.7, '#cfc8c2', m.base.clone().multiplyScalar(0.8));
+      }
     }
   }
 };
 const puedeDisparar = () => mode == 'pie' || (!S.land && !cru && !gus);
+// ---- Selección ----
+const elegida = () => cfg.arma,
+  esFinal = k => !!COMBATE.finales[k],
+  nombreArma = k => ARMAS.find(a => a[0] == k)[1];
+// Mientras se mantiene pulsado el disparo con esa arma elegida
+const sostiene = k => key[ACCION.fuego] && elegida() == k;
+const pintarArmas = () => {
+  $('armas').innerHTML = ARMAS.map(([k, n], i) => {
+    const c = teclasDe()['arma' + (i + 1)][0];
+    return `<li class="${k == elegida() ? 'sel' : ''}">${n}<b>${/^(Numpad|Digit)\d$/.test(c || '') ? c.slice(-1) : c ? mayus(nombreTecla(c)) : ''}</b></li>`;
+  }).join('');
+  $('tfue').textContent = nombreArma(elegida());
+};
+const elegir = k => {
+  cfg.arma = k;
+  espF = Math.min(espF, 0.1);
+  guardarCfg();
+  pintarArmas();
+  toast(nombreArma(k) + ': {fuego}', 1.5);
+  beep(620, 0.08);
+};
+// Dispara el arma elegida y devuelve cuánto falta para el siguiente disparo
+const disparar = () => {
+  const k = elegida();
+  if (esFinal(k)) return dispararFinal(k);
+  ({ laser, misil: lanzar, enjambre: lanzarEnjambre })[k]();
+  return COMBATE[k].cadencia;
+};
+const moverFija = () => {
+  const k = elegida(),
+    a = ready && puedeDisparar() && !esFinal(k) ? apuntar() : null,
+    o =
+      a &&
+      (k == 'laser' ? fijar(a, COMBATE.laser[a.clase].ayuda, COMBATE.laser[a.clase].alcance) : fijar(a, 0.3, alcanceMisil(a))),
+    q = o && pj(o.p.clone().sub(C));
+  if (o && o != fijo && mode == 'nave') beep(1250, 0.05);
+  fijo = o;
+  $('fija').hidden = !q;
+  if (q) $('fija').style.transform = `translate(${q[0]}px,${q[1]}px)`;
+};
 modulo({
   simular(dt) {
     espL -= dt;
     espM -= dt;
-    if (cfg.dios) misilesN = COMBATE.misil.maximo;
-    else if (misilesN < COMBATE.misil.maximo && (recarga += dt) > COMBATE.misil.recarga) {
-      recarga = 0;
-      misilesN++;
-    }
+    espF -= dt;
     if (puedeDisparar()) {
       if (key[ACCION.disparar] && espL <= 0) {
         espL = COMBATE.laser.cadencia;
@@ -196,6 +273,10 @@ modulo({
       if (key[ACCION.misil] && espM <= 0) {
         espM = COMBATE.misil.cadencia;
         lanzar();
+      }
+      if ((key[ACCION.fuego] || pedido) && espF <= 0) {
+        espF = disparar();
+        pedido = false;
       }
     }
     moverMisiles(dt);
@@ -217,11 +298,22 @@ modulo({
       m.m.quaternion.setFromUnitVectors(V(0, 0, -1), m.v.clone().normalize());
     }
     $('mira').hidden = !ready || mode != 'pie';
+    // Aviso de que el disparo dio en un enemigo
+    tocado = Math.max(0, tocado - dt * 5);
+    $('toc').style.opacity = tocado;
+    $('mira').classList.toggle('toc', tocado > 0);
+    moverFija();
   },
-  datos: () => [['Misiles', cfg.dios ? 'Sin límite' : misilesN + ' de ' + COMBATE.misil.maximo]],
+  accion(c) {
+    const i = ARMAS.findIndex((_, i) => ACCION['arma' + (i + 1)] == c);
+    if (i >= 0) elegir(ARMAS[i][0]);
+    if (c == ACCION.cambiar) elegir(ARMAS[(ARMAS.findIndex(a => a[0] == elegida()) + 1) % ARMAS.length][0]);
+    if (c != ACCION.fuego) return;
+    if (puedeDisparar()) pedido = true;
+    else toast(cru || gus ? 'No se puede disparar durante el viaje' : 'Despega para usar las armas de la nave');
+  },
   reiniciar() {
     while (misiles.length) quitarMisil(0);
-    misilesN = COMBATE.misil.maximo;
     golpes.clear();
   },
 });
