@@ -37,6 +37,7 @@ for (let y = 0; y < M - 1; y++)
 const IDX = new T.BufferAttribute(new Uint16Array(ix), 1);
 let ws = [],
   fly = 0,
+  sucios = [], // trozos que hay que volver a generar porque un cráter los cambió
   jobs = new Map(),
   jid = 0;
 const got = (n, r) => {
@@ -55,6 +56,10 @@ const got = (n, r) => {
     tm.uniforms.off.value.copy(o);
     tm.uniformsNeedUpdate = true;
   };
+  if (n.mesh) {
+    scene.remove(n.mesh);
+    n.mesh.geometry.dispose();
+  }
   n.mesh = m;
   n.wait = false;
   scene.add(m);
@@ -64,9 +69,9 @@ try {
     new Blob([
       'const BD=' +
         JSON.stringify(MUNDOS) +
-        ',{setB,build}=(' +
+        ',{setHoyos,setB,build}=(' +
         crearRelieve +
-        ')(BD);onmessage=e=>{const[d,f,l,i,j,c,b]=e.data;setB(b);const r=build(f,l,i,j,c);postMessage([d,r],[r.pos.buffer,r.nor.buffer,r.col.buffer])}',
+        ')(BD);onmessage=e=>{const[d,f,l,i,j,c,b,h]=e.data;setHoyos(b,h);setB(b);const r=build(f,l,i,j,c);postMessage([d,r],[r.pos.buffer,r.nor.buffer,r.col.buffer])}',
     ]),
   );
   for (let i = 0; i < Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 1)); i++) {
@@ -213,21 +218,33 @@ const terrain = () => {
   use(act_);
   want.sort((a, b) => a[0].l - b[0].l || a[1] - b[1]);
   let left = ws.length ? 99 : 2;
-  for (const [n] of want) {
+  // Solo los cráteres que tocan el trozo
+  const cerca = n =>
+    hoyos[n.b].filter(h => Math.hypot(n.d.x - h[0], n.d.y - h[1], n.d.z - h[2]) * BD[n.b].R < n.size * 0.75 + h[3] * 2);
+  const listos = sucios.filter(n => !n.dead && !n.wait);
+  sucios = sucios.filter(n => !n.dead && n.wait);
+  for (const [n] of [...listos.map(n => [n]), ...want]) {
     if (n.wait) continue;
+    const rep = listos.includes(n);
     if (!ws.length) {
-      if (left-- <= 0) break;
+      if (left-- <= 0) {
+        if (rep) sucios.push(n);
+        continue;
+      }
       use(n.b);
       got(n, build(n.f, n.l, n.i, n.j, n.c.toArray()));
       use(act_);
       continue;
     }
     const w = ws.reduce((a, b) => (b.n < a.n ? b : a));
-    if (w.n >= 5) break;
+    if (w.n >= (rep ? 12 : 5)) {
+      if (rep) sucios.push(n);
+      continue;
+    }
     w.n++;
     n.wait = true;
     jobs.set(++jid, n);
-    w.postMessage([jid, n.f, n.l, n.i, n.j, n.c.toArray(), n.b]);
+    w.postMessage([jid, n.f, n.l, n.i, n.j, n.c.toArray(), n.b, cerca(n)]);
   }
   for (const [k, n] of jobs) if (n.dead) jobs.delete(k);
 };

@@ -96,6 +96,7 @@ const ui = dt => {
           ['Aire', nf(BD[act_].air * Math.exp(-a / 8500) * 100) + ' %'],
           ['Casco', nf(S.hp * 100) + ' %'],
         ],
+    MODULOS.flatMap(m => m.datos?.(L) || []),
   );
   $('st').innerHTML = row.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('');
 };

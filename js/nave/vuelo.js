@@ -1,6 +1,13 @@
 // VUELO: física de la nave, aterrizaje automático, antichoque, crucero e hiperturbo.
 // HX: cuántas veces más rápido es el hiperturbo que el crucero
 const HX = 17;
+const destruirNave = () => {
+  setBody(safeB);
+  S.p.copy(S.safe);
+  setLand();
+  S.hp = 1;
+  toast('Nave destruida: vuelves al último aterrizaje', 5);
+};
 const stepShip = dt => {
   avisar('enNave', dt);
   let u = up(S.p);
@@ -230,7 +237,7 @@ const stepShip = dt => {
       toast('Nave posada. {Pulsa} {entrar} para salir', 4);
       landed();
     } else {
-      S.hp -= (Math.max(0, imp - 8) * 0.0035 + 0.04) / mejora('blindaje');
+      if (!cfg.dios) S.hp -= (Math.max(0, imp - 8) * 0.0035 + 0.04) / mejora('blindaje');
       S.p.addScaledVector(u, 2.05 - na);
       S.v.addScaledVector(n, imp * 1.4 + 4);
       S.v.multiplyScalar(0.6);
@@ -238,11 +245,7 @@ const stepShip = dt => {
       shake = 1;
       toast('¡Impacto!', 1.5);
       if (S.hp <= 0) {
-        setBody(safeB);
-        S.p.copy(S.safe);
-        setLand();
-        S.hp = 1;
-        toast('Nave destruida: vuelves al último aterrizaje', 5);
+        destruirNave();
       }
     }
   }

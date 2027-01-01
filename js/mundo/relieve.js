@@ -5,10 +5,18 @@ function crearRelieve(BD) {
   const N = 32;
   let bi = 0,
     R = BD[0].R,
-    SEED = BD[0].seed;
+    SEED = BD[0].seed,
+    HO = [];
+  // Cráteres abiertos por el jugador (ver mundo/crateres.js)
+  const hoyos = [];
+  function setHoyos(i, l) {
+    hoyos[i] = l;
+    if (i == bi) HO = l;
+  }
   function setB(i) {
     bi = i;
     R = BD[i].R;
+    HO = hoyos[i] || [];
     SEED = BD[i].seed;
     return i;
   }
@@ -149,7 +157,15 @@ function crearRelieve(BD) {
   // Cada relieve recibe una posición en metros y devuelve la altura. minW: detalle mínimo que se aprecia.
   const RELIEVE = { continentes, crateres, dunas };
   function hei(x, y, z, minW) {
-    return RELIEVE[BD[bi].relieve](x * R, y * R, z * R, minW);
+    const h = RELIEVE[BD[bi].relieve](x * R, y * R, z * R, minW);
+    if (!HO.length || h <= 0) return h;
+    let s = 0;
+    for (const o of HO) {
+      if (minW > o[3] * 1.5) continue;
+      const d = (Math.hypot(x - o[0], y - o[1], z - o[2]) * R) / o[3];
+      if (d < 1.6) s += o[3] * 0.35 * (d < 1 ? d * d * 1.3 - 1 : 0.3 * (1 - ss(1, 1.6, d)));
+    }
+    return s ? Math.max(0.5, h + Math.max(-16, Math.min(5, s))) : h;
   }
   const FACE = [
     (a, b) => [1, a, b],
@@ -289,6 +305,14 @@ function crearRelieve(BD) {
             (sp < 60 ? pn(wx / 60, wy / 60, wz / 60, 72) * 0.4 : 0),
           far = Math.min(sp / 4e4, 1);
         const q = SUELO[BD[bi].suelo](v, h, sl, sp, far, wx, wy, wz);
+        // Tierra quemada dentro de los cráteres
+        for (const z of HO) {
+          const e = (Math.hypot(dx - z[0], dy - z[1], dz - z[2]) * R) / z[3];
+          if (e < 1.5) {
+            const m = 0.35 + 0.65 * ss(0.5, 1.5, e);
+            for (let g = 0; g < 3; g++) q[g] *= m;
+          }
+        }
         col[o * 4] = q[0];
         col[o * 4 + 1] = q[1];
         col[o * 4 + 2] = q[2];
@@ -296,5 +320,5 @@ function crearRelieve(BD) {
       }
     return { pos, nor, col };
   }
-  return { setB, N, hei, dirOf, build, pn, ss, hash };
+  return { setHoyos, setB, N, hei, dirOf, build, pn, ss, hash };
 }

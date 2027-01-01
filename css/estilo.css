@@ -467,3 +467,51 @@ body.pie #tb .v {
 body:not(.pie) #tb .p {
   display: none;
 }
+/* Combate */
+#mira {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px;
+  pointer-events: none;
+  border: 2px solid #fffc;
+  border-radius: 50%;
+  box-shadow: 0 0 3px #000a;
+}
+#mira::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: #ff4a33;
+}
+#mira[hidden] {
+  display: none;
+}
+#golpe {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(#0000 45%, #d6281e 100%);
+}
+.en {
+  color: #ffb4a8;
+}
+.en::before,
+#m4::before {
+  background: #ff3b2a;
+}
+.touch #tb {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.touch #tb button {
+  padding: 0 6px;
+  font-size: 14px;
+}
+.touch.pie #tb {
+  grid-template-columns: 1fr 1fr;
+}

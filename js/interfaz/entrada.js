@@ -28,6 +28,8 @@ const go = () => {
 $('sens').value = cfg.sens;
 $('inv').checked = cfg.inv;
 $('safe').checked = cfg.safe;
+$('dios').checked = cfg.dios;
+$('enem').checked = cfg.enem;
 const hd = () => {
   $('ayuda').innerHTML = Object.entries(esquema().ayuda)
     .map(([t, f]) => `<div><h2>${t}</h2>${f.map(([k, q]) => `<div><b>${k}</b>${q}</div>`).join('')}</div>`)
@@ -36,7 +38,7 @@ const hd = () => {
 $('hand').value = cfg.left ? 'l' : 'r';
 hd();
 $('arc').value = cfg.arc ? 'a' : 's';
-for (const i of ['sens', 'inv', 'safe', 'hand', 'arc'])
+for (const i of ['sens', 'inv', 'safe', 'hand', 'arc', 'dios', 'enem'])
   $(i).oninput = () => {
     cfg.arc = $('arc').value == 'a';
     cfg.left = $('hand').value == 'l';
@@ -45,9 +47,9 @@ for (const i of ['sens', 'inv', 'safe', 'hand', 'arc'])
     cfg.sens = +$('sens').value;
     cfg.inv = $('inv').checked;
     cfg.safe = $('safe').checked;
-    try {
-      localStorage.setItem('planeta-ajustes', JSON.stringify(cfg));
-    } catch (e) {}
+    cfg.dios = $('dios').checked;
+    cfg.enem = $('enem').checked;
+    guardarCfg();
   };
 el.addEventListener(
   'wheel',

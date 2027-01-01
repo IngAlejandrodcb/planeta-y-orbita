@@ -10,6 +10,7 @@ if (!T) {
 // Una función nueva del juego se registra con modulo({...}). Todos los ganchos son opcionales:
 //   simular(dt) cada paso · aPie(dt) / enNave(dt) según el modo · dibujar(dt,t) cada fotograma · interfaz(aPie) 10 veces por segundo
 //   accion(tecla) al pulsar una tecla de ACCION o un botón táctil
+//   datos(aPie) filas extra para el marcador: [[nombre, valor]]
 //   guardar() devuelve datos para la partida · cargar(datos) · reiniciar() al empezar de nuevo
 const MODULOS = [],
   modulo = m => MODULOS.push(m),
@@ -17,7 +18,7 @@ const MODULOS = [],
     for (const m of MODULOS) m[gancho]?.(...x);
   };
 const BD = MUNDOS,
-  { setB, N, hei, dirOf, build, pn, ss, hash } = crearRelieve(MUNDOS);
+  { setHoyos, setB, N, hei, dirOf, build, pn, ss, hash } = crearRelieve(MUNDOS);
 let R = BD[0].R;
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   calm = matchMedia('(prefers-reduced-motion:reduce)').matches;

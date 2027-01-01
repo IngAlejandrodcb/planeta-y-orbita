@@ -56,3 +56,40 @@ const beep = (f, d = 0.12) => {
   o.stop(t + d);
 };
 modulo({ dibujar: hum });
+// ---- Combate ----
+const barrido = (tipo, f0, f1, d, vol) => {
+  if (!ac || !sound) return;
+  const o = ac.createOscillator(),
+    g = ac.createGain(),
+    t = ac.currentTime;
+  o.type = tipo;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(f1, t + d);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + d);
+  o.connect(g).connect(ac.destination);
+  o.start(t);
+  o.stop(t + d);
+};
+const ruidoLaser = () => barrido('sawtooth', 1100, 180, 0.11, 0.035),
+  ruidoMisil = () => barrido('sawtooth', 90, 340, 0.45, 0.06);
+let ruidoB = null;
+const ruidoExplosion = (d, r) => {
+  if (!ac || !sound) return;
+  const vol = Math.min(0.5, (r * 2.5) / (d + 20));
+  if (vol < 0.01) return;
+  if (!ruidoB) {
+    ruidoB = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const b = ruidoB.getChannelData(0);
+    for (let i = 0; i < b.length; i++) b[i] = (Math.random() * 2 - 1) * (1 - i / b.length) ** 2;
+  }
+  const s = ac.createBufferSource(),
+    f = ac.createBiquadFilter(),
+    g = ac.createGain();
+  s.buffer = ruidoB;
+  f.frequency.setValueAtTime(900, ac.currentTime);
+  f.frequency.exponentialRampToValueAtTime(60, ac.currentTime + 0.9);
+  g.gain.value = vol;
+  s.connect(f).connect(g).connect(ac.destination);
+  s.start();
+};

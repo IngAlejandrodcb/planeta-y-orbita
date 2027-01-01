@@ -5,12 +5,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;600&display=swap">
 <link rel="stylesheet" href="css/estilo.css"></head><body>
 <canvas id="c" aria-label="Mundo del juego"></canvas>
-<div id="m0" class="mk" hidden></div><div id="m1" class="mk" hidden></div><div id="m2" class="mk" hidden></div><div id="m3" class="mk" hidden></div><div id="marcas"></div>
+<div id="m0" class="mk" hidden></div><div id="m1" class="mk" hidden></div><div id="m2" class="mk" hidden></div><div id="m3" class="mk" hidden></div><div id="m4" class="mk en" hidden></div><div id="marcas"></div>
 <div id="obj" role="status"></div><button id="pau">Menú</button>
-<div id="vig" aria-hidden="true"></div><div id="hud"><div id="ox" hidden><span id="oxt"></span><div><i id="oxb"></i></div></div><div id="inv"></div><div id="alt"></div><dl id="st"></dl></div><div id="tip"></div><div id="warn" role="alert" hidden>¡Terreno! Levanta el morro</div><svg id="fly" aria-hidden="true" style="display:none"><g id="hor"><path d="M-190 0H-90M90 0H190M-90 0v7M90 0v7"/></g><g id="nose"><circle r="50" opacity=".35"/><path d="M-9 0H9M0-9V9"/><line id="stk" x1="0" y1="0"/><circle id="dot" r="4" class="f"/></g><g id="vec"><circle r="8"/><path d="M-20 0H-8M8 0H20M0-8V-16"/></g></svg>
-<div id="t"><div id="j"><i></i></div><div id="tb"><button data-k="destino" class="v">Destino</button><button data-k="hiper" class="v">Hiperturbo</button><button data-k="viajar" class="v">Viajar</button><button data-k="correr" class="v">Turbo</button><button data-k="taller" class="p">Taller</button><button data-k="aterrizar" class="v">Aterrizar</button><button data-k="entrar">Entrar / salir</button><button data-k="frenar" class="v">Frenar</button><button data-k="subir" class="pri">Subir</button></div></div>
+<div id="vig" aria-hidden="true"></div><div id="golpe" aria-hidden="true"></div><div id="mira" aria-hidden="true" hidden></div><div id="hud"><div id="ox" hidden><span id="oxt"></span><div><i id="oxb"></i></div></div><div id="inv"></div><div id="alt"></div><dl id="st"></dl></div><div id="tip"></div><div id="warn" role="alert" hidden>¡Terreno! Levanta el morro</div><svg id="fly" aria-hidden="true" style="display:none"><g id="hor"><path d="M-190 0H-90M90 0H190M-90 0v7M90 0v7"/></g><g id="nose"><circle r="50" opacity=".35"/><path d="M-9 0H9M0-9V9"/><line id="stk" x1="0" y1="0"/><circle id="dot" r="4" class="f"/></g><g id="vec"><circle r="8"/><path d="M-20 0H-8M8 0H20M0-8V-16"/></g></svg>
+<div id="t"><div id="j"><i></i></div><div id="tb"><button data-k="destino" class="v">Destino</button><button data-k="hiper" class="v">Hiperturbo</button><button data-k="viajar" class="v">Viajar</button><button data-k="correr" class="v">Turbo</button><button data-k="disparar">Láser</button><button data-k="misil">Misil</button><button data-k="taller" class="p">Taller</button><button data-k="aterrizar" class="v">Aterrizar</button><button data-k="entrar">Entrar / salir</button><button data-k="frenar" class="v">Frenar</button><button data-k="subir" class="pri">Subir</button></div></div>
 <div id="menu"><div><h1>Planeta y órbita</h1><p id="msg">Preparando el planeta…</p>
-<p id="tc">Usa la palanca izquierda para caminar o, en la nave, para dar potencia e inclinarte. Arrastra el dedo por la pantalla para mirar o dirigir. Los botones de la derecha cambian de función según estés a pie o volando.</p><div class="k" id="ayuda"></div><div class="set"><label for="hand">Controles <select id="hand"><option value="l">Flechas con la derecha, ratón con la izquierda</option><option value="r">WASD con la izquierda, ratón con la derecha</option></select></label><label for="arc">Vuelo <select id="arc"><option value="a">Arcade ágil</option><option value="s">Suave</option></select></label><label for="sens">Sensibilidad <input id="sens" type="range" min="0.3" max="2.5" step="0.1"></label><label for="inv"><input id="inv" type="checkbox">Invertir arriba y abajo</label><label for="safe"><input id="safe" type="checkbox">Ayuda antichoque</label></div><div class="b"><button id="play" class="pri" disabled>Jugar</button><button id="snd">Sonido: sí</button><button id="new">Empezar de nuevo</button></div></div></div>
+<p id="tc">Usa la palanca izquierda para caminar o, en la nave, para dar potencia e inclinarte. Arrastra el dedo por la pantalla para mirar o dirigir. Los botones de la derecha cambian de función según estés a pie o volando.</p><div class="k" id="ayuda"></div><div class="set"><label for="hand">Controles <select id="hand"><option value="l">Flechas con la derecha, ratón con la izquierda</option><option value="r">WASD con la izquierda, ratón con la derecha</option></select></label><label for="arc">Vuelo <select id="arc"><option value="a">Arcade ágil</option><option value="s">Suave</option></select></label><label for="sens">Sensibilidad <input id="sens" type="range" min="0.3" max="2.5" step="0.1"></label><label for="inv"><input id="inv" type="checkbox">Invertir arriba y abajo</label><label for="safe"><input id="safe" type="checkbox">Ayuda antichoque</label><label for="dios"><input id="dios" type="checkbox">Modo dios</label><label for="enem"><input id="enem" type="checkbox">Enemigos</label></div><div class="b"><button id="play" class="pri" disabled>Jugar</button><button id="snd">Sonido: sí</button><button id="new">Empezar de nuevo</button></div></div></div>
 <div id="taller" role="dialog" aria-modal="true" aria-labelledby="ttit" hidden><div><header><h1 id="ttit">Taller</h1><button id="tcer">Volver al juego</button></header><div id="tinv"></div><div id="tlis"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <!-- El orden importa: configuración, mundo, juego, interfaz e inicio -->
@@ -18,6 +18,7 @@
 <script src="js/config/controles.js"></script>
 <script src="js/config/ajustes.js"></script>
 <script src="js/config/mejoras.js"></script>
+<script src="js/config/combate.js"></script>
 <script src="js/mundo/relieve.js"></script>
 <script src="js/nucleo/atmosfera.js"></script>
 <script src="js/nucleo/base.js"></script>
@@ -38,6 +39,10 @@
 <script src="js/interfaz/hud.js"></script>
 <script src="js/juego/oxigeno.js"></script>
 <script src="js/juego/recursos.js"></script>
+<script src="js/mundo/crateres.js"></script>
+<script src="js/juego/explosiones.js"></script>
+<script src="js/juego/armas.js"></script>
+<script src="js/juego/enemigos.js"></script>
 <script src="js/juego/sonido.js"></script>
 <script src="js/nucleo/dibujo.js"></script>
 <script src="js/nucleo/bucle.js"></script>
