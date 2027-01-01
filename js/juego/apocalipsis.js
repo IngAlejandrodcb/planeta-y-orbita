@@ -105,7 +105,7 @@ const LANZAR = {
     if (haz) return;
     haz = { p: puntoF(), t: 0, fin: 0, tic: 0, cr: 0, ult: null };
     barrido('sawtooth', 1400, 70, 1, 0.07);
-    toast('Rayo orbital: mantén {fuego} y muévelo con la mira', 3);
+    toast('Rayo orbital: mantén pulsado y muévelo con la mira', 3);
   },
 };
 // Devuelve lo que falta para poder lanzar otra
@@ -174,7 +174,7 @@ const moverFinales = dt => {
     haz.p.copy(alPiso(haz.p.add(meta)));
     haz.t += dt;
     // Dura lo que se mantenga pulsado; un toque corto da poco más de un segundo
-    if (!sostiene('orbital') && haz.t > 1.4) haz.fin += dt;
+    if (!sostiene('orbital') && !key[ACCION.orbital] && haz.t > 1.4) haz.fin += dt;
     if (haz.fin > 0.4 || !puedeDisparar()) haz = null;
     else if (haz.t > 0.7) {
       const u = up(haz.p),
@@ -296,6 +296,13 @@ modulo({
     const b = bombas[0];
     if (b && ready) mark(marcaF, b.p, 'Impacto en ' + Math.ceil(b.k.caida - b.t) + ' s');
     else marcaF.hidden = true;
+  },
+  // Teclas directas, sin elegir el arma antes
+  accion(c) {
+    const k = ['nuclear', 'meteoros', 'orbital'].find(f => ACCION[f] == c);
+    if (!k) return;
+    if (puedeDisparar()) dispararFinal(k);
+    else toast(cru || gus ? 'No se puede disparar durante el viaje' : 'Despega para usar las armas de la nave');
   },
   reiniciar: limpiarF,
 });
