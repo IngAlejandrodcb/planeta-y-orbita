@@ -35,7 +35,7 @@ Sin compilación: `index.html` carga los archivos en orden y comparten variables
 | Daño, vida, oleadas y puesto enemigo | `js/config/combate.js` |
 | Selección de armas, láser y misiles | `js/juego/armas.js` |
 | Cazas, nave nodriza y misiles enemigos | `js/juego/aereo.js` |
-| Bombas atómicas, meteoros y rayo orbital | `js/juego/apocalipsis.js` |
+| Bomba nuclear, meteoros y rayo orbital | `js/juego/apocalipsis.js` |
 | Drones, torretas y salud | `js/juego/enemigos.js` |
 | Explosiones, ondas y estelas | `js/juego/explosiones.js` |
 | Terreno destruible | `js/mundo/crateres.js` |
