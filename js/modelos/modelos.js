@@ -1,4 +1,4 @@
-// MODELOS: nave, astronauta, baliza y luces, construidos por código.
+// MODELOS: nave, baliza y luces, construidos por código. El astronauta está en traje.js.
 const geo = ps => {
   const p = [],
     n = [],
@@ -169,54 +169,6 @@ const heat = new T.Mesh(
 );
 ship.add(heat);
 scene.add(ship);
-// Tela del traje: trama fina y pliegues
-const traje = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 });
-traje.onBeforeCompile = s => {
-  s.vertexShader = s.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 po;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\npo=position;');
-  s.fragmentShader = s.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 po;')
-    .replace(
-      '#include <color_fragment>',
-      '#include <color_fragment>\nfloat pl=sin(po.y*34.+sin(po.x*17.+po.z*13.)*1.6);diffuseColor.rgb*=.86+.12*pl*smoothstep(.02,.004,fwidth(po.y))+.05*sin(po.x*900.)*sin(po.y*900.)*smoothstep(.0015,.0005,fwidth(po.y));',
-    );
-};
-const man = new T.Group();
-man.add(
-  new T.Mesh(
-    geo([
-      [cap(0.27, 0.42), W, 0, 1.13, 0],
-      [sp(0.24), W, 0, 1.68, 0],
-      [bx(0.42, 0.55, 0.22), K, 0, 1.2, 0.3],
-      [cy(0.07, 0.09, 0.2), O, 0.12, 0.85, 0.32],
-      [cy(0.07, 0.09, 0.2), O, -0.12, 0.85, 0.32],
-      [bx(0.3, 0.12, 0.06), O, 0, 1.2, -0.26],
-    ]),
-    traje,
-  ),
-  new T.Mesh(sp(0.2, 28, 18).scale(1, 0.8, 1).translate(0, 1.69, -0.08), visor),
-);
-const limb = (x, y, r, h, c) => {
-    const g = new T.Group();
-    g.position.set(x, y, 0);
-    g.add(
-      new T.Mesh(
-        geo([
-          [cap(r, h), W, 0, -h / 2, 0],
-          [sp(r * 1.25, 10, 8), c, 0, -h - r * 0.4, -0.03],
-        ]),
-        traje,
-      ),
-    );
-    man.add(g);
-    return g;
-  },
-  legs = [limb(0.14, 0.82, 0.115, 0.6, K), limb(-0.14, 0.82, 0.115, 0.6, K)],
-  arms = [limb(0.36, 1.38, 0.085, 0.44, O), limb(-0.36, 1.38, 0.085, 0.44, O)];
-const jet = new T.Mesh(new T.ConeGeometry(0.12, 0.8, 10, 1, true).rotateX(Math.PI).translate(0, 0.35, 0.32), fm('#7fc0ff'));
-man.add(jet);
-scene.add(man);
 const beam = new T.Mesh(cy(1, 1, 1, 16).translate(0, 0.5, 0), fm('#ff7a3d'));
 beam.material.side = T.DoubleSide;
 beam.material.opacity = 0.45;

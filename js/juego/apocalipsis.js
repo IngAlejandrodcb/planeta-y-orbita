@@ -120,6 +120,7 @@ const dispararFinal = k => {
     toast(`Baja a menos de ${km(c.alcance || COMBATE.alcanceFinal.nave)} del suelo para usar esta arma`);
     return 1;
   }
+  disparoPie(1);
   mundoF = act_;
   LANZAR[k] ? LANZAR[k](c) : atomica(k, c);
   return c.cadencia;

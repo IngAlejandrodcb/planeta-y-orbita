@@ -19,6 +19,7 @@ Sin compilación: `index.html` carga los archivos en orden y comparten variables
 | Cielo, nubes y auroras | `js/mundo/cielo.js`, `js/nucleo/atmosfera.js` |
 | Cómo vuela la nave | `js/nave/vuelo.js` |
 | Caminar, saltar y jetpack | `js/juego/astronauta.js` |
+| Movimiento del cuerpo del astronauta | `js/juego/animacion.js` |
 | Estrellas y su luz | `js/config/sistemas.js` |
 | Agujero de gusano | `js/nave/gusano.js` |
 | Calidad gráfica: sombras, hierba, resplandor | `js/config/graficos.js` |
@@ -40,7 +41,8 @@ Sin compilación: `index.html` carga los archivos en orden y comparten variables
 | Explosiones, ondas y estelas | `js/juego/explosiones.js` |
 | Terreno destruible | `js/mundo/crateres.js` |
 | Panel del taller | `js/interfaz/taller.js` |
-| Forma de la nave y del astronauta | `js/modelos/modelos.js` |
+| Forma de la nave | `js/modelos/modelos.js` |
+| Traje y lanzador del astronauta | `js/modelos/traje.js` |
 | Datos en pantalla | `js/interfaz/hud.js`, `css/estilo.css` |
 | Cámara | `js/nucleo/camara.js` |
 
