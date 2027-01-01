@@ -41,6 +41,7 @@ const mostrarCfg = () => {
   $('arc').value = cfg.arc ? 'a' : 's';
   $('graf').value = cfg.graf;
   hd();
+  pintarArmas();
 };
 mostrarCfg();
 // Botón que pide un segundo clic antes de hacer algo que no se deshace
@@ -77,6 +78,7 @@ for (const i of ['sens', 'inv', 'safe', 'hand', 'arc', 'dios', 'enem', 'graf'])
     size();
     key = {};
     hd();
+    pintarArmas();
     cfg.sens = +$('sens').value;
     cfg.inv = $('inv').checked;
     cfg.safe = $('safe').checked;

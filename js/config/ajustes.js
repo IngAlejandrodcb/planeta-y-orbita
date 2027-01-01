@@ -7,10 +7,13 @@ try {
     cfg.sens = Math.min(2.5, Math.max(0.3, +o.sens || 1));
     for (const k of ['inv', 'safe', 'left', 'arc', 'dios', 'enem']) if (typeof o[k] == 'boolean') cfg[k] = o[k];
     if (['auto', 'alta', 'media', 'baja'].includes(o.graf)) cfg.graf = o.graf;
+    if (ARMAS.some(a => a[0] == o.arma)) cfg.arma = o.arma;
     // Una acción que no esté en lo guardado (porque es nueva) toma su tecla de fábrica, si sigue libre
     for (const e in cfg.teclas) {
       const g = o.teclas?.[e];
       if (!g) continue;
+      // Antes el clic derecho era el misil; ahora dispara el arma elegida
+      if (!g.fuego && Array.isArray(g.misil)) g.misil = g.misil.filter(c => c != 'Mouse2');
       const t = cfg.teclas[e],
         usadas = new Set();
       for (const con of [true, false])

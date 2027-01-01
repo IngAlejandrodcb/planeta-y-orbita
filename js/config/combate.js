@@ -1,10 +1,44 @@
 // COMBATE: números de armas y enemigos. vida en puntos, distancias en metros, tiempos en segundos.
 // El daño al jugador es una fracción: 0.1 quita el 10 % de la salud o del casco.
+// Armas en el orden del teclado numérico. El nombre corto sale en pantalla.
+const ARMAS = [
+  ['laser', 'Láser'],
+  ['misil', 'Misil'],
+  ['enjambre', 'Enjambre'],
+  ['nuclear', 'Atómica'],
+  ['nuclear10', 'Atómica ×10'],
+  ['nuclear100', 'Atómica ×100'],
+  ['meteoros', 'Meteoros'],
+  ['orbital', 'Rayo orbital'],
+];
 const COMBATE = {
   laser: { cadencia: 0.12, pie: { dano: 1, alcance: 350, ayuda: 0.045 }, nave: { dano: 2, alcance: 3000, ayuda: 0.12 } },
   // radio es el del cráter; la onda expansiva llega al doble
-  misil: { cadencia: 0.7, maximo: 6, recarga: 4, pie: { dano: 12, radio: 7, vel: 90 }, nave: { dano: 14, radio: 13, vel: 420 } },
+  misil: { cadencia: 0.4, pie: { dano: 12, radio: 7, vel: 90 }, nave: { dano: 14, radio: 13, vel: 420 } },
+  // Salva de misiles pequeños: cada uno busca un enemigo distinto
+  enjambre: { cadencia: 0.9, cantidad: 8, pie: { dano: 8, radio: 4, vel: 80 }, nave: { dano: 7, radio: 9, vel: 380 } },
+  // Armas apocalípticas (js/juego/apocalipsis.js). cadencia: tiempo entre disparos · radio: cráter · caida: lo que tarda en llegar
+  //   onda: hasta dónde llega la onda expansiva y velOnda su velocidad · zona: radio en el que caen los meteoros
+  finales: {
+    // ×10 y ×100 son de potencia: el tamaño de una explosión crece con su raíz cúbica (2,15 y 4,64 veces)
+    nuclear: { cadencia: 1, caida: 3, dano: 999, radio: 90, onda: 650, velOnda: 300 },
+    nuclear10: { cadencia: 1.5, caida: 3, dano: 999, radio: 194, onda: 1400, velOnda: 400 },
+    nuclear100: { cadencia: 2.5, caida: 4, dano: 999, radio: 418, onda: 3000, velOnda: 550 },
+    meteoros: { cadencia: 2, caida: 2.2, dano: 40, radio: 20, cantidad: 16, zona: 190 },
+    orbital: { cadencia: 0.3, dano: 5, radio: 13 },
+  },
+  alcanceFinal: { pie: 2500, nave: 8000 },
   dron: { vida: 4, premio: 3, danoPie: 0.1, danoNave: 0.05 },
+  // Combate aéreo (js/juego/aereo.js). espera: segundos entre oleadas · nodrizaCada: cuántas oleadas entre naves nodriza
+  aire: {
+    espera: [14, 24],
+    cazasMax: 10,
+    nodrizaCada: 3,
+    caza: { vida: 18, vel: 200, dano: 0.014, bala: 430, premio: 4 },
+    as: { vida: 60, vel: 250, dano: 0.02, bala: 480, premio: 15 },
+    cohete: { vida: 1, vel: 170, giro: 1.5, dano: 0.12, dura: 9 },
+    nodriza: { motor: 60, puente: 260, torreta: 1.6, premio: 60 },
+  },
   oleada: { primera: 40, minimo: 35, maximo: 65, dronesMax: 5 },
   // Construcciones del puesto enemigo: posición respecto a su centro, vida, tamaño y cráter al explotar
   puesto: [

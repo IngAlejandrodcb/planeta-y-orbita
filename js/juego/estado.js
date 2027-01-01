@@ -57,6 +57,10 @@ const tang = (u, t) => t.addScaledVector(u, -t.dot(u)).normalize(),
       .crossVectors(h(e, 0).sub(h(-e, 0)), h(0, e).sub(h(0, -e)))
       .normalize();
   };
+// Agua bajo la nave, en metros. Con más de CALADO flota; con menos, apoya las patas en el fondo
+const CALADO = 1.6,
+  hondo = u => Math.max(0, -gh(u)),
+  flota = u => hondo(u) > CALADO;
 const level = (u, f) => {
   const z = tang(u, f.clone()).negate(),
     x = V().crossVectors(u, z);
@@ -162,7 +166,7 @@ const setLand = () => {
   S.thr = 0;
   S.land = true;
   S.auto = false;
-  S.gear = 1;
+  S.gear = flota(u) ? 0 : 1;
   S.safe = S.p.clone();
   safeB = act_;
   cru = false;

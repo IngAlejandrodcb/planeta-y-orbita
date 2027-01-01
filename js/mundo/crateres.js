@@ -25,13 +25,15 @@ const arrasar = (p, r) => {
   }
   vk = '';
 };
+// Al llegar al máximo se borra el más pequeño, sin contar el que se acaba de abrir
+const masChico = l => l.reduce((m, h, i) => (i < l.length - 1 && h[3] < l[m][3] ? i : m), 0);
 const crater = (p, r) => {
   const u = up(p),
     l = hoyos[act_];
   if (gh(u) < 1) return; // en el agua no queda marca
   const h = [u.x, u.y, u.z, r];
   l.push(h);
-  const viejo = l.length > COMBATE.crateresMax ? l.shift() : null;
+  const viejo = l.length > COMBATE.crateresMax ? l.splice(masChico(l), 1)[0] : null;
   setHoyos(act_, l);
   rehacer(act_, h);
   if (viejo) rehacer(act_, viejo);
@@ -40,11 +42,13 @@ const crater = (p, r) => {
   recolocarPuesto();
 };
 modulo({
-  guardar: () => ({ hoyos: hoyos.map(l => l.slice(-40)), rotas: [...rotas].slice(-1200) }),
+  guardar: () => ({ hoyos: hoyos.map(l => [...l].sort((a, b) => b[3] - a[3]).slice(0, 40)), rotas: [...rotas].slice(-1200) }),
   cargar(d) {
     BD.forEach((_, b) => {
       const l = Array.isArray(d.hoyos?.[b]) ? d.hoyos[b] : [];
-      hoyos[b] = l.filter(h => Array.isArray(h) && h.length == 4 && h.every(Number.isFinite) && h[3] > 0 && h[3] < 40).slice(-40);
+      hoyos[b] = l
+        .filter(h => Array.isArray(h) && h.length == 4 && h.every(Number.isFinite) && h[3] > 0 && h[3] < 500)
+        .slice(-40);
       setHoyos(b, hoyos[b]);
     });
     rotas.clear();

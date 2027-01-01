@@ -54,65 +54,65 @@ const matDron = mat.clone();
 matDron.emissive = new T.Color('#3a0806');
 const limpiarDrones = () => {
   for (const d of drones) scene.remove(d.m);
+  limpiarAire();
   drones.length = balas.length = 0;
   oleada.t = COMBATE.oleada.minimo;
 };
+// Una oleada a pie. Los cazas de la nave están en aereo.js.
 const crearDron = (i, n) => {
   const j = jugador(),
-    nave = mode == 'nave',
     u = up(j.p),
-    f = nave ? V(0, 0, -1).applyQuaternion(S.q) : P.f.clone(),
     d = {
       m: new T.Mesh(geoDron, matDron),
-      hp: COMBATE.dron.vida * (nave ? 1.5 : 1),
-      r: nave ? 5 : 1.5,
-      nave,
+      hp: COMBATE.dron.vida,
+      r: 1.5,
+      nave: false,
       fase: (i / n) * 6.28 + Math.random(),
       esp: 2 + Math.random() * 2,
-      p: j.p
-        .clone()
-        .addScaledVector(f, nave ? 900 : 130)
-        .addScaledVector(u, nave ? 60 : 50)
-        .add(azar3().multiplyScalar(nave ? 260 : 60)),
+      p: j.p.clone().addScaledVector(P.f, 130).addScaledVector(u, 50).add(azar3().multiplyScalar(60)),
       v: j.v.clone(),
       n: 'Dron',
     };
   d.vivo = () => d.hp > 0;
   d.herir = k => {
-    if (d.hp <= 0) return;
-    d.hp -= k;
-    if (d.hp > 0) return;
+    if (d.hp <= 0 || (d.hp -= k) > 0) return;
     scene.remove(d.m);
     drones.splice(drones.indexOf(d), 1);
-    estallido(d.p, d.nave ? 9 : 3, d.v.clone().multiplyScalar(d.nave ? 0.9 : 0.3));
+    estallido(d.p, 3, d.v.clone().multiplyScalar(0.3));
     premio(COMBATE.dron.premio);
-    if (!drones.length) {
-      oleada.t = COMBATE.oleada.minimo + Math.random() * (COMBATE.oleada.maximo - COMBATE.oleada.minimo);
-      toast('Oleada ' + oleada.n + ' superada', 3);
-    }
+    revisarOleada();
   };
-  d.m.scale.setScalar(nave ? 3.4 : 1);
   d.m.frustumCulled = false;
   scene.add(d.m);
   drones.push(d);
 };
+// Cuando no queda nadie, cuenta atrás para la siguiente
+const revisarOleada = () => {
+  if (drones.length || nodriza) return;
+  const [a, b] = mode == 'nave' ? COMBATE.aire.espera : [COMBATE.oleada.minimo, COMBATE.oleada.maximo];
+  oleada.t = a + Math.random() * (b - a);
+  toast('Oleada ' + oleada.n + ' superada', 3);
+};
 const nuevaOleada = () => {
   oleada.n++;
-  const n = Math.min(COMBATE.oleada.dronesMax, 1 + Math.ceil(oleada.n / 2));
-  for (let i = 0; i < n; i++) crearDron(i, n);
-  toast('¡Drones enemigos! {Disparar}: láser. {misil}: misil', 4);
+  if (mode == 'nave') oleadaAerea(oleada.n);
+  else {
+    const n = Math.min(COMBATE.oleada.dronesMax, 1 + Math.ceil(oleada.n / 2));
+    for (let i = 0; i < n; i++) crearDron(i, n);
+    toast('¡Drones enemigos! {Fuego}: disparar. {cambiar}: cambiar de arma', 4);
+  }
   beep(220, 0.5);
 };
 const disparoEnemigo = (p, j, vel, dano, nave) => {
   const t = p.distanceTo(j.p) / vel,
     d = j.p.clone().sub(p).normalize().add(azar3().multiplyScalar(0.06)).normalize();
   balas.push({ p: p.clone(), v: d.multiplyScalar(vel).addScaledVector(j.v, nave ? 1 : 0.5), t: t + 1.5, dano, g: nave ? 3 : 1 });
-  if (balas.length > 80) balas.shift();
+  if (balas.length > 200) balas.shift();
 };
 const moverDrones = (dt, j) => {
   const nave = mode == 'nave',
     u = up(j.p),
-    f = nave ? V(0, 0, -1).applyQuaternion(S.q) : tang(u, V(0.3, 0.8, 0.5)),
+    f = tang(u, V(0.3, 0.8, 0.5)),
     l = V().crossVectors(f, u).normalize();
   for (let i = drones.length - 1; i >= 0; i--) {
     const d = drones[i],
@@ -123,33 +123,32 @@ const moverDrones = (dt, j) => {
       if (!drones.length) oleada.t = 20;
       continue;
     }
-    d.fase += dt * (nave ? 0.5 : 0.4);
-    const c = Math.cos(d.fase),
-      s = Math.sin(d.fase),
-      meta = nave
-        ? j.p
-            .clone()
-            .addScaledVector(f, 230 + 50 * Math.sin(d.fase * 0.7))
-            .addScaledVector(l, c * 80)
-            .addScaledVector(u, s * 40 + 10)
-        : j.p
-            .clone()
-            .addScaledVector(f, c * 34)
-            .addScaledVector(l, s * 34)
-            .addScaledVector(u, 9 + 4 * Math.sin(d.fase * 2.3)),
-      q = meta.sub(d.p).multiplyScalar(1.3),
-      vm = nave ? 190 : 26;
-    if (q.length() > vm) q.setLength(vm);
+    if (d.nave) {
+      moverCaza(d, dt, j, dist);
+      continue;
+    }
+    d.fase += dt * 0.4;
+    const q = j.p
+      .clone()
+      .addScaledVector(f, Math.cos(d.fase) * 34)
+      .addScaledVector(l, Math.sin(d.fase) * 34)
+      .addScaledVector(u, 9 + 4 * Math.sin(d.fase * 2.3))
+      .sub(d.p)
+      .multiplyScalar(1.3);
+    if (q.length() > 26) q.setLength(26);
     d.v.lerp(q.add(j.v), 1 - Math.exp(-3 * dt));
     d.p.addScaledVector(d.v, dt);
-    const du = up(d.p),
-      min = R + gr0(du) + (nave ? 14 : 3);
-    if (d.p.length() < min) d.p.copy(du).multiplyScalar(min);
-    if ((d.esp -= dt) <= 0 && dist < (nave ? 600 : 110)) {
+    sobreSuelo(d.p, 3);
+    if ((d.esp -= dt) <= 0 && dist < 110) {
       d.esp = 1.6 + Math.random() * 1.8;
-      disparoEnemigo(d.p, j, nave ? 300 : 42, nave ? COMBATE.dron.danoNave : COMBATE.dron.danoPie, nave);
+      disparoEnemigo(d.p, j, 42, COMBATE.dron.danoPie, false);
     }
   }
+};
+const sobreSuelo = (p, h) => {
+  const u = up(p),
+    min = R + gr0(u) + h;
+  if (p.length() < min) p.copy(u).multiplyScalar(min);
 };
 const moverBalas = (dt, j) => {
   for (let i = balas.length - 1; i >= 0; i--) {
@@ -295,12 +294,12 @@ const moverPuesto = (dt, j) => {
     }
   }
 };
-const objetivos = () => [...drones, ...puesto.lista];
+const objetivos = () => [...drones, ...cohetes, ...(nodriza ? nodriza.partes : []), ...puesto.lista];
 // ---- Dibujo y avisos ----
 const mallaBalas = new T.InstancedMesh(
   sp(0.16, 8, 6).scale(1, 1, 5),
   new T.MeshBasicMaterial({ color: '#ff4a33', toneMapped: false, fog: false }),
-  80,
+  200,
 );
 mallaBalas.frustumCulled = false;
 mallaBalas.count = 0;
@@ -326,9 +325,13 @@ modulo({
       rapido = cru || libre || gus || S.v.length() > 2500,
       calma = !cfg.enem || obj < 1 || (mode == 'nave' && (S.land || rapido || S.auto || alt - gr0(up(j.p)) < 60));
     if (!cfg.enem || (mode == 'nave' && (S.land || cru))) {
-      if (drones.length || balas.length) limpiarDrones();
-    } else if (!drones.length && !calma && (oleada.t -= dt) <= 0) nuevaOleada();
+      if (drones.length || balas.length || nodriza) limpiarDrones();
+    } else if (mode == 'nave' && rapido) {
+      // Con el hiperturbo se los deja atrás
+      if (drones.length || nodriza) limpiarDrones();
+    } else if (!drones.length && !nodriza && !calma && (oleada.t -= dt) <= 0) nuevaOleada();
     moverDrones(dt, j);
+    moverAire(dt, j);
     moverPuesto(dt, j);
     moverBalas(dt, j);
   },
@@ -345,6 +348,7 @@ modulo({
       z = V(0, 0, 1);
     for (const d of drones) {
       d.m.position.subVectors(d.p, C);
+      if (d.nave) continue;
       const u = up(d.p);
       d.m.quaternion.slerp(level(u, j.p.clone().sub(d.p)), 1 - Math.exp(-6 * dt));
     }
@@ -356,7 +360,11 @@ modulo({
       const rel = b.v.clone().sub(mode == 'nave' ? j.v : V());
       mallaBalas.setMatrixAt(
         i,
-        m4.compose(b.p.clone().sub(C), new T.Quaternion().setFromUnitVectors(z, rel.normalize()), V(b.g, b.g, b.g)),
+        m4.compose(
+          b.p.clone().sub(C),
+          new T.Quaternion().setFromUnitVectors(z, rel.normalize()),
+          V(1, 1, 1).multiplyScalar(Math.min(b.g, 0.5 + b.p.distanceTo(C) / 120)),
+        ),
       );
     });
     mallaBalas.count = balas.length;
@@ -365,7 +373,12 @@ modulo({
     $('golpe').style.opacity = golpeT * 0.7;
     // Los enemigos más cercanos; las construcciones solo de cerca
     const l = ready
-      ? [...drones, ...puesto.lista.filter(e => e.tipo == 'torreta' && e.p.distanceTo(j.p) < (mode == 'pie' ? 250 : 900))]
+      ? [
+          ...cohetes,
+          ...drones,
+          ...(nodriza ? nodriza.partes : []),
+          ...puesto.lista.filter(e => e.tipo == 'torreta' && e.p.distanceTo(j.p) < (mode == 'pie' ? 250 : 900)),
+        ]
           .sort((a, b) => a.p.distanceTo(j.p) - b.p.distanceTo(j.p))
           .slice(0, 4)
       : [];

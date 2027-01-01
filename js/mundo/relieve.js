@@ -159,13 +159,17 @@ function crearRelieve(BD) {
   function hei(x, y, z, minW) {
     const h = RELIEVE[BD[bi].relieve](x * R, y * R, z * R, minW);
     if (!HO.length || h <= 0) return h;
-    let s = 0;
+    let s = 0,
+      m = 0; // el cráter más grande decide cuánto se puede hundir el suelo
     for (const o of HO) {
       if (minW > o[3] * 1.5) continue;
       const d = (Math.hypot(x - o[0], y - o[1], z - o[2]) * R) / o[3];
-      if (d < 1.6) s += o[3] * 0.35 * (d < 1 ? d * d * 1.3 - 1 : 0.3 * (1 - ss(1, 1.6, d)));
+      if (d < 1.6) {
+        s += o[3] * 0.35 * (d < 1 ? d * d * 1.3 - 1 : 0.3 * (1 - ss(1, 1.6, d)));
+        m = Math.max(m, o[3]);
+      }
     }
-    return s ? Math.max(0.5, h + Math.max(-16, Math.min(5, s))) : h;
+    return s ? Math.max(0.5, h + Math.max(-Math.max(16, m * 0.4), Math.min(Math.max(5, m * 0.11), s))) : h;
   }
   const FACE = [
     (a, b) => [1, a, b],
