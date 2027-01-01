@@ -47,7 +47,7 @@ modulo({
     BD.forEach((_, b) => {
       const l = Array.isArray(d.hoyos?.[b]) ? d.hoyos[b] : [];
       hoyos[b] = l
-        .filter(h => Array.isArray(h) && h.length == 4 && h.every(Number.isFinite) && h[3] > 0 && h[3] < 500)
+        .filter(h => Array.isArray(h) && h.length == 4 && h.every(Number.isFinite) && h[3] > 0 && h[3] < 1000)
         .slice(-40);
       setHoyos(b, hoyos[b]);
     });

@@ -1,4 +1,4 @@
-// ARMAS APOCALÍPTICAS: bombas atómicas (normal, ×10 y ×100), lluvia de meteoros y rayo orbital. Sus números están en config/combate.js.
+// ARMAS APOCALÍPTICAS: bombas atómicas (normal, ×10, ×100 y ×1000), lluvia de meteoros y rayo orbital. Sus números están en config/combate.js.
 // Todas caen del cielo sobre el punto del suelo al que se apunta.
 // No se recargan: se puede lanzar otra mientras la anterior sigue en marcha.
 const marcaF = document.createElement('div');
@@ -77,7 +77,7 @@ const atomica = (k, c) => {
   if (bombas.length >= mBombas.length) return;
   bombas.push({ p: puntoF(), t: 0, k: c });
   barrido('sine', 420, 880, 1.3, 0.08);
-  toast(nombreArma(k) + ' en camino: aléjate' + (c.onda > 2000 ? ' más de 3 km' : ''), 3);
+  toast(nombreArma(k) + ' en camino: aléjate' + (c.onda > 2000 ? ' más de ' + km(c.onda) : ''), 3);
 };
 const LANZAR = {
   meteoros(k) {
