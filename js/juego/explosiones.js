@@ -176,7 +176,7 @@ const esquirlas = (p, n, vel, tam, color, base) => {
 const estallido = (p, r, base) => {
   const b = bolas[iB++ % bolas.length];
   b.t = 0;
-  b.dur = Math.min(5, 0.55 + r * 0.03);
+  b.dur = Math.min(r > 1000 ? 14 : 5, 0.55 + r * 0.03);
   b.m.material.uniforms.sem.value = Math.random() * 50 + 10;
   b.r = r;
   b.p.copy(p);

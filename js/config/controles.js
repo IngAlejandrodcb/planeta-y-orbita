@@ -71,7 +71,7 @@ const GRUPOS = {
     arma6: 'Elegir bomba atómica ×100',
     arma7: 'Elegir lluvia de meteoros',
     arma8: 'Elegir rayo orbital',
-    arma9: 'Elegir bomba atómica ×1000',
+    arma9: 'Elegir bomba atómica ×10000',
     dios: 'Modo dios',
   },
   Nave: {

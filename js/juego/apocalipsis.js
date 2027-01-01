@@ -1,4 +1,4 @@
-// ARMAS APOCALÍPTICAS: bombas atómicas (normal, ×10, ×100 y ×1000), lluvia de meteoros y rayo orbital. Sus números están en config/combate.js.
+// ARMAS APOCALÍPTICAS: bombas atómicas (normal, ×10, ×100 y ×10000), lluvia de meteoros y rayo orbital. Sus números están en config/combate.js.
 // Todas caen del cielo sobre el punto del suelo al que se apunta.
 // No se recargan: se puede lanzar otra mientras la anterior sigue en marcha.
 const marcaF = document.createElement('div');
@@ -61,9 +61,9 @@ const alPiso = p => {
   const u = up(p);
   return u.multiplyScalar(R + gr0(u));
 };
-const puntoF = () => {
+const puntoF = c => {
   const a = apuntar(),
-    max = COMBATE.alcanceFinal[a.clase];
+    max = (a.clase == 'nave' && c?.alcance) || COMBATE.alcanceFinal[a.clase];
   return alPiso(a.o.addScaledVector(a.d, alSuelo(a.o, a.d, a.t0, max)));
 };
 const limpiarF = () => {
@@ -75,7 +75,7 @@ const limpiarF = () => {
 };
 const atomica = (k, c) => {
   if (bombas.length >= mBombas.length) return;
-  bombas.push({ p: puntoF(), t: 0, k: c });
+  bombas.push({ p: puntoF(c), t: 0, k: c });
   barrido('sine', 420, 880, 1.3, 0.08);
   toast(nombreArma(k) + ' en camino: aléjate' + (c.onda > 2000 ? ' más de ' + km(c.onda) : ''), 3);
 };
@@ -112,8 +112,8 @@ const LANZAR = {
 const dispararFinal = k => {
   const c = COMBATE.finales[k],
     j = jugador().p;
-  if (j.length() - R - gr0(up(j)) > COMBATE.alcanceFinal.nave) {
-    toast('Baja a menos de 8 km del suelo para usar esta arma');
+  if (j.length() - R - gr0(up(j)) > (c.alcance || COMBATE.alcanceFinal.nave)) {
+    toast(`Baja a menos de ${km(c.alcance || COMBATE.alcanceFinal.nave)} del suelo para usar esta arma`);
     return 1;
   }
   mundoF = act_;
@@ -131,6 +131,19 @@ const detonar = (p, k) => {
   explotar(p.clone().addScaledVector(u, 2), k.radio, k.dano, true);
   estallido(p.clone().addScaledVector(u, k.radio * 0.6), k.radio * 0.8);
   onda(p, k.onda, k.onda / k.velOnda);
+  if (e > 10) {
+    // La más grande: fogonazo largo, segunda onda y un anillo de explosiones
+    if (destello > 0.5) destello = 2;
+    onda(p, k.onda * 0.4, (k.onda * 0.6) / k.velOnda);
+    for (let i = 0; i < 8; i++) {
+      const g = (i / 8) * 2 * Math.PI,
+        q = p
+          .clone()
+          .addScaledVector(a, Math.cos(g) * k.radio * 1.1)
+          .addScaledVector(V().crossVectors(u, a), Math.sin(g) * k.radio * 1.1);
+      estallido(alPiso(q), k.radio * (0.35 + Math.random() * 0.25));
+    }
+  }
   barrido('sine', 75 / Math.sqrt(e), 22, 5 * Math.sqrt(e), 0.35);
 };
 // ---- Simulación ----
@@ -151,6 +164,9 @@ const moverFinales = dt => {
         h.dio = true;
         herirJugador(1.1 * (1 - d / k.onda));
         shake = 1;
+        // Las grandes empujan la nave
+        if (h.k > 10 && mode == 'nave' && !S.land)
+          S.v.addScaledVector(S.p.clone().sub(h.p).normalize().addScaledVector(up(S.p), 0.4), 260 * (1 - d / k.onda));
       }
     }
     if (h.t < 4) shake = Math.max(shake, 0.5 * (1 - h.t / 4) * Math.min(1, (1500 * h.k) / (jugador().p.distanceTo(h.p) + 1)));
