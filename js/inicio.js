@@ -26,6 +26,7 @@ window.juego = {
     nodriza: () => nodriza,
     hongos,
     lluvia,
+    tormenta: () => tormenta,
     bombas,
     estelas,
   }),

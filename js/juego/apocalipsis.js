@@ -1,4 +1,4 @@
-// ARMAS APOCALÍPTICAS: bombas atómicas (normal, ×10 y ×100), lluvia de meteoros y rayo orbital. Sus números están en config/combate.js.
+// ARMAS APOCALÍPTICAS: bombas atómicas (×10, ×100 y ×10000), lluvia de meteoros y rayo orbital. Sus números están en config/combate.js.
 // Todas caen del cielo sobre el punto del suelo al que se apunta.
 // No se recargan: se puede lanzar otra mientras la anterior sigue en marcha.
 const marcaF = document.createElement('div');
@@ -8,7 +8,10 @@ $('marcas').append(marcaF);
 let mundoF = -1,
   bombas = [], // { p destino, t, k }
   hongos = [], // { p, u, a, b, t, k escala, c números de la bomba, n nubes, dio si ya golpeó al jugador }
-  lluvia = [], // { p destino, o origen, d dirección, r cráter, t, h, m malla }
+  lluvia = [], // meteoros en el aire: { p destino, o origen, d dirección, r radio, g si es grande, t, h }
+  tormenta = null, // la lluvia en marcha: { c centro, quedan, h }
+  golpesM = [], // fogonazos de los meteoros pequeños: { p, r, t }
+  ruidoM = 0,
   haz = null, // { p, t, fin, tic, cr, ult }
   destello = 0;
 // ---- Modelos ----
@@ -30,11 +33,22 @@ const matMeteoro = new T.MeshStandardMaterial({
     roughness: 1,
     flatShading: true,
   }),
-  mMeteoros = [...Array(COMBATE.finales.meteoros.cantidad * 3)].map(() => {
-    const g = new T.Group();
-    g.add(new T.Mesh(new T.IcosahedronGeometry(1, 1), matMeteoro), cola(1.25, 14, '#ff5a1a', 2.5), cola(0.7, 8, '#ffd9a0', 4));
-    return oculto(g);
-  });
+  // Roca, llama ancha y llama clara: miles de meteoros en tres mallas
+  MAXM = 400,
+  enjambreM = (g, m, n) => {
+    const q = new T.InstancedMesh(g, m, n);
+    q.frustumCulled = false;
+    q.count = 0;
+    scene.add(q);
+    return q;
+  },
+  colasM = [cola(1.25, 14, '#ff5a1a', 2.5), cola(0.7, 8, '#ffd9a0', 4)],
+  mMeteoros = [
+    enjambreM(new T.IcosahedronGeometry(1, 1), matMeteoro, MAXM),
+    ...colasM.map(c => enjambreM(c.geometry, c.material, MAXM)),
+  ],
+  mGolpes = enjambreM(sp(1, 14, 10), brilla('#ffffff', 1), 120);
+mGolpes.setColorAt(0, new T.Color());
 const mHaz = ['#ffffff', '#ff5a2a'].map((c, i) => {
   const m = new T.Mesh(cy(1, 1, 1, 24).translate(0, 0.5, 0), brilla(c, i ? 1.6 : 5));
   m.material.side = T.DoubleSide;
@@ -55,15 +69,16 @@ const nubesH = [...Array(74 * 3)].map((_, j) =>
 const DURA = 20,
   cFuego = new T.Color(3.2, 1.05, 0.2),
   cHumo = new T.Color('#4b4440'),
-  cPolvo = new T.Color();
+  cPolvo = new T.Color(),
+  cGolpe = new T.Color();
 // ---- Disparo ----
 const alPiso = p => {
   const u = up(p);
   return u.multiplyScalar(R + gr0(u));
 };
-const puntoF = () => {
+const puntoF = c => {
   const a = apuntar(),
-    max = COMBATE.alcanceFinal[a.clase];
+    max = (a.clase == 'nave' && c?.alcance) || COMBATE.alcanceFinal[a.clase];
   return alPiso(a.o.addScaledVector(a.d, alSuelo(a.o, a.d, a.t0, max)));
 };
 const limpiarF = () => {
@@ -71,35 +86,24 @@ const limpiarF = () => {
   bombas = [];
   hongos = [];
   lluvia = [];
+  golpesM = [];
+  tormenta = null;
   destello = 0;
 };
 const atomica = (k, c) => {
   if (bombas.length >= mBombas.length) return;
-  bombas.push({ p: puntoF(), t: 0, k: c });
+  bombas.push({ p: puntoF(c), t: 0, k: c });
   barrido('sine', 420, 880, 1.3, 0.08);
-  toast(nombreArma(k) + ' en camino: aléjate' + (c.onda > 2000 ? ' más de 3 km' : ''), 3);
+  toast(nombreArma(k) + ' en camino: aléjate' + (c.onda > 2000 ? ' más de ' + km(c.onda) : ''), 3);
 };
 const LANZAR = {
+  // Si ya está lloviendo, la tormenta se muda a donde apuntas y vuelve a empezar
   meteoros(k) {
-    const c = puntoF(),
-      u = up(c),
-      a = tang(u, V(0.3, 0.8, 0.5)),
-      b = V().crossVectors(u, a);
-    const libres = mMeteoros.filter(m => !lluvia.some(q => q.m == m)).slice(0, k.cantidad);
-    libres.forEach((m, i) => {
-      const g = Math.random() * 6.28,
-        s = k.zona * Math.sqrt(Math.random()) * (i ? 1 : 0),
-        p = alPiso(
-          c
-            .clone()
-            .addScaledVector(a, Math.cos(g) * s)
-            .addScaledVector(b, Math.sin(g) * s),
-        ),
-        o = p.clone().addScaledVector(u, 1500).addScaledVector(a, 800);
-      lluvia.push({ p, o, d: p.clone().sub(o).normalize(), r: k.radio * (0.6 + Math.random() * 0.8), t: -i * 0.25, h: 0, m });
-    });
+    const nueva = !tormenta;
+    tormenta = { c: puntoF(), quedan: k.cantidad, h: 0 };
+    if (!nueva) return;
     barrido('sawtooth', 50, 160, 2.5, 0.07);
-    toast('Lluvia de meteoros: mira al cielo', 3);
+    toast('Lluvia de meteoros ×100: mira al cielo', 3);
   },
   orbital() {
     if (haz) return;
@@ -112,8 +116,8 @@ const LANZAR = {
 const dispararFinal = k => {
   const c = COMBATE.finales[k],
     j = jugador().p;
-  if (j.length() - R - gr0(up(j)) > COMBATE.alcanceFinal.nave) {
-    toast('Baja a menos de 8 km del suelo para usar esta arma');
+  if (j.length() - R - gr0(up(j)) > (c.alcance || COMBATE.alcanceFinal.nave)) {
+    toast(`Baja a menos de ${km(c.alcance || COMBATE.alcanceFinal.nave)} del suelo para usar esta arma`);
     return 1;
   }
   mundoF = act_;
@@ -131,9 +135,81 @@ const detonar = (p, k) => {
   explotar(p.clone().addScaledVector(u, 2), k.radio, k.dano, true);
   estallido(p.clone().addScaledVector(u, k.radio * 0.6), k.radio * 0.8);
   onda(p, k.onda, k.onda / k.velOnda);
+  if (e > 10) {
+    // La más grande: fogonazo largo, segunda onda y un anillo de explosiones
+    if (destello > 0.5) destello = 2;
+    onda(p, k.onda * 0.4, (k.onda * 0.6) / k.velOnda);
+    for (let i = 0; i < 8; i++) {
+      const g = (i / 8) * 2 * Math.PI,
+        q = p
+          .clone()
+          .addScaledVector(a, Math.cos(g) * k.radio * 1.1)
+          .addScaledVector(V().crossVectors(u, a), Math.sin(g) * k.radio * 1.1);
+      estallido(alPiso(q), k.radio * (0.35 + Math.random() * 0.25));
+    }
+  }
   barrido('sine', 75 / Math.sqrt(e), 22, 5 * Math.sqrt(e), 0.35);
 };
 // ---- Simulación ----
+const moverMeteoros = dt => {
+  const k = COMBATE.finales.meteoros;
+  ruidoM -= dt;
+  if (tormenta) {
+    const u = up(tormenta.c),
+      a = tang(u, V(0.3, 0.8, 0.5)),
+      b = V().crossVectors(u, a);
+    for (tormenta.h += dt * k.tasa; tormenta.h >= 1 && tormenta.quedan > 0; tormenta.h--) {
+      // El primero cae justo donde se apunta y es grande
+      const primero = tormenta.quedan == k.cantidad,
+        g = primero || tormenta.quedan % k.grandes == 0,
+        ang = Math.random() * 6.28,
+        s = primero ? 0 : k.zona * Math.sqrt(Math.random()),
+        p = alPiso(
+          tormenta.c
+            .clone()
+            .addScaledVector(a, Math.cos(ang) * s)
+            .addScaledVector(b, Math.sin(ang) * s),
+        ),
+        o = p.clone().addScaledVector(u, 2400).addScaledVector(a, 1300);
+      tormenta.quedan--;
+      if (lluvia.length >= MAXM) continue;
+      const r = g ? k.radioG[0] + Math.random() * (k.radioG[1] - k.radioG[0]) : k.radio * (0.5 + Math.random());
+      lluvia.push({ p, o, d: p.clone().sub(o).normalize(), r, g, t: 0, h: 0 });
+    }
+    if (tormenta.quedan <= 0) tormenta = null;
+  }
+  const caen = [];
+  lluvia = lluvia.filter(m => {
+    if ((m.t += dt) >= k.caida) caen.push(m);
+    else if (m.g && (m.h -= dt) <= 0) {
+      m.h = 0.1;
+      humo(m.o.clone().lerp(m.p, m.t / k.caida), m.r * 0.5, 1.1, '#5a4a42');
+    }
+    return m.t < k.caida;
+  });
+  if (!caen.length) return;
+  const l = objetivos(),
+    j = jugador();
+  for (const m of caen) {
+    const p = alPiso(m.p);
+    if (m.g) {
+      explotar(p, m.r, k.dano * 2, true);
+      continue;
+    }
+    // Los pequeños hacen daño y levantan polvo, sin cráter
+    for (const o of l) if (o.p.distanceTo(p) - o.r < m.r * 1.5) o.herir(k.dano);
+    const d = j.p.distanceTo(p) - j.r;
+    if (d < m.r) herirJugador(0.25 * (1 - Math.max(0, d) / m.r));
+    golpesM.push({ p, r: m.r, t: 0 });
+    if (golpesM.length > 120) golpesM.shift();
+    esquirlas(p, calm ? 1 : 4, 16, 0.5, '#ffb35c');
+    if (Math.random() < 0.35) humo(p, m.r, 1.2, BD[act_].polvo);
+    if (ruidoM <= 0) {
+      ruidoM = 0.13;
+      ruidoExplosion(d, m.r);
+    }
+  }
+};
 const moverFinales = dt => {
   if (mundoF != act_ || gus) return limpiarF();
   for (const b of [...bombas]) {
@@ -151,21 +227,15 @@ const moverFinales = dt => {
         h.dio = true;
         herirJugador(1.1 * (1 - d / k.onda));
         shake = 1;
+        // Las grandes empujan la nave
+        if (h.k > 10 && mode == 'nave' && !S.land)
+          S.v.addScaledVector(S.p.clone().sub(h.p).normalize().addScaledVector(up(S.p), 0.4), 260 * (1 - d / k.onda));
       }
     }
     if (h.t < 4) shake = Math.max(shake, 0.5 * (1 - h.t / 4) * Math.min(1, (1500 * h.k) / (jugador().p.distanceTo(h.p) + 1)));
     if (h.t > DURA * Math.sqrt(h.k)) hongos.splice(hongos.indexOf(h), 1);
   }
-  for (const m of [...lluvia]) {
-    if ((m.t += dt) < 0) continue;
-    if (m.t >= COMBATE.finales.meteoros.caida) {
-      lluvia.splice(lluvia.indexOf(m), 1);
-      explotar(alPiso(m.p), m.r, COMBATE.finales.meteoros.dano, true);
-    } else if ((m.h -= dt) <= 0) {
-      m.h = 0.08;
-      humo(m.o.clone().lerp(m.p, m.t / COMBATE.finales.meteoros.caida), m.r * 0.5, 1.1, '#5a4a42');
-    }
-  }
+  moverMeteoros(dt);
   if (haz) {
     const k = COMBATE.finales.orbital,
       meta = puntoF().sub(haz.p),
@@ -269,17 +339,32 @@ modulo({
       m.scale.setScalar(11 * (b.k.radio / 90));
       m.quaternion.setFromUnitVectors(ade, u.negate());
     });
-    for (const m of mMeteoros) m.visible = false;
-    for (const m of lluvia) {
-      if (m.t < 0) continue;
-      m.m.visible = true;
-      m.m.position
-        .copy(m.o)
-        .lerp(m.p, m.t / k.meteoros.caida)
-        .sub(C);
-      m.m.quaternion.setFromUnitVectors(ade, m.d);
-      m.m.scale.setScalar(m.r * 0.4);
+    const m4 = new T.Matrix4(),
+      q4 = new T.Quaternion(),
+      e3 = V();
+    lluvia.forEach((m, i) => {
+      m4.compose(
+        m.o
+          .clone()
+          .lerp(m.p, m.t / k.meteoros.caida)
+          .sub(C),
+        q4.setFromUnitVectors(ade, m.d),
+        e3.setScalar(m.r * 0.4),
+      );
+      for (const q of mMeteoros) q.setMatrixAt(i, m4);
+    });
+    for (const q of mMeteoros) {
+      q.count = lluvia.length;
+      q.instanceMatrix.needsUpdate = true;
     }
+    golpesM = golpesM.filter(g => (g.t += play ? dt : 0) < 0.45);
+    golpesM.forEach((g, i) => {
+      const f = g.t / 0.45;
+      mGolpes.setMatrixAt(i, m4.compose(g.p.clone().sub(C), q4.identity(), e3.setScalar(g.r * (0.3 + 0.8 * Math.sqrt(f)))));
+      mGolpes.setColorAt(i, cGolpe.setRGB(5, 1.9, 0.4).multiplyScalar((1 - f) ** 2));
+    });
+    mGolpes.count = golpesM.length;
+    mGolpes.instanceMatrix.needsUpdate = mGolpes.instanceColor.needsUpdate = true;
     mHaz.forEach((m, i) => {
       m.visible = !!haz;
       if (!haz) return;
@@ -299,7 +384,7 @@ modulo({
   },
   // Teclas directas, sin elegir el arma antes
   accion(c) {
-    const k = ['nuclear', 'meteoros', 'orbital'].find(f => ACCION[f] == c);
+    const k = ['meteoros', 'orbital'].find(f => ACCION[f] == c);
     if (!k) return;
     if (puedeDisparar()) dispararFinal(k);
     else toast(cru || gus ? 'No se puede disparar durante el viaje' : 'Despega para usar las armas de la nave');

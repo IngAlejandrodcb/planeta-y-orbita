@@ -5,10 +5,10 @@ const ARMAS = [
   ['laser', 'Láser'],
   ['misil', 'Misil'],
   ['enjambre', 'Enjambre'],
-  ['nuclear', 'Atómica'],
   ['nuclear10', 'Atómica ×10'],
   ['nuclear100', 'Atómica ×100'],
-  ['meteoros', 'Meteoros'],
+  ['nuclear10000', 'Atómica ×10000'],
+  ['meteoros', 'Meteoros ×100'],
   ['orbital', 'Rayo orbital'],
 ];
 const COMBATE = {
@@ -20,11 +20,23 @@ const COMBATE = {
   // Armas apocalípticas (js/juego/apocalipsis.js). cadencia: tiempo entre disparos · radio: cráter · caida: lo que tarda en llegar
   //   onda: hasta dónde llega la onda expansiva y velOnda su velocidad · zona: radio en el que caen los meteoros
   finales: {
-    // ×10 y ×100 son de potencia: el tamaño de una explosión crece con su raíz cúbica (2,15 y 4,64 veces)
-    nuclear: { cadencia: 1, caida: 3, dano: 999, radio: 90, onda: 650, velOnda: 300 },
+    // La potencia es respecto a una bomba de 90 m de cráter: el tamaño crece con la raíz cúbica (2,15 y 4,64 veces).
+    // A la ×10000 le tocarían 21,5 veces; tiene 33 para que impresione. alcance: desde dónde se puede lanzar en la nave
     nuclear10: { cadencia: 1.5, caida: 3, dano: 999, radio: 194, onda: 1400, velOnda: 400 },
     nuclear100: { cadencia: 2.5, caida: 4, dano: 999, radio: 418, onda: 3000, velOnda: 550 },
-    meteoros: { cadencia: 2, caida: 2.2, dano: 40, radio: 20, cantidad: 16, zona: 190 },
+    nuclear10000: { cadencia: 5, caida: 6, dano: 999, radio: 3000, onda: 25000, velOnda: 2200, alcance: 40000 },
+    // tasa: meteoros por segundo · grandes: uno de cada tantos es enorme y abre cráter
+    meteoros: {
+      cadencia: 1,
+      caida: 2.2,
+      dano: 40,
+      radio: 14,
+      cantidad: 1600,
+      tasa: 80,
+      grandes: 20,
+      radioG: [35, 90],
+      zona: 900,
+    },
     orbital: { cadencia: 0.3, dano: 5, radio: 13 },
   },
   alcanceFinal: { pie: 2500, nave: 8000 },
