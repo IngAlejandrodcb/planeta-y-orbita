@@ -6,6 +6,7 @@ try {
   if (o) {
     cfg.sens = Math.min(2.5, Math.max(0.3, +o.sens || 1));
     for (const k of ['inv', 'safe', 'left', 'arc', 'dios', 'enem']) if (typeof o[k] == 'boolean') cfg[k] = o[k];
+    if (['auto', 'alta', 'media', 'baja'].includes(o.graf)) cfg.graf = o.graf;
     // Una acción que no esté en lo guardado (porque es nueva) toma su tecla de fábrica, si sigue libre
     for (const e in cfg.teclas) {
       const g = o.teclas?.[e];

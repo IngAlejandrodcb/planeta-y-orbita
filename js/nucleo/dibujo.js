@@ -49,7 +49,6 @@ const place = t => {
   clouds.visible = BD[act_].cl > 0 && h < 9e7;
   clouds.material.uniforms.cf.value = 1 - ss(3e7, 9e7, h);
   U.lamp.value = 1 - day;
-  dl.position.copy(sun).multiplyScalar(100);
   dl.intensity = 3.4 * (h > 3e4 ? ss(-0.2, 0, e + Math.sqrt((2 * h) / R)) : day);
   dl.color.setRGB(1, 0.62 + 0.36 * ss(0, 0.4, e), 0.35 + 0.55 * ss(0, 0.4, e));
   const luz = SISTEMAS[BD[act_].sis].luz;
@@ -60,7 +59,7 @@ const place = t => {
   dl.color.b *= luz[2];
   hl.position.copy(u);
   hl.color.set(U.au.value > 0.3 ? '#8fe8c4' : '#a9c8ff');
-  hl.intensity = 0.3 + 0.55 * U.au.value + 1.1 * day * (0.35 + 0.65 * air);
+  hl.intensity = 0.16 + 0.55 * U.au.value + 0.12 * day;
   cam.updateMatrixWorld();
   U.ip.value.copy(new T.Matrix4().extractRotation(cam.matrixWorld)).multiply(cam.projectionMatrixInverse);
   U.cz.value.set(0, 0, -1).applyQuaternion(cam.quaternion);

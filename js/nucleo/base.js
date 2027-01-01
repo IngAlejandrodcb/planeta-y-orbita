@@ -18,19 +18,19 @@ const MODULOS = [],
     for (const m of MODULOS) m[gancho]?.(...x);
   };
 const BD = MUNDOS,
-  { setHoyos, setB, N, hei, dirOf, build, pn, ss, hash } = crearRelieve(MUNDOS);
+  { setHoyos, colorSuelo, setB, N, hei, dirOf, build, pn, ss, hash } = crearRelieve(MUNDOS);
 let R = BD[0].R;
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let ren;
 try {
-  ren = new T.WebGLRenderer({ canvas: $('c'), antialias: true, logarithmicDepthBuffer: true });
+  ren = new T.WebGLRenderer({ canvas: $('c'), antialias: false, logarithmicDepthBuffer: true });
 } catch (e) {
   $('msg').textContent = 'Este navegador no tiene WebGL 2, necesario para jugar.';
   throw e;
 }
-ren.toneMapping = T.ACESFilmicToneMapping;
-let ratio = Math.min(devicePixelRatio || 1, 1.5);
+ren.toneMapping = T.NoToneMapping; // el brillo se ajusta al final, en nucleo/imagen.js
+let ratio = Math.min(devicePixelRatio || 1, calidad().pixeles);
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(62, 1, 0.1, 1e12),
   sun = V(0.35, 0.55, 0.76).normalize();
@@ -64,6 +64,12 @@ const U = {
   sun: { value: sun },
   sh: { value: [new T.Vector4(), new T.Vector4()] },
   lamp: { value: 0 },
+  smap: { value: null }, // mapa de sombras, su matriz y si está activo (nucleo/luz.js)
+  smat: { value: new T.Matrix4() },
+  son: { value: 0 },
+  cal: { value: 1 }, // 0 = suelo y agua simplificados (calidad baja)
+  bh: { value: new T.Vector4() }, // agujero negro: posición en radios y si existe
+  bn: { value: V(0, 1, 0) }, // eje de su disco
   ip: { value: new T.Matrix4() },
   cp: { value: V() },
   cz: { value: V() },

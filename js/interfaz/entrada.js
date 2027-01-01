@@ -39,6 +39,7 @@ const mostrarCfg = () => {
   for (const i of ['inv', 'safe', 'dios', 'enem']) $(i).checked = cfg[i];
   $('hand').value = cfg.left ? 'l' : 'r';
   $('arc').value = cfg.arc ? 'a' : 's';
+  $('graf').value = cfg.graf;
   hd();
 };
 mostrarCfg();
@@ -66,10 +67,14 @@ confirmar($('base'), 'Confirmar: restaurar todo', () => {
   mostrarCfg();
   $('bmsg').textContent = 'Configuración predeterminada restaurada. Tu avance sigue igual.';
 });
-for (const i of ['sens', 'inv', 'safe', 'hand', 'arc', 'dios', 'enem'])
+for (const i of ['sens', 'inv', 'safe', 'hand', 'arc', 'dios', 'enem', 'graf'])
   $(i).oninput = () => {
     cfg.arc = $('arc').value == 'a';
     cfg.left = $('hand').value == 'l';
+    cfg.graf = $('graf').value;
+    vk = '';
+    ratio = Math.min(devicePixelRatio || 1, calidad().pixeles);
+    size();
     key = {};
     hd();
     cfg.sens = +$('sens').value;

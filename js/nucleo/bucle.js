@@ -31,21 +31,28 @@ const frame = t => {
   if (ready || shown.length) plants(mode == 'pie' ? P.p : S.p, (mode == 'pie' ? P.p : S.p).length() - R - gr0(up(C)));
   place(t / 1000);
   avisar('dibujar', dt, t / 1000);
-  ren.render(scene, cam);
+  moverSombras();
+  reflejoCielo(t / 1000);
+  pintarImagen(t / 1000);
   if (!ready) {
     const s = shown.length ? Math.max(...shown.map(n => n.l)) : 0;
     $('msg').textContent = 'Preparando el planeta: detalle ' + s + ' de 18';
     if ((s >= 17 && want.length < 8) || (t > 25000 && s > 8)) {
       ready = true;
       $('play').disabled = false;
-      $('msg').textContent = 'Cuatro estrellas y diez mundos, calculados con fórmulas. Explora, combate y viaja entre ellos.';
+      $('msg').textContent = 'Cinco sistemas y doce mundos, calculados con fórmulas. Explora, combate y viaja entre ellos.';
     }
   }
   if (play && raw < 0.5) {
     slow += raw > 0.03 ? 1 : raw < 0.02 ? -0.25 : 0;
     slow = Math.max(0, slow);
     if (slow > 25 && ratio > 0.5) {
-      ratio = Math.max(0.5, ratio * 0.8);
+      // Primero se reduce la nitidez; si no basta y los gráficos son automáticos, la calidad
+      if (ratio < 0.85 && cfg.graf == 'auto' && nivelAuto < 2) {
+        nivelAuto++;
+        vk = '';
+        ratio = Math.min(1, calidad().pixeles);
+      } else ratio = Math.max(0.5, ratio * 0.8);
       slow = 0;
       size();
     }

@@ -8,7 +8,7 @@ vec3 lightT(float a,float mu){float m=1./max(mu+.15*pow(max(93.885-degrees(acos(
 vec3 scat(vec3 d,float b,float a,float e,int n,out vec3 ext){vec3 od=vec3(0),S=vec3(0),M=vec3(0);float pt=a,c=H*(2.*R+H);if(e>a)for(int i=0;i<n;i++){float x=float(i+1)/float(n),nt=a+(e-a)*(H<60.?x*x:x),t=.5*(pt+nt),dt=nt-pt;pt=nt;float al=max(altAt(b,c,t),0.);
 vec3 up=normalize(d*t+Up*(R+H));float dr=ar*af*exp(-al/8.5),dm=ar*af*exp(-al/1.2);vec3 x1=bR*dr*dt;float x2=.004*dm*dt;vec3 st=exp(-od-.5*(x1+x2));od+=x1+x2*1.1;float mu=dot(up,sun);vec3 l=lightT(al,mu)*smoothstep(-.12,.04,mu);S+=st*l*x1;M+=st*l*x2;}
 ext=exp(-od);float m=dot(d,sun),g=.76,pr=.0597*(1.+m*m),pm=.1194*((1.-g*g)*(1.+m*m))/((2.+g*g)*pow(1.+g*g-2.*g*m,1.5));return 20.*(S*(pr+.012)+M*pm);}
-vec3 tone(vec3 c){c*=.42;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
+vec3 tone(vec3 c){return c*.42;}
 vec3 dst(vec3 c,float t,float fa){float q=ds.w*t;return mix(c,ds.rgb*fa,1.-exp(-min(q*q,40.)));}
 float h3(vec3 p){uvec3 q=uvec3(ivec3(p));uint n=q.x*374761393u+q.y*668265263u+q.z*1440662683u;n=(n^(n>>13))*1274126177u;n^=n>>16;return float(n&65535u)/65535.;}
 float vn(vec3 p,float per){vec3 f=floor(p),u=p-f;u=u*u*(3.-2.*u);vec3 a=per>0.?mod(f,per):f,b=per>0.?mod(f+1.,per):f+1.;
