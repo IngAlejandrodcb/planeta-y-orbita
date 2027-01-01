@@ -178,7 +178,7 @@ const moverMisiles = dt => {
     }
   }
 };
-const puedeDisparar = () => mode == 'pie' || (!S.land && !cru);
+const puedeDisparar = () => mode == 'pie' || (!S.land && !cru && !gus);
 modulo({
   simular(dt) {
     espL -= dt;

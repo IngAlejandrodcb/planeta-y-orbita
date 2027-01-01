@@ -323,7 +323,7 @@ modulo({
     if (sinGolpe > 5) P.hp = Math.min(1, P.hp + dt * 0.08);
     if (sinGolpe > 8 && mode == 'nave' && !S.land) S.hp = Math.min(1, S.hp + dt * 0.02);
     const alt = j.p.length() - R,
-      rapido = cru || S.v.length() > 2500,
+      rapido = cru || libre || gus || S.v.length() > 2500,
       calma = !cfg.enem || obj < 1 || (mode == 'nave' && (S.land || rapido || S.auto || alt - gr0(up(j.p)) < 60));
     if (!cfg.enem || (mode == 'nave' && (S.land || cru))) {
       if (drones.length || balas.length) limpiarDrones();

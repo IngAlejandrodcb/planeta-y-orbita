@@ -1,6 +1,6 @@
 # Planeta y órbita
 
-Juego 3D en el navegador: camina por tres planetas y una luna de tamaño casi real, súbete a la nave y viaja de uno a otro sin cortes. Todo se genera con fórmulas.
+Juego 3D en el navegador: camina por diez mundos de tamaño casi real repartidos en cuatro estrellas, combate contra drones y viaja de uno a otro sin cortes. Todo se genera con fórmulas.
 
 Para jugar, descarga el proyecto y abre `index.html`. Necesita conexión a internet para cargar Three.js. Los controles aparecen en el menú del juego.
 
@@ -10,13 +10,19 @@ Sin compilación: `index.html` carga los archivos en orden y comparten variables
 
 | Quiero cambiar… | Archivo |
 |---|---|
-| Teclas, ayuda del menú y nombres en los avisos | `js/config/controles.js` |
+| Configuración predeterminada: ajustes y teclas de fábrica | `js/config/predeterminado.js` |
+| Acciones, ayuda del menú y nombres de las teclas | `js/config/controles.js` |
+| Panel para cambiar las teclas | `js/interfaz/teclas.js` |
 | Añadir un mundo, o su gravedad, cielo, mar o nubes | `js/config/mundos.js` |
 | Montañas, cráteres, dunas y color del suelo | `js/mundo/relieve.js` |
 | Árboles, rocas, cactus, cristales y cápsulas | `js/mundo/flora.js` |
 | Cielo, nubes y auroras | `js/mundo/cielo.js`, `js/nucleo/atmosfera.js` |
 | Cómo vuela la nave | `js/nave/vuelo.js` |
 | Caminar, saltar y jetpack | `js/juego/astronauta.js` |
+| Estrellas y su luz | `js/config/sistemas.js` |
+| Agujero de gusano | `js/nave/gusano.js` |
+| Mapa espacial | `js/interfaz/mapa.js` |
+| Mapa local | `js/interfaz/minimapa.js` |
 | Oxígeno | `js/juego/oxigeno.js` |
 | Tormentas | `js/juego/clima.js` |
 | Minerales, mejoras, sus costes y efectos | `js/config/mejoras.js` |

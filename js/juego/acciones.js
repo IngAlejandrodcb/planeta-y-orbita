@@ -1,6 +1,24 @@
 // ACCIONES: lo que ocurre al pulsar una tecla o botón (entrar, aterrizar, destino, hiperturbo, crucero, cámara).
+const faltaIr = () =>
+  S.land || S.p.length() - R - gr0(up(S.p)) < 300 ? 'Despega y sube a más de 300 m para usar el hiperturbo' : '';
+// Hiperturbo automático hasta el destino elegido
+const irADestino = () => {
+  if (faltaIr()) return toast(faltaIr());
+  if (hyp) {
+    cru = false;
+    S.v.multiplyScalar(0);
+    return toast('Hiperturbo cancelado');
+  }
+  cru = true;
+  hyp = 0.01;
+  libre = 0;
+  S.auto = false;
+  S.thr = 0;
+  toast('Hiperturbo hacia: ' + BD[dest].n, 2);
+};
 const act = c => {
   if (!play) return;
+  if (gus && c != ACCION.camara && c != ACCION.dios) return;
   if (c == ACCION.entrar) {
     if (mode == 'pie') {
       if (P.p.distanceTo(S.p) < 9) {
@@ -21,29 +39,25 @@ const act = c => {
             : 'Mundo explorado: ' + BD[act_].n + ' (' + n + ' de ' + BD.length + ')',
           8,
         );
-        for (let i = 1; i < BD.length && seen(dest); i++) dest = (dest + 1) % BD.length;
-        if (dest == act_) dest = (dest + 1) % BD.length;
+        for (let i = 1; i < BD.length && (seen(dest) || dest == act_); i++) dest = otroMundo(dest);
       }
       save();
     } else toast('Primero aterriza: {pulsa} {aterrizar}');
   }
   if (mode == 'nave' && c == ACCION.destino && !cru) {
-    do dest = (dest + 1) % BD.length;
-    while (dest == act_);
+    dest = otroMundo(dest);
     toast('Destino: ' + BD[dest].n);
   }
-  if (mode == 'nave' && c == ACCION.hiper) {
-    if (S.land || S.p.length() - R - gr0(up(S.p)) < 300) toast('Despega y sube a más de 300 m para usar el hiperturbo');
-    else if (hyp) {
-      cru = false;
-      S.v.multiplyScalar(0);
-      toast('Hiperturbo cancelado');
-    } else {
-      cru = true;
-      hyp = 0.01;
-      S.auto = false;
+  if (mode == 'nave' && c == ACCION.ir && !gus) irADestino();
+  if (mode == 'nave' && c == ACCION.hiper && !gus) {
+    if (libre) finLibre('Hiperturbo apagado');
+    else if (faltaIr()) toast(faltaIr());
+    else {
+      cru = S.auto = false;
+      libre = 0.01;
+      libreDe = act_;
       S.thr = 0;
-      toast('Hiperturbo hacia: ' + BD[dest].n, 2);
+      toast('Hiperturbo libre: apunta con el morro. {Pulsa} {hiper} otra vez para parar', 4);
     }
   }
   if (mode == 'nave' && c == ACCION.viajar) {
@@ -61,6 +75,7 @@ const act = c => {
     S.auto = !S.auto;
     S.nud = false;
     cru = false;
+    libre = 0;
     toast(S.auto ? 'Aterrizaje automático. Cerca del suelo, mueve la nave con {mover}' : 'Control manual');
   }
   if (c == ACCION.camara) first = !first;

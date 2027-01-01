@@ -1,0 +1,8 @@
+// SISTEMAS: estrellas a las que se viaja por agujero de gusano. Cada mundo indica la suya con "sis" (config/mundos.js).
+//   luz: color con el que ilumina · color: en el mapa y en el agujero de gusano · x y: posición en el mapa de estrellas (0 a 100)
+const SISTEMAS = [
+  { n: 'Hogar', tipo: 'Enana amarilla', color: '#ffe2a8', luz: [1, 1, 1], x: 20, y: 62 },
+  { n: 'Ígnea', tipo: 'Enana roja', color: '#ff6b45', luz: [1.15, 0.62, 0.42], x: 43, y: 26 },
+  { n: 'Zafiro', tipo: 'Gigante azul', color: '#74a8ff', luz: [0.72, 0.9, 1.35], x: 66, y: 68 },
+  { n: 'Áurea', tipo: 'Gigante naranja', color: '#ffb02e', luz: [1.25, 0.92, 0.55], x: 86, y: 30 },
+];

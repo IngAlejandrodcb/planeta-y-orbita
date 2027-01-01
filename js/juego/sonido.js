@@ -93,3 +93,7 @@ const ruidoExplosion = (d, r) => {
   s.connect(f).connect(g).connect(ac.destination);
   s.start();
 };
+const ruidoGusano = () => {
+  barrido('sine', 60, 900, 1.1, 0.12);
+  barrido('sawtooth', 40, 260, 3.6, 0.04);
+};

@@ -1,7 +1,7 @@
 // COMBATE: números de armas y enemigos. vida en puntos, distancias en metros, tiempos en segundos.
 // El daño al jugador es una fracción: 0.1 quita el 10 % de la salud o del casco.
 const COMBATE = {
-  laser: { cadencia: 0.12, pie: { dano: 1, alcance: 350, ayuda: 0.045 }, nave: { dano: 2, alcance: 3000, ayuda: 0.07 } },
+  laser: { cadencia: 0.12, pie: { dano: 1, alcance: 350, ayuda: 0.045 }, nave: { dano: 2, alcance: 3000, ayuda: 0.12 } },
   // radio es el del cráter; la onda expansiva llega al doble
   misil: { cadencia: 0.7, maximo: 6, recarga: 4, pie: { dano: 12, radio: 7, vel: 90 }, nave: { dano: 14, radio: 13, vel: 420 } },
   dron: { vida: 4, premio: 3, danoPie: 0.1, danoNave: 0.05 },

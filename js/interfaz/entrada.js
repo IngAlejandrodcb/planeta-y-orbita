@@ -1,4 +1,4 @@
-// ENTRADA: menú, teclado, ratón y táctil. Las teclas se definen en config/controles.js.
+// ENTRADA: menú, teclado, ratón y táctil. Las teclas de fábrica están en config/predeterminado.js.
 const el = $('c');
 let locked = false;
 const lock = () => {
@@ -25,19 +25,47 @@ const go = () => {
     save();
     document.exitPointerLock?.();
   };
-$('sens').value = cfg.sens;
-$('inv').checked = cfg.inv;
-$('safe').checked = cfg.safe;
-$('dios').checked = cfg.dios;
-$('enem').checked = cfg.enem;
 const hd = () => {
-  $('ayuda').innerHTML = Object.entries(esquema().ayuda)
-    .map(([t, f]) => `<div><h2>${t}</h2>${f.map(([k, q]) => `<div><b>${k}</b>${q}</div>`).join('')}</div>`)
+  $('ayuda').innerHTML = Object.entries(AYUDA)
+    .map(
+      ([t, f]) =>
+        `<div><h2>${t}</h2>${f.map(([k, q]) => `<div><b>${mayus(Array.isArray(k) ? nombreVarias(k) : k)}</b>${q}</div>`).join('')}</div>`,
+    )
     .join('');
 };
-$('hand').value = cfg.left ? 'l' : 'r';
-hd();
-$('arc').value = cfg.arc ? 'a' : 's';
+// Pone en el menú lo que hay en cfg
+const mostrarCfg = () => {
+  $('sens').value = cfg.sens;
+  for (const i of ['inv', 'safe', 'dios', 'enem']) $(i).checked = cfg[i];
+  $('hand').value = cfg.left ? 'l' : 'r';
+  $('arc').value = cfg.arc ? 'a' : 's';
+  hd();
+};
+mostrarCfg();
+// Botón que pide un segundo clic antes de hacer algo que no se deshace
+const confirmar = (b, texto, hacer) => {
+  const t = b.textContent,
+    quitar = () => {
+      delete b.dataset.ok;
+      b.textContent = t;
+    };
+  b.onclick = () => {
+    if (!b.dataset.ok) {
+      b.dataset.ok = 1;
+      b.textContent = texto;
+      return;
+    }
+    quitar();
+    hacer();
+  };
+  b.addEventListener('blur', quitar);
+};
+confirmar($('base'), 'Confirmar: restaurar todo', () => {
+  restaurarCfg();
+  key = {};
+  mostrarCfg();
+  $('bmsg').textContent = 'Configuración predeterminada restaurada. Tu avance sigue igual.';
+});
 for (const i of ['sens', 'inv', 'safe', 'hand', 'arc', 'dios', 'enem'])
   $(i).oninput = () => {
     cfg.arc = $('arc').value == 'a';
@@ -69,24 +97,21 @@ $('snd').onclick = () => {
   sound = !sound;
   $('snd').textContent = 'Sonido: ' + (sound ? 'sí' : 'no');
 };
-$('new').onclick = () => {
-  if ($('new').dataset.ok) {
-    delete $('new').dataset.ok;
-    $('new').textContent = 'Empezar de nuevo';
-    start();
-    save();
-    if (ready) go();
-  } else {
-    $('new').dataset.ok = 1;
-    $('new').textContent = 'Confirmar: borrar avance';
-  }
-};
+confirmar($('new'), 'Confirmar: borrar avance', () => {
+  start();
+  save();
+  if (ready) go();
+});
 document.addEventListener('pointerlockchange', () => {
   const l = document.pointerLockElement == el;
   if (locked && !l) stop();
   locked = l;
 });
-const mp = c => ACCION[esquema().teclas[c]];
+// Tecla pulsada → código de la acción
+const mp = c => {
+  const t = teclasDe();
+  for (const a in t) if (t[a].includes(c)) return ACCION[a];
+};
 addEventListener('keydown', ev => {
   const e = {
     code: mp(ev.code),
@@ -105,8 +130,11 @@ addEventListener('keydown', ev => {
 addEventListener('keyup', e => (key[mp(e.code)] = false));
 const mb = (e, on) => {
   if (on && !(locked && play)) return;
-  const c = ACCION[esquema().raton[e.button]];
-  if (c) key[c] = on;
+  const c = mp('Mouse' + e.button);
+  if (!c) return;
+  e.preventDefault();
+  if (on) act(c);
+  key[c] = on;
 };
 addEventListener('mousedown', e => mb(e, true));
 addEventListener('mouseup', e => mb(e, false));

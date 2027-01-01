@@ -515,3 +515,160 @@ body:not(.pie) #tb .p {
 .touch.pie #tb {
   grid-template-columns: 1fr 1fr;
 }
+/* Mapas */
+#mini {
+  position: fixed;
+  inset: 66px 16px auto auto;
+  width: 150px;
+  height: 150px;
+  pointer-events: none;
+}
+#mini[hidden],
+#mapa[hidden],
+#teclas[hidden] {
+  display: none;
+}
+.touch #mini {
+  inset: 200px 12px auto auto;
+  width: 84px;
+  height: 84px;
+}
+@media (max-width: 500px) {
+  .touch #tb {
+    grid-template-columns: 1fr 1fr;
+  }
+  .touch #tip {
+    max-width: 180px;
+  }
+}
+#mapa,
+#teclas {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background: #05070cb8;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+#mapa > div,
+#teclas > div {
+  width: min(980px, 100%);
+  background: #0a101af2;
+  padding: 24px;
+  border-radius: 10px;
+}
+#mapa header,
+#teclas header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+#mcol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 16px 32px;
+  margin-top: 14px;
+}
+#mapa svg {
+  display: block;
+  width: 100%;
+  max-height: 44vh;
+  background: #05070c;
+  border-radius: 8px;
+}
+#mapa svg text {
+  fill: #fff;
+  font-size: 5px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+#mapa svg .tu {
+  fill: #4fd0ff;
+  font-size: 4px;
+}
+#mapa svg g {
+  cursor: pointer;
+}
+.orb {
+  fill: none;
+  stroke: #fff3;
+  stroke-width: 0.35;
+}
+.aro {
+  fill: #0000;
+  stroke: none;
+}
+.sel .aro {
+  stroke: #4fd0ff;
+  stroke-width: 0.8;
+}
+.yo {
+  fill: #4fd0ff;
+}
+#mapa ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+#mapa li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0;
+  border-top: 1px solid #fff2;
+}
+#mapa li.sel b {
+  color: #4fd0ff;
+}
+#mapa li p {
+  margin: 0;
+  font-size: 15px;
+}
+#mapa li button {
+  flex-shrink: 0;
+}
+/* Configurar teclas */
+#teclas {
+  background: #05070c;
+}
+#klis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+  gap: 8px 32px;
+  margin-bottom: 18px;
+}
+.kf {
+  display: grid;
+  grid-template-columns: 1fr 116px 116px;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0;
+  border-top: 1px solid #fff2;
+}
+.kf button {
+  padding: 4px 6px;
+  font-size: 14px;
+  min-height: 40px;
+  line-height: 1.15;
+}
+.kf .vac {
+  color: #fff9;
+}
+.touch #conf {
+  display: none;
+}
+@media (max-width: 500px) {
+  .kf {
+    grid-template-columns: 1fr 88px 88px;
+  }
+}
+.kf button:not(.pri),
+#teclas header button,
+#kbase,
+#menu .b button:not(.pri),
+#mapa header button {
+  background: #ffffff1c;
+}

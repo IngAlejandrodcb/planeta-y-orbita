@@ -31,6 +31,8 @@ const OB = ['Camina hasta la nave y {pulsa} {entrar}', 'Despega: {acelerar} o {s
 const goalT = () => {
   if (obj < 3) return OB[obj];
   const L = mode == 'pie';
+  if (gus) return 'Cruzando hacia ' + SISTEMAS[gus.s].n;
+  if (libre) return 'Hiperturbo libre: dirige con el morro';
   if (cru) return 'Viajando a: ' + BD[dest].n;
   if (open())
     return L
@@ -42,7 +44,7 @@ const goalT = () => {
     ? 'Todos los mundos están explorados. Vuela libre'
     : L
       ? 'Vuelve a la nave para ir a otro mundo'
-      : '{destino} elige destino (' + BD[dest].n + ') y {hiper} activa el hiperturbo';
+      : '{mapa}: mapa. {ir}: viajar a ' + BD[dest].n + '. {hiper}: hiperturbo libre';
 };
 BD.forEach((_, i) => {
   const e = document.createElement('div');
@@ -56,10 +58,10 @@ let uiT = 0;
 const ui = dt => {
   const L = mode == 'pie';
   L && P.p.distanceTo(S.p) > 12 ? mark($('m0'), S.p.clone().addScaledVector(up(S.p), 3), 'Nave') : ($('m0').hidden = true);
-  open() ? mark($('m1'), beacon, 'Baliza') : ($('m1').hidden = true);
+  open() && !gus ? mark($('m1'), beacon, 'Baliza') : ($('m1').hidden = true);
   BD.forEach((b, i) => {
     const e = $('w' + i);
-    if (L || i == act_ || S.p.length() - R < 6e4) e.hidden = true;
+    if (L || i == act_ || gus || b.sis != BD[act_].sis || S.p.length() - R < 6e4) e.hidden = true;
     else {
       mark(e, BP[i].clone().sub(BP[act_]), b.n);
       e.classList.toggle('sel', i == dest);

@@ -1,5 +1,5 @@
 // ESTADO: jugador (P), nave (S), mundo activo, balizas y lugares.
-// obj: 0 ir a la nave, 1 despegar, 2 llegar al espacio, 3 explorar · vis mundos explorados (un bit por mundo) · dest destino · cru crucero · hyp hiperturbo
+// obj: 0 ir a la nave, 1 despegar, 2 llegar al espacio, 3 explorar · vis mundos explorados (un bit por mundo) · dest destino · cru crucero · hyp hiperturbo a un destino · libre hiperturbo libre
 const P = { p: V(), f: V(), pit: -0.12, v: V(), vr: 0, gnd: true, fuel: 1, walk: 0 },
   S = {
     ref: null,
@@ -26,6 +26,8 @@ let mode = 'pie',
   dest = 1,
   cru = false,
   hyp = 0,
+  libre = 0,
+  libreDe = -1,
   sites = [],
   safeB = 0,
   shake = 0,
@@ -123,6 +125,13 @@ const site = b => {
   }
   return sites[b];
 };
+// Siguiente mundo del mismo sistema
+const otroMundo = b => {
+  const s = BD[act_].sis;
+  do b = (b + 1) % BD.length;
+  while (BD[b].sis != s || b == act_);
+  return b;
+};
 const setBody = (b, move) => {
   if (b != act_) {
     if (move) for (const p of [S.p, P.p, CO]) p.add(BP[act_]).sub(BP[b]);
@@ -132,8 +141,8 @@ const setBody = (b, move) => {
     vk = '';
     for (const k of ['R', 'ar', 'bR', 'wat']) U[k].value = tms[b].uniforms[k].value;
     U.cl.value = BD[b].cl;
-    if (dest == b && !cru) dest = (b + 1) % BD.length;
   }
+  if (BD[dest].sis != BD[b].sis || (dest == b && !cru)) dest = otroMundo(b);
   beacon = site(b);
 };
 const seen = b => (vis >> b) & 1,
@@ -155,6 +164,7 @@ const setLand = () => {
   S.safe = S.p.clone();
   safeB = act_;
   cru = false;
+  libre = 0;
   vk = '';
 };
 const start = () => {

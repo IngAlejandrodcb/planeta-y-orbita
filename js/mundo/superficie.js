@@ -187,6 +187,10 @@ const terrain = () => {
   shown = [];
   const near = BD[act_].air * Math.exp(-(CO.length() - R) / 8500) > 0.02;
   for (let b = 0; b < BD.length; b++) {
+    if (BD[b].sis != BD[act_].sis) {
+      dots[b].visible = false;
+      continue;
+    }
     use(b);
     C = b == act_ ? CO : CO.clone().add(BP[act_]).sub(BP[b]);
     const D = C.length(),

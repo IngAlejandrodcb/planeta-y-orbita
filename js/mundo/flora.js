@@ -175,6 +175,7 @@ const plants = (p, h) => {
   plantas = [];
   glowM.color.set(MINERALES[BD[act_].mineral].color);
   glowM.emissive.copy(glowM.color);
+  leaf.color.set(BD[act_].hoja || '#fff');
   const n = TREE.map(() => 0),
     m4 = new T.Matrix4(),
     rr = 22;

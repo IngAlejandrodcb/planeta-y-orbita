@@ -305,6 +305,8 @@ function crearRelieve(BD) {
             (sp < 60 ? pn(wx / 60, wy / 60, wz / 60, 72) * 0.4 : 0),
           far = Math.min(sp / 4e4, 1);
         const q = SUELO[BD[bi].suelo](v, h, sl, sp, far, wx, wy, wz);
+        const tin = BD[bi].tinte;
+        if (tin) for (let g = 0; g < 3; g++) q[g] *= tin[g];
         // Tierra quemada dentro de los cráteres
         for (const z of HO) {
           const e = (Math.hypot(dx - z[0], dy - z[1], dz - z[2]) * R) / z[3];

@@ -1,6 +1,25 @@
 // EXPLOSIONES: bolas de fuego, humo, escombros y chispas. explotar() además hace daño y abre cráteres.
+const matFuego = () =>
+  new T.ShaderMaterial({
+    uniforms: { k: { value: 0 }, sem: { value: 0 } },
+    vertexShader:
+      ld +
+      `varying vec3 q,n,w;void main(){q=position;n=normalMatrix*normal;vec4 m=modelViewMatrix*vec4(position,1.);w=m.xyz;gl_Position=projectionMatrix*m;
+#include <logdepthbuf_vertex>
+}`,
+    // El ruido rompe la bola en llamas: amarilla al nacer, roja y oscura al apagarse
+    fragmentShader:
+      lf +
+      atm +
+      `varying vec3 q,n,w;uniform float k,sem;void main(){
+#include <logdepthbuf_fragment>
+float b=abs(dot(normalize(n),normalize(w))),f=vn(q*2.6+sem+k*2.,0.)*.6+vn(q*6.+sem-k*3.,0.)*.4,c=f*1.5-k*1.25+b*.35;float a=smoothstep(.05,.45,c)*smoothstep(.05,.6,b)*(1.-k*k);if(a<.01)discard;
+gl_FragColor=vec4(mix(mix(vec3(.35,.05,.01),vec3(1.,.36,.04),smoothstep(.15,.6,c)),vec3(1.,.86,.45),smoothstep(.65,1.15,c)),a);}`,
+    transparent: true,
+    depthWrite: false,
+  });
 const bolas = [...Array(14)].map(() => {
-    const m = new T.Mesh(sp(1, 16, 10), fm('#ffb13d'));
+    const m = new T.Mesh(sp(1, 20, 14), matFuego());
     m.visible = false;
     m.frustumCulled = false;
     scene.add(m);
@@ -49,7 +68,8 @@ const esquirlas = (p, n, vel, tam, color, base) => {
 const estallido = (p, r, base) => {
   const b = bolas[iB++ % bolas.length];
   b.t = 0;
-  b.dur = 0.35 + r * 0.02;
+  b.dur = 0.55 + r * 0.03;
+  b.m.material.uniforms.sem.value = Math.random() * 50 + 10;
   b.r = r;
   b.p.copy(p);
   b.v = base ? base.clone() : V();
@@ -92,7 +112,7 @@ modulo({
       b.p.addScaledVector(b.v || V(), d);
       b.m.position.subVectors(b.p, C);
       b.m.scale.setScalar(b.r * (0.35 + 1.1 * Math.sqrt(k)));
-      b.m.material.opacity = 0.95 * (1 - k) ** 1.5;
+      b.m.material.uniforms.k.value = k;
     }
     for (const h of humos) {
       h.t += d;

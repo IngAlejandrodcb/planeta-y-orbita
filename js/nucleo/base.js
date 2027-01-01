@@ -67,6 +67,12 @@ const U = {
   ip: { value: new T.Matrix4() },
   cp: { value: V() },
   cz: { value: V() },
+  solc: { value: V(1, 1, 1) }, // color de la estrella
+  cie: { value: 0 }, // cambia las estrellas del fondo según el sistema
+  gu: { value: 0 }, // agujero de gusano: radio de entrada, radio de salida, velocidad y color
+  gv: { value: 0 },
+  gm: { value: 5 },
+  gc: { value: V(1, 1, 1) },
 };
 const ld = '#include <common>\n#include <logdepthbuf_pars_vertex>\n',
   lf = '#include <common>\n#include <logdepthbuf_pars_fragment>\n';
