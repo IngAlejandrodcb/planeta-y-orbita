@@ -1,12 +1,32 @@
-// AJUSTES: lo que el jugador elige en el menú. sens sensibilidad, inv invertir, safe antichoque, left flechas+ratón zurdo, arc vuelo ágil.
-const cfg = { sens: 1, inv: false, safe: true, left: true, arc: true };
+// AJUSTES: lo que el jugador elige en el menú. Los valores de fábrica están en config/predeterminado.js.
+const copiaBase = () => JSON.parse(JSON.stringify(PREDETERMINADO));
+const cfg = copiaBase();
 try {
   const o = JSON.parse(localStorage.getItem('planeta-ajustes'));
   if (o) {
     cfg.sens = Math.min(2.5, Math.max(0.3, +o.sens || 1));
-    cfg.inv = !!o.inv;
-    cfg.safe = o.safe !== false;
-    cfg.left = o.left !== false;
-    cfg.arc = o.arc !== false;
+    for (const k of ['inv', 'safe', 'left', 'arc', 'dios', 'enem']) if (typeof o[k] == 'boolean') cfg[k] = o[k];
+    // Una acción que no esté en lo guardado (porque es nueva) toma su tecla de fábrica, si sigue libre
+    for (const e in cfg.teclas) {
+      const g = o.teclas?.[e];
+      if (!g) continue;
+      const t = cfg.teclas[e],
+        usadas = new Set();
+      for (const con of [true, false])
+        for (const a in t) {
+          if (Array.isArray(g[a]) != con) continue;
+          t[a] = (con ? g[a] : t[a]).filter(c => typeof c == 'string' && !usadas.has(c)).slice(0, 2);
+          t[a].forEach(c => usadas.add(c));
+        }
+    }
   }
 } catch (e) {}
+const guardarCfg = () => {
+  try {
+    localStorage.setItem('planeta-ajustes', JSON.stringify(cfg));
+  } catch (e) {}
+};
+const restaurarCfg = () => {
+  Object.assign(cfg, copiaBase());
+  guardarCfg();
+};

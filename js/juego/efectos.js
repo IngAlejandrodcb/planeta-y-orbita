@@ -45,8 +45,8 @@ const fx = dt => {
   lines.visible = fly && !calm && sp > 70;
   if (lines.visible) {
     const d = S.v.clone().divideScalar(sp),
-      v = Math.min(sp, cru ? 420 : 90 + sp * 0.4, 420),
-      len = Math.min(hyp ? 75 : cru ? 26 : 9, v * 0.03);
+      v = Math.min(sp, cru || libre ? 420 : 90 + sp * 0.4, 420),
+      len = Math.min(hyp || libre ? 75 : cru ? 26 : 9, v * 0.03);
     for (let i = 0; i < NS; i++) {
       const p = sP[i];
       p.addScaledVector(d, -v * dt);
@@ -63,7 +63,7 @@ const fx = dt => {
       sB[o + 5] = z + d.z * len;
     }
     sg.attributes.position.needsUpdate = true;
-    lines.material.opacity = ss(70, 600, sp) * (hyp ? 0.95 : cru ? 0.55 : 0.28);
+    lines.material.opacity = ss(70, 600, sp) * (hyp || libre ? 0.95 : cru ? 0.55 : 0.28);
   }
   const u = up(S.p),
     g = gr0(u),

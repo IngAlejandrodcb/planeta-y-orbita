@@ -86,7 +86,8 @@ const veg = TREE.map((g, i) => {
 let vk = '',
   anchor = V(),
   caps = [],
-  vetas = [];
+  vetas = [],
+  plantas = [];
 const taken = new Set();
 const cube = d => {
   const a = [Math.abs(d.x), Math.abs(d.y), Math.abs(d.z)],
@@ -171,8 +172,10 @@ const plants = (p, h) => {
   anchor.copy(p);
   caps = [];
   vetas = [];
+  plantas = [];
   glowM.color.set(MINERALES[BD[act_].mineral].color);
   glowM.emissive.copy(glowM.color);
+  leaf.color.set(BD[act_].hoja || '#fff');
   const n = TREE.map(() => 0),
     m4 = new T.Matrix4(),
     rr = 22;
@@ -180,7 +183,7 @@ const plants = (p, h) => {
     for (let x = -rr; x <= rr; x++) {
       if (x * x + y * y > rr * rr) continue;
       const c = cell(f, i + x, j + y);
-      if (!c.length) continue;
+      if (!c.length || rotas.has(c.k)) continue;
       const t = c[0];
       if (t == 5) {
         if (taken.has(c.k)) continue;
@@ -191,6 +194,7 @@ const plants = (p, h) => {
         if (minadas.has(c.k)) continue;
         vetas.push(c);
       }
+      plantas.push(c);
       veg[t].setMatrixAt(n[t]++, m4.compose(c[1].clone().sub(anchor), c[2], V(c[3], c[3], c[3])));
     }
   veg.forEach((m, t) => {

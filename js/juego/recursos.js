@@ -33,22 +33,12 @@ const vetaCerca = max => {
   }
   return b;
 };
-// Basta con acercarse: la extracción tarda 1,2 segundos
-const extraer = dt => {
-  const c = vetaCerca(3.8);
-  if (c != veta) {
-    veta = c;
-    prog = 0;
-    if (c) beep(330, 0.2);
-  }
-  if (!c || (prog += dt / 1.2) < 1) return;
+const cobrarVeta = c => {
   const m = BD[act_].mineral,
     antes = Object.keys(MEJORAS).filter(puede);
   inv[m] += mejora('extractor');
   minadas.add(c.k);
   vk = '';
-  veta = null;
-  prog = 0;
   beep(700, 0.25);
   const nueva = Object.keys(MEJORAS).find(k => puede(k) && !antes.includes(k));
   toast(
@@ -59,6 +49,19 @@ const extraer = dt => {
       (nueva ? '. Ya puedes mejorar en la nave: ' + MEJORAS[nueva].n : ''),
     nueva ? 5 : 2,
   );
+};
+// Basta con acercarse: la extracción tarda 1,2 segundos
+const extraer = dt => {
+  const c = vetaCerca(3.8);
+  if (c != veta) {
+    veta = c;
+    prog = 0;
+    if (c) beep(330, 0.2);
+  }
+  if (!c || (prog += dt / 1.2) < 1) return;
+  veta = null;
+  prog = 0;
+  cobrarVeta(c);
 };
 const rayo = new T.Mesh(cy(0.035, 0.035, 1, 6).translate(0, 0.5, 0), fm('#fff'));
 rayo.frustumCulled = false;

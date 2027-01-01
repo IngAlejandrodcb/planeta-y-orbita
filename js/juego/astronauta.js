@@ -40,7 +40,7 @@ const stepMan = dt => {
     P.hold += dt;
     if (P.hold > 0.25 && P.fuel > 0) {
       P.vr = Math.min(P.vr + 22 * dt, 14);
-      P.fuel = Math.max(0, P.fuel - (dt * 0.28) / mejora('jetpack'));
+      if (!cfg.dios) P.fuel = Math.max(0, P.fuel - (dt * 0.28) / mejora('jetpack'));
       P.jet = true;
     }
   }

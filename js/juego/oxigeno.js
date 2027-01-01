@@ -7,7 +7,8 @@ const falta = () => !BD[act_].respirable;
 const oxUse = () => (P.jet ? 2 : P.v.length() > 7 ? 1.7 : 1) * (1 + 0.5 * WX.s);
 const breathe = dt => {
   const near = P.p.distanceTo(S.p) < 12;
-  if (!falta() || near) {
+  if (cfg.dios) ((ox = 1), (faint = 0));
+  else if (!falta() || near) {
     ox = Math.min(1, ox + dt * (falta() ? 0.2 : 0.5));
     faint = 0;
   } else ox = Math.max(0, ox - (dt * oxUse()) / mejora('oxigeno'));

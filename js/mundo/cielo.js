@@ -22,9 +22,9 @@ const full = (fs, o) => {
 const ray =
   'vec4 w_=ip*vec4(xy,1.,1.);vec3 d=normalize(w_.xyz);float b=(R+H)*dot(d,Up),s=(R+H)*length(d-Up*dot(d,Up)),ms=dot(d,sun);';
 full(
-  `void main(){${ray}gl_FragDepth=1.;vec3 col=vec3(0);vec2 g=shell(b,s,0.),k=shell(b,s,90.);bool hit=g.x>0.&&g.x<1e8;
-if(!hit){vec3 q=d*170.,c=floor(q);float r=h3(c+400.),day=smoothstep(-.15,.05,dot(Up,sun))*exp(-H/20.)*min(1.,ar*3.);col+=step(.988,r)*smoothstep(.34,0.,length(q-c-.5))*(.4+2.*fract(r*991.))*mix(vec3(.7,.8,1),vec3(1,.85,.7),fract(r*77.))*(1.-day);
-col+=vec3(1,.95,.88)*(smoothstep(.99994,.99997,ms)*200.+.5*pow(max(ms,0.),1500.));}else col=vec3(.01,.02,.03);
+  `uniform float cie;void main(){${ray}gl_FragDepth=1.;vec3 col=vec3(0);vec2 g=shell(b,s,0.),k=shell(b,s,90.);bool hit=g.x>0.&&g.x<1e8;
+if(!hit){vec3 q=d*170.,c=floor(q);float r=h3(c+400.+cie),day=smoothstep(-.15,.05,dot(Up,sun))*exp(-H/20.)*min(1.,ar*3.);col+=step(.988,r)*smoothstep(.34,0.,length(q-c-.5))*(.4+2.*fract(r*991.))*mix(vec3(.7,.8,1),vec3(1,.85,.7),fract(r*77.))*(1.-day);
+col+=vec3(1,.95,.88)*solc*(smoothstep(.99994,.99997,ms)*200.+.5*pow(max(ms,0.),1500.));}else col=vec3(.01,.02,.03);
 if(k.y>0.&&ar*af>0.){vec3 e;vec3 i=scat(d,b,max(k.x,0.),hit?g.x:k.y,18,e);col=col*e+i;}gl_FragColor=vec4(mix(tone(col),ds.rgb,clamp(sk*(1.-.3*max(dot(d,Up),0.)),0.,1.)),1.);}`,
   { depthTest: false, depthWrite: false },
 ).renderOrder = -10;

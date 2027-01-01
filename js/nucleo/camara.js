@@ -28,7 +28,17 @@ const camera = dt => {
     cq.copy(camQ);
     if (first) C.copy(S.p).add(V(0, 1.35, -3.2).applyQuaternion(S.q));
     else {
-      const tb = S.land ? 0 : cru ? (hyp ? 2.6 : 1) : (key.ShiftLeft || key.ShiftRight) && S.thr > 0.1 ? 0.7 : 0;
+      const tb = S.land
+        ? 0
+        : gus || libre
+          ? 2.6
+          : cru
+            ? hyp
+              ? 2.6
+              : 1
+            : (key.ShiftLeft || key.ShiftRight) && S.thr > 0.1
+              ? 0.7
+              : 0;
       kick += (tb + S.thr * 0.25 - kick) * (1 - Math.exp(-2 * dt));
       sway += ((S.land ? 0 : S.st.x) * 2.4 - sway) * (1 - Math.exp(-4 * dt));
       C.copy(S.p).add(V(sway, 4.2, 17 + (calm ? 0 : kick * 3.5)).applyQuaternion(cq));

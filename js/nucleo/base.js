@@ -10,6 +10,7 @@ if (!T) {
 // Una función nueva del juego se registra con modulo({...}). Todos los ganchos son opcionales:
 //   simular(dt) cada paso · aPie(dt) / enNave(dt) según el modo · dibujar(dt,t) cada fotograma · interfaz(aPie) 10 veces por segundo
 //   accion(tecla) al pulsar una tecla de ACCION o un botón táctil
+//   datos(aPie) filas extra para el marcador: [[nombre, valor]]
 //   guardar() devuelve datos para la partida · cargar(datos) · reiniciar() al empezar de nuevo
 const MODULOS = [],
   modulo = m => MODULOS.push(m),
@@ -17,7 +18,7 @@ const MODULOS = [],
     for (const m of MODULOS) m[gancho]?.(...x);
   };
 const BD = MUNDOS,
-  { setB, N, hei, dirOf, build, pn, ss, hash } = crearRelieve(MUNDOS);
+  { setHoyos, setB, N, hei, dirOf, build, pn, ss, hash } = crearRelieve(MUNDOS);
 let R = BD[0].R;
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -66,6 +67,12 @@ const U = {
   ip: { value: new T.Matrix4() },
   cp: { value: V() },
   cz: { value: V() },
+  solc: { value: V(1, 1, 1) }, // color de la estrella
+  cie: { value: 0 }, // cambia las estrellas del fondo según el sistema
+  gu: { value: 0 }, // agujero de gusano: radio de entrada, radio de salida, velocidad y color
+  gv: { value: 0 },
+  gm: { value: 5 },
+  gc: { value: V(1, 1, 1) },
 };
 const ld = '#include <common>\n#include <logdepthbuf_pars_vertex>\n',
   lf = '#include <common>\n#include <logdepthbuf_pars_fragment>\n';

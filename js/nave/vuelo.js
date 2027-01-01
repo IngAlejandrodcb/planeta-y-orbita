@@ -1,8 +1,62 @@
 // VUELO: física de la nave, aterrizaje automático, antichoque, crucero e hiperturbo.
 // HX: cuántas veces más rápido es el hiperturbo que el crucero
 const HX = 17;
+// Hiperturbo libre: se dirige con el morro. Corre más cuanto más lejos está todo y frena solo al acercarse a un mundo.
+const finLibre = t => {
+  libre = 0;
+  S.v.setLength(Math.min(S.v.length(), 400));
+  toast(t, 5);
+};
+const vueloLibre = (tv, f, u, alt, agl, dt) => {
+  let cerca = 1e99,
+    cual = act_,
+    iman = null,
+    ang = 0.14;
+  BD.forEach((b, i) => {
+    if (b.sis != BD[act_].sis) return;
+    const d = BP[i].clone().sub(BP[act_]).sub(S.p),
+      l = d.length();
+    if (l - b.R < cerca) {
+      cerca = l - b.R;
+      cual = i;
+    }
+    // Si el morro apunta casi a un mundo, se centra solo
+    const a = Math.acos(Math.max(-1, Math.min(1, d.dot(f) / l)));
+    if (l > b.R * 3 && a < ang) {
+      ang = a;
+      iman = d;
+    }
+  });
+  if (iman && Math.hypot(S.st.x, S.st.y) < 0.15) {
+    const m = new T.Matrix4().lookAt(V(), iman, V(0, 1, 0).applyQuaternion(S.q));
+    S.q.slerp(new T.Quaternion().setFromRotationMatrix(m), 1 - Math.exp(-2.5 * dt));
+  }
+  if (libreDe >= 0 && (cual != libreDe || cerca > BD[libreDe].R * 3)) libreDe = -1;
+  if (libreDe < 0 && cerca < BD[cual].R * 0.8) return finLibre('Llegaste a: ' + BD[cual].n + '. {Pulsa} {aterrizar} para bajar');
+  if (alt > 4e10 && f.dot(u) > 0) return finLibre('Aquí acaba el sistema. {Pulsa} {gusano} para ir a otra estrella');
+  let d = cerca;
+  if (alt < 2e5) {
+    d = agl;
+    // Mira el terreno por delante para frenar antes de una montaña
+    for (const k of [0.4, 0.9]) {
+      const q = S.p.clone().addScaledVector(S.v, k);
+      d = Math.min(d, q.length() - R - gr0(up(q)));
+    }
+    if (agl < 250 && f.dot(u) < -0.25) return finLibre('Demasiado cerca del suelo para el hiperturbo');
+    if (d < 500) tv.addScaledVector(u, 2 * (500 - Math.max(-900, d)));
+  }
+  tv.addScaledVector(f, libre * Math.min(1.5e10, 300 + 2.6 * Math.max(60, d)));
+};
+const destruirNave = () => {
+  setBody(safeB);
+  S.p.copy(S.safe);
+  setLand();
+  S.hp = 1;
+  toast('Nave destruida: vuelves al último aterrizaje', 5);
+};
 const stepShip = dt => {
   avisar('enNave', dt);
+  if (gus) return;
   let u = up(S.p);
   const alt = S.p.length() - R,
     g = gr0(u),
@@ -11,6 +65,7 @@ const stepShip = dt => {
     tb = key.ShiftLeft || key.ShiftRight ? (alt > 1e5 ? 6 : 2.5) : 1,
     f = V(0, 0, -1).applyQuaternion(S.q);
   if (!cru) hyp = 0;
+  if (cru || S.auto || S.land || key.KeyX) libre = 0;
   const w_ = (key.KeyW ? 1 : 0) - (key.KeyS ? 1 : 0) - (Math.abs(ax.y) > 0.3 ? ax.y : 0),
     nud = S.auto && agl < 500 ? w_ : 0,
     w = nud ? 0 : w_,
@@ -71,7 +126,7 @@ const stepShip = dt => {
     if (D < BD[dest].R * 0.05) {
       cru = false;
       toast('Llegaste a: ' + BD[dest].n + '. {Pulsa} {aterrizar} para bajar', 7);
-      if (dest == act_) dest = (dest + 1) % BD.length;
+      if (dest == act_) dest = otroMundo(dest);
     } else {
       if (hyp) hyp = Math.min(1, hyp + dt * 2.5);
       tv.copy(d).multiplyScalar(0.32 * (hyp ? 1 + HX * hyp : 1) * Math.min(alt + 3e4, D));
@@ -79,6 +134,11 @@ const stepShip = dt => {
       const m = new T.Matrix4().lookAt(V(), d, V(0, 1, 0).applyQuaternion(S.q));
       S.q.slerp(new T.Quaternion().setFromRotationMatrix(m), 1 - Math.exp(-(hyp ? 9 : 2) * dt));
     }
+  } else if (libre) {
+    libre = Math.min(1, libre + dt * 1.5);
+    S.thr = 0;
+    rate = 10;
+    vueloLibre(tv, f, u, alt, agl, dt);
   } else if (S.auto) {
     S.thr = 0;
     tv.copy(u).multiplyScalar(-Math.max(cfg.arc ? 2.5 : 0.9, (tb > 1 && agl > 400 ? 0.9 : cfg.arc ? 0.55 : 0.3) * (agl - 2)));
@@ -143,7 +203,7 @@ const stepShip = dt => {
   let pull = 0;
   if (!S.auto && !cru && WX.g > 0.05) tv.addScaledVector(WX.d, WX.g * 22 * (1 - ss(1500, 5000, agl)));
   // Antichoque: mira el terreno por delante y levanta el vuelo
-  if (cfg.safe && !S.auto && !cru && !key.KeyC && !key.KeyX && alt < 3e5 && (spd > 45 || S.thr > 0.25)) {
+  if (cfg.safe && !S.auto && !cru && !libre && !key.KeyC && !key.KeyX && alt < 3e5 && (spd > 45 || S.thr > 0.25)) {
     let need = 0;
     // Con mejor motor se mira más lejos y se deja más margen
     const lejos = mejora('motor');
@@ -180,7 +240,7 @@ const stepShip = dt => {
   if (!kx) st.x *= Math.exp(-(A ? 4.2 : 2) * dt);
   if (!ky) st.y *= Math.exp(-(A ? 4.8 : 2.6) * dt);
   // Inercia: el empuje va por el morro y el derrape se corrige antes en el aire que en el vacío
-  if (S.auto || cru) S.v.lerp(tv, 1 - Math.exp(-rate * dt));
+  if (S.auto || cru || libre) S.v.lerp(tv, 1 - Math.exp(-rate * dt));
   else {
     const rho = BD[act_].air * Math.exp(-alt / 8500),
       dv = tv.clone().sub(S.v),
@@ -204,7 +264,7 @@ const stepShip = dt => {
     let b = act_,
       m = (S.p.length() - R) / R;
     for (let i = 0; i < BD.length; i++)
-      if (i != act_) {
+      if (i != act_ && BD[i].sis == BD[act_].sis) {
         const q = S.p.clone().add(BP[act_]).sub(BP[i]).length() / BD[i].R - 1;
         if (q < m * 0.9) {
           m = q;
@@ -230,7 +290,7 @@ const stepShip = dt => {
       toast('Nave posada. {Pulsa} {entrar} para salir', 4);
       landed();
     } else {
-      S.hp -= (Math.max(0, imp - 8) * 0.0035 + 0.04) / mejora('blindaje');
+      if (!cfg.dios) S.hp -= (Math.max(0, imp - 8) * 0.0035 + 0.04) / mejora('blindaje');
       S.p.addScaledVector(u, 2.05 - na);
       S.v.addScaledVector(n, imp * 1.4 + 4);
       S.v.multiplyScalar(0.6);
@@ -238,17 +298,13 @@ const stepShip = dt => {
       shake = 1;
       toast('¡Impacto!', 1.5);
       if (S.hp <= 0) {
-        setBody(safeB);
-        S.p.copy(S.safe);
-        setLand();
-        S.hp = 1;
-        toast('Nave destruida: vuelves al último aterrizaje', 5);
+        destruirNave();
       }
     }
   }
   if (obj == 2 && alt > 1e5) {
     obj = 3;
-    toast('Estás en el espacio. Busca la baliza, o {pulsa} {hiper} para ir a otro mundo', 7);
+    toast('Estás en el espacio. Busca la baliza, o {pulsa} {mapa} para ver el mapa', 7);
   }
   const rho = BD[act_].air * Math.exp(-alt / 8500);
   heatV += (Math.min(1, (Math.pow(rho, 0.35) * Math.max(0, S.v.length() - 900)) / 1500) - heatV) * Math.min(1, dt * 3);

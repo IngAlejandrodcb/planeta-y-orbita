@@ -10,6 +10,9 @@ const boot = d => {
   requestAnimationFrame(frame);
 };
 window.juego = {
+  combate: () => ({ drones, balas, misiles, puesto, oleada, hoyos, rotas, sucios, plantas, explotar, nuevaOleada, misilesN }),
+  gusano: abrirGusano,
+  viaje: () => ({ gus: gus && { ...gus }, libre, destSis, hyp }),
   inv,
   nivel,
   minadas,

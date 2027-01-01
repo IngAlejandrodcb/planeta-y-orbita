@@ -6,7 +6,7 @@ const pj = d => {
   return [innerWidth / 2 + (v.x / -v.z) * k, innerHeight / 2 - (v.y / -v.z) * k];
 };
 const guide = () => {
-  const on = mode == 'nave' && !S.land;
+  const on = mode == 'nave' && !S.land && !gus;
   $('fly').style.display = on ? '' : 'none';
   $('warn').hidden = !(on && S.warn);
   if (!on) return;

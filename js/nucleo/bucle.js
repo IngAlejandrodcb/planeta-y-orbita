@@ -38,8 +38,7 @@ const frame = t => {
     if ((s >= 17 && want.length < 8) || (t > 25000 && s > 8)) {
       ready = true;
       $('play').disabled = false;
-      $('msg').textContent =
-        'Tres planetas y una luna, calculados con fórmulas. Camina, despega y viaja de uno a otro sin cortes.';
+      $('msg').textContent = 'Cuatro estrellas y diez mundos, calculados con fórmulas. Explora, combate y viaja entre ellos.';
     }
   }
   if (play && raw < 0.5) {
