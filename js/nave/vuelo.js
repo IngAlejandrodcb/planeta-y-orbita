@@ -27,6 +27,7 @@ const vueloLibre = (tv, f, u, alt, agl, dt) => {
       iman = d;
     }
   });
+  if (agujeroDe() && posAgujero().sub(S.p).normalize().dot(f) > 0.9) iman = posAgujero().sub(S.p);
   if (iman && Math.hypot(S.st.x, S.st.y) < 0.15) {
     const m = new T.Matrix4().lookAt(V(), iman, V(0, 1, 0).applyQuaternion(S.q));
     S.q.slerp(new T.Quaternion().setFromRotationMatrix(m), 1 - Math.exp(-2.5 * dt));
@@ -34,7 +35,7 @@ const vueloLibre = (tv, f, u, alt, agl, dt) => {
   if (libreDe >= 0 && (cual != libreDe || cerca > BD[libreDe].R * 3)) libreDe = -1;
   if (libreDe < 0 && cerca < BD[cual].R * 0.8) return finLibre('Llegaste a: ' + BD[cual].n + '. {Pulsa} {aterrizar} para bajar');
   if (alt > 4e10 && f.dot(u) > 0) return finLibre('Aquí acaba el sistema. {Pulsa} {gusano} para ir a otra estrella');
-  let d = cerca;
+  let d = agujeroDe() ? Math.min(cerca, Math.max(agujeroDe().rs * 0.25, (cercaAgujero() - 1) * agujeroDe().rs * 0.5)) : cerca;
   if (alt < 2e5) {
     d = agl;
     // Mira el terreno por delante para frenar antes de una montaña

@@ -32,7 +32,44 @@ const geo = ps => {
   return g;
 };
 const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.15 }),
-  leaf = new T.MeshLambertMaterial({ vertexColors: true });
+  leaf = new T.MeshStandardMaterial({ vertexColors: true }),
+  cristal = new T.MeshStandardMaterial({ color: '#0a1016', roughness: 0.06, metalness: 0.9, envMapIntensity: 1.6 }),
+  visor = new T.MeshStandardMaterial({ color: '#c8801c', roughness: 0.1, metalness: 1, envMapIntensity: 1.8 });
+// Chapa: juntas entre paneles, remaches, desgaste y suciedad, calculados sobre la posición de cada punto del casco
+const chapa = m => {
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 po;varying vec3 no_;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\npo=position;no_=normal;');
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec3 po;varying vec3 no_;
+float az(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float rv(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(az(i),az(i+vec2(1,0)),f.x),mix(az(i+vec2(0,1)),az(i+1.),f.x),f.y);}
+float pj,pd,pt;`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+vec3 an=abs(no_);vec2 q=an.y>.6?po.xz:an.x>an.z?po.zy:po.xy;q*=vec2(.8,.62);q.x+=step(.5,fract(floor(q.y)*.5))*.5;vec2 ce=floor(q),fr=fract(q),ab=min(fr,1.-fr);
+float an_=fwidth(q.x)+fwidth(q.y);pj=(1.-smoothstep(.008,.014+an_,min(ab.x,ab.y)))*smoothstep(.5,.1,an_);
+vec2 re=abs(fract(q*7.)-.5);float rem=(1.-smoothstep(.12,.2,length(re)))*step(min(ab.x,ab.y),.09)*step(.03,min(ab.x,ab.y))*smoothstep(.06,.02,an_);
+pd=az(ce+3.);pt=rv(q*2.3)*.5+rv(q*vec2(9.,2.))*.3+rv(q*21.)*.2;float ras=smoothstep(.7,.78,pt+.08*rv(q*60.));
+diffuseColor.rgb*=(.9+.16*pd)*(1.-.42*pj)*(1.-.2*rem)*mix(1.,.8,smoothstep(.5,.85,pt)*.7);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32),ras*.28);`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*(.7+.45*pd)+.3*(pt-.4)+.3*pj,.12,1.);',
+      )
+      .replace(
+        '#include <metalnessmap_fragment>',
+        '#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.9,smoothstep(.7,.78,pt)*.6);',
+      );
+  };
+  return m;
+};
 const cy = (a, b, h, s = 14) => new T.CylinderGeometry(a, b, h, s),
   sp = (r, a = 18, b = 12) => new T.SphereGeometry(r, a, b),
   bx = (x, y, z) => new T.BoxGeometry(x, y, z),
@@ -49,7 +86,7 @@ const hull = new T.LatheGeometry(
     [0.8, 4.6],
     [0, 4.7],
   ].map(p => new T.Vector2(p[0], p[1])),
-  24,
+  48,
 ).rotateX(Math.PI / 2);
 const sw = new T.Shape(
     [
@@ -81,18 +118,10 @@ const W = '#dfe3e6',
     [cy(0.42, 0.6, 0.5), '#0b0d10', s * 1.75, 0.15, 4.95, -Math.PI / 2],
   ];
 const ship = new T.Group(),
-  sm = mat.clone();
+  sm = chapa(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.35 }));
 ship.add(
-  new T.Mesh(
-    geo([
-      [hull, W, 0, 0, 0, 0, 0, 0, 1, 0.82, 1],
-      [sp(1), '#0c1822', 0, 0.55, -2.5, 0.09, 0, 0, 0.72, 0.62, 1.9],
-      [bx(0.5, 0.12, 5), O, 0, 0.98, 1.9],
-      ...side(1),
-      ...side(-1),
-    ]),
-    sm,
-  ),
+  new T.Mesh(geo([[hull, W, 0, 0, 0, 0, 0, 0, 1, 0.82, 1], [bx(0.5, 0.12, 5), O, 0, 0.98, 1.9], ...side(1), ...side(-1)]), sm),
+  new T.Mesh(sp(1, 40, 24).scale(0.72, 0.62, 1.9).rotateX(0.09).translate(0, 0.55, -2.5), cristal),
 );
 const gear = new T.Mesh(
   geo(
@@ -125,7 +154,12 @@ const fm = c =>
       [0.42, 4, '#2a6cff'],
       [0.24, 2.6, '#cfe6ff'],
     ])
-      g.add(new T.Mesh(new T.ConeGeometry(r, l, 14, 1, true).rotateX(Math.PI / 2).translate(0, 0, l / 2), fm(c)));
+      g.add(
+        new T.Mesh(
+          new T.ConeGeometry(r, l, 14, 1, true).rotateX(Math.PI / 2).translate(0, 0, l / 2),
+          fm(new T.Color(c).multiplyScalar(4)),
+        ),
+      );
     ship.add(g);
     return g;
   });
@@ -135,20 +169,33 @@ const heat = new T.Mesh(
 );
 ship.add(heat);
 scene.add(ship);
+// Tela del traje: trama fina y pliegues
+const traje = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 });
+traje.onBeforeCompile = s => {
+  s.vertexShader = s.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 po;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\npo=position;');
+  s.fragmentShader = s.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 po;')
+    .replace(
+      '#include <color_fragment>',
+      '#include <color_fragment>\nfloat pl=sin(po.y*34.+sin(po.x*17.+po.z*13.)*1.6);diffuseColor.rgb*=.86+.12*pl*smoothstep(.02,.004,fwidth(po.y))+.05*sin(po.x*900.)*sin(po.y*900.)*smoothstep(.0015,.0005,fwidth(po.y));',
+    );
+};
 const man = new T.Group();
 man.add(
   new T.Mesh(
     geo([
       [cap(0.27, 0.42), W, 0, 1.13, 0],
       [sp(0.24), W, 0, 1.68, 0],
-      [sp(0.2), '#c0640f', 0, 1.69, -0.08, 0, 0, 0, 1, 0.8, 1],
       [bx(0.42, 0.55, 0.22), K, 0, 1.2, 0.3],
       [cy(0.07, 0.09, 0.2), O, 0.12, 0.85, 0.32],
       [cy(0.07, 0.09, 0.2), O, -0.12, 0.85, 0.32],
       [bx(0.3, 0.12, 0.06), O, 0, 1.2, -0.26],
     ]),
-    mat,
+    traje,
   ),
+  new T.Mesh(sp(0.2, 28, 18).scale(1, 0.8, 1).translate(0, 1.69, -0.08), visor),
 );
 const limb = (x, y, r, h, c) => {
     const g = new T.Group();
@@ -159,7 +206,7 @@ const limb = (x, y, r, h, c) => {
           [cap(r, h), W, 0, -h / 2, 0],
           [sp(r * 1.25, 10, 8), c, 0, -h - r * 0.4, -0.03],
         ]),
-        mat,
+        traje,
       ),
     );
     man.add(g);

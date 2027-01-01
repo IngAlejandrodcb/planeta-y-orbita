@@ -9,6 +9,7 @@ const PREDETERMINADO = {
   arc: true, // vuelo arcade ágil
   dios: true, // modo dios
   enem: true, // enemigos
+  graf: 'auto', // gráficos: auto, alta, media o baja (ver config/graficos.js)
   teclas: {
     // Flechas con la mano derecha, ratón con la izquierda
     flechas: {

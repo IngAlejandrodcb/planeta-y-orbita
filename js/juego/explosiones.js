@@ -14,7 +14,7 @@ const matFuego = () =>
       `varying vec3 q,n,w;uniform float k,sem;void main(){
 #include <logdepthbuf_fragment>
 float b=abs(dot(normalize(n),normalize(w))),f=vn(q*2.6+sem+k*2.,0.)*.6+vn(q*6.+sem-k*3.,0.)*.4,c=f*1.5-k*1.25+b*.35;float a=smoothstep(.05,.45,c)*smoothstep(.05,.6,b)*(1.-k*k);if(a<.01)discard;
-gl_FragColor=vec4(mix(mix(vec3(.35,.05,.01),vec3(1.,.36,.04),smoothstep(.15,.6,c)),vec3(1.,.86,.45),smoothstep(.65,1.15,c)),a);}`,
+gl_FragColor=vec4(mix(mix(vec3(.12,.01,0.),vec3(1.5,.26,.02),smoothstep(.15,.6,c)),vec3(4.2,1.9,.45),smoothstep(.65,1.15,c)),a);}`,
     transparent: true,
     depthWrite: false,
   });

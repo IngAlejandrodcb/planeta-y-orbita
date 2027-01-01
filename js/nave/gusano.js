@@ -7,7 +7,7 @@ vec3 e=d-cz*ca,rt=normalize(cross(cz,abs(cz.y)<.9?vec3(0,1,0):vec3(1,0,0))),vu=c
 vec3 q=vec3(cos(g)*2.4,sin(g)*2.4,z*1.3+tm*gm);float n=vn(q+50.,0.)*.55+vn(q*vec3(3.1,3.1,1.)+90.,0.)*.45;
 vec3 c=gc*pow(n,3.)*4.5+mix(gc,vec3(1),.7)*pow(n,8.)*16.+gc*.05/(r*r+.03);c*=mix(1.,.25,smoothstep(.5,2.5,r));
 float b1=gu<4.?smoothstep(.09,0.,gu-r):0.,b2=gv>0.?smoothstep(.09,0.,r-gv):0.;c+=mix(gc,vec3(1),.5)*(b1+b2)*2.;
-gl_FragDepth=log2(1.+90.)*logDepthBufFC*.5;gl_FragColor=vec4(1.-exp(-c*1.3),1.);}`,
+gl_FragDepth=log2(1.+90.)*logDepthBufFC*.5;gl_FragColor=vec4(c*.75,1.);}`,
   { transparent: true, depthWrite: false },
 );
 tunel.renderOrder = 8;

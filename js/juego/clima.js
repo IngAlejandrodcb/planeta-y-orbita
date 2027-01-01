@@ -42,9 +42,9 @@ const sky = (dt, t) => {
     day = 1 - U.lamp.value,
     f = 0.08 + 0.92 * day;
   U.tm.value = calm ? 0 : t % 4000;
-  U.ds.value.set(0.64 * f, 0.42 * f, 0.235 * f, k * k * (1 / 60));
+  U.ds.value.set(0.4 * f, 0.17 * f, 0.055 * f, k * k * (1 / 60));
   U.sk.value = ss(0, 0.75, k);
-  scene.fog.color.setRGB(0.64 * f, 0.42 * f, 0.235 * f, T.LinearSRGBColorSpace);
+  scene.fog.color.setRGB(0.4 * f, 0.17 * f, 0.055 * f, T.LinearSRGBColorSpace);
   scene.fog.density = U.ds.value.w;
   const e = u.dot(sun);
   aurora.visible = !!BD[act_].auroras && h < 5e7 && (h > 8e4 || e < 0.05);

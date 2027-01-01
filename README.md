@@ -1,6 +1,6 @@
 # Planeta y órbita
 
-Juego 3D en el navegador: camina por diez mundos de tamaño casi real repartidos en cuatro estrellas, combate contra drones y viaja de uno a otro sin cortes. Todo se genera con fórmulas.
+Juego 3D en el navegador: camina por doce mundos de tamaño casi real repartidos en cinco sistemas, combate contra drones y viaja de uno a otro sin cortes. Todo se genera con fórmulas.
 
 Para jugar, descarga el proyecto y abre `index.html`. Necesita conexión a internet para cargar Three.js. Los controles aparecen en el menú del juego.
 
@@ -21,6 +21,11 @@ Sin compilación: `index.html` carga los archivos en orden y comparten variables
 | Caminar, saltar y jetpack | `js/juego/astronauta.js` |
 | Estrellas y su luz | `js/config/sistemas.js` |
 | Agujero de gusano | `js/nave/gusano.js` |
+| Calidad gráfica: sombras, hierba, resplandor | `js/config/graficos.js` |
+| Luz, sombras y reflejos | `js/nucleo/luz.js` |
+| Resplandor y paso final a pantalla | `js/nucleo/imagen.js` |
+| Hierba y piedras | `js/mundo/hierba.js` |
+| Agujero negro | `js/nave/agujeronegro.js` |
 | Mapa espacial | `js/interfaz/mapa.js` |
 | Mapa local | `js/interfaz/minimapa.js` |
 | Oxígeno | `js/juego/oxigeno.js` |
@@ -55,3 +60,7 @@ modulo({
 3. Añade su `<script>` en `index.html`, antes de `js/nucleo/bucle.js`.
 
 Los ganchos disponibles están descritos en `js/nucleo/base.js`.
+
+## Créditos
+
+Fotos del suelo y la corteza: [Poly Haven](https://polyhaven.com), licencia CC0.

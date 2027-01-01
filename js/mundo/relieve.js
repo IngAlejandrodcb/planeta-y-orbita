@@ -183,6 +183,21 @@ function crearRelieve(BD) {
     v[2] /= l;
     return v;
   }
+  // Cuánto sol llega a cada punto: se recorre el terreno hacia el sol buscando montañas que lo tapen
+  const SOL = [0.35, 0.55, 0.76].map(v => v / Math.hypot(0.35, 0.55, 0.76));
+  function solEn(d, h, sp) {
+    const mu = d[0] * SOL[0] + d[1] * SOL[1] + d[2] * SOL[2];
+    if (mu < -0.12 || mu > 0.8) return 1;
+    let v = 1;
+    for (let s = Math.max(sp * 4, 30), k = 0; k < 7 && s < 7e4; k++, s *= 2.3) {
+      const q = [0, 1, 2].map(g => d[g] * (R + h + 1) + SOL[g] * s),
+        r = Math.hypot(q[0], q[1], q[2]);
+      if (r - R > 12000) break;
+      v = Math.min(v, ss(-0.035, 0.03, (r - R - Math.max(0, hei(q[0] / r, q[1] / r, q[2] / r, Math.max(s * 0.12, sp)))) / s));
+      if (!v) break;
+    }
+    return v;
+  }
   const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   // Color del suelo. v variación local, h altura, sl pendiente, sp separación entre vértices, w* posición en metros.
   const manchas = (wx, wy, wz) => 0.5 + pn(wx / 12e5, wy / 12e5, wz / 12e5, 74) + pn(wx / 4e5, wy / 4e5, wz / 4e5, 75) * 0.5;
@@ -234,6 +249,20 @@ function crearRelieve(BD) {
       return q;
     },
   };
+  // Color del suelo en un punto cualquiera, para lo que crece encima
+  function colorSuelo(x, y, z, h, sl) {
+    const wx = x * R,
+      wy = y * R,
+      wz = z * R,
+      v =
+        0.5 +
+        pn(wx / 9e4, wy / 9e4, wz / 9e4, 70) * 0.9 +
+        pn(wx / 3000, wy / 3000, wz / 3000, 71) * 0.4 +
+        pn(wx / 60, wy / 60, wz / 60, 72) * 0.4,
+      q = SUELO[BD[bi].suelo](v, h, sl, 1, 0, wx, wy, wz),
+      t = BD[bi].tinte;
+    return t ? q.map((a, g) => a * t[g]) : q;
+  }
   function build(f, l, i, j, c) {
     const M = N + 3,
       sz = 2 / 2 ** l,
@@ -257,6 +286,7 @@ function crearRelieve(BD) {
     const pos = new Float32Array(M * M * 3),
       nor = new Float32Array(M * M * 3),
       col = new Float32Array(M * M * 4),
+      som = new Float32Array(M * M).fill(1),
       sk = Math.min(sp * 1.5 + 2, 60000);
     for (let y = 0; y < M; y++)
       for (let x = 0; x < M; x++) {
@@ -320,7 +350,28 @@ function crearRelieve(BD) {
         col[o * 4 + 2] = q[2];
         col[o * 4 + 3] = Math.max(-300, Math.min(300, h));
       }
-    return { pos, nor, col };
+    // La luz se calcula en uno de cada cuatro vértices y se reparte
+    if (l > 6) {
+      const E = N / 4,
+        G = [];
+      for (let y = 0; y <= E; y++)
+        for (let x = 0; x <= E; x++) {
+          const k = (y * 4 + 1) * M + x * 4 + 1;
+          G.push(solEn([D[k * 3], D[k * 3 + 1], D[k * 3 + 2]], Math.max(0, Hh[k]), sp));
+        }
+      for (let y = 0; y < M; y++)
+        for (let x = 0; x < M; x++) {
+          const a = Math.min(N, Math.max(0, x - 1)) / 4,
+            b = Math.min(N, Math.max(0, y - 1)) / 4,
+            i0 = Math.min(E - 1, Math.floor(a)),
+            j0 = Math.min(E - 1, Math.floor(b)),
+            p = a - i0,
+            q = b - j0,
+            k = j0 * (E + 1) + i0;
+          som[y * M + x] = (G[k] * (1 - p) + G[k + 1] * p) * (1 - q) + (G[k + E + 1] * (1 - p) + G[k + E + 2] * p) * q;
+        }
+    }
+    return { pos, nor, col, som };
   }
-  return { setHoyos, setB, N, hei, dirOf, build, pn, ss, hash };
+  return { setHoyos, colorSuelo, setB, N, hei, dirOf, build, pn, ss, hash };
 }

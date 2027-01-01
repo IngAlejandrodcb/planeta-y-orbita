@@ -128,9 +128,11 @@ const site = b => {
 // Siguiente mundo del mismo sistema
 const otroMundo = b => {
   const s = BD[act_].sis;
-  do b = (b + 1) % BD.length;
-  while (BD[b].sis != s || b == act_);
-  return b;
+  for (let i = 1; i <= BD.length; i++) {
+    const n = (b + i) % BD.length;
+    if (BD[n].sis == s && n != act_) return n;
+  }
+  return act_;
 };
 const setBody = (b, move) => {
   if (b != act_) {
