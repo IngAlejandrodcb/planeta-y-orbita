@@ -29,6 +29,7 @@ const arrasar = (p, r) => {
     cells.delete(k);
   }
   vk = '';
+  claveH += '*'; // la hierba también se entera, aunque el número de cráteres ya no cambie por haber llegado al máximo
 };
 // Al llegar al máximo se borra el más pequeño, sin contar el que se acaba de abrir
 const masChico = l => l.reduce((m, h, i) => (i < l.length - 1 && h[3] < l[m][3] ? i : m), 0);
