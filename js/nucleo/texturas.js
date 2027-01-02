@@ -19,7 +19,12 @@ const ladoSuelo = calidad().detalle > 1 ? 1024 : 512, // se decide al abrir el j
   capaLisa = () => capasTex(1, new Uint8Array(TEXTURAS.capas.length * 4).fill(171));
 // Color: variación del color, en raíz cuadrada (rgb) · Forma: inclinación a lo ancho y a lo alto (r, g), altura (b), claridad de la foto (a)
 const texColor = { value: capaLisa() },
-  texForma = { value: capasTex(1, new Uint8Array(TEXTURAS.capas.length * 4).fill(128).map((v, i) => (i % 4 == 3 ? 171 : v))) },
+  texForma = {
+    value: capasTex(
+      1,
+      new Uint8Array(TEXTURAS.capas.length * 4).fill(128).map((v, i) => (i % 4 == 3 ? 171 : v)),
+    ),
+  },
   alCargar = []; // funciones que reciben un lienzo con las fotos de color, una bajo otra (1 roca, 5 corteza), cuando están listas
 {
   const L = ladoSuelo,

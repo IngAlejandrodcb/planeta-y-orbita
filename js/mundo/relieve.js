@@ -262,7 +262,9 @@ function crearRelieve(BD) {
       b = (j + 0.4 + 0.2 * q(16)) * w,
       c = (l + 0.4 + 0.2 * q(24)) * w,
       s = R / Math.hypot(a, b, c);
-    return Math.abs(1 / s - 1) * R < 0.1 * w ? joven(x - a * s, y - b * s, z - c * s, w * (0.01 + 0.022 * q(0) * q(4)), h & 1023) : 0;
+    return Math.abs(1 / s - 1) * R < 0.1 * w
+      ? joven(x - a * s, y - b * s, z - c * s, w * (0.01 + 0.022 * q(0) * q(4)), h & 1023)
+      : 0;
   }
   // Lo que se sabe de cada punto al calcular su altura, para pintarlo después:
   let rio = 9e3, // metros hasta el cauce más cercano (con signo: cada orilla tiene el suyo)
@@ -290,7 +292,13 @@ function crearRelieve(BD) {
         p = (uy * gz - uz * gy) / G,
         q = (uz * gx - ux * gz) / G,
         r = (ux * gy - uy * gx) / G,
-        a = w * (i < 2 ? 0.088 : 0.066) * fuerza * f * (1 - 0.7 * ss(0.6, 1.5, G)) * (cima + (1 - cima) * ss(0.2, 1, G / (0.016 + 0.15 * fuerza))),
+        a =
+          w *
+          (i < 2 ? 0.088 : 0.066) *
+          fuerza *
+          f *
+          (1 - 0.7 * ss(0.6, 1.5, G)) *
+          (cima + (1 - cima) * ss(0.2, 1, G / (0.016 + 0.15 * fuerza))),
         v = carcava(x / w, y / w, z / w, 110 + i, p, q, r);
       // Lomos redondos y fondos estrechos
       h += a * (v - 0.35 * v * v);
@@ -398,7 +406,17 @@ function crearRelieve(BD) {
         h -= k * Math.min(70, h * 0.45);
         h -= ss(1.5, 0.8, d / (34 + 160 * ss(60, 5, h))) * 7 * k * nitido(300, minW);
       }
-      h += erosion(x, y, z, gx * A + cx, gy * A + cy, gz * A + cz, minW, (frio ? 0.65 : 1) * (1 - 0.9 * k * ss(1000, 60, d)) * Math.max(0.12 * B, ss(0, 0.4, s) * Math.min(1, A / 2600)), ss(0.35, 0.7, s));
+      h += erosion(
+        x,
+        y,
+        z,
+        gx * A + cx,
+        gy * A + cy,
+        gz * A + cz,
+        minW,
+        (frio ? 0.65 : 1) * (1 - 0.9 * k * ss(1000, 60, d)) * Math.max(0.12 * B, ss(0, 0.4, s) * Math.min(1, A / 2600)),
+        ss(0.35, 0.7, s),
+      );
       // Detalle menudo
       a = (frio ? 5 : 9) * l * (0.12 + m * 0.4 + Math.min(1, pend) * 0.9) * (1 - 0.8 * k);
       w = 210;
@@ -433,12 +451,17 @@ function crearRelieve(BD) {
       if (d < 3 * c[3] * c[3]) m = Math.max(m, 1.5 - Math.sqrt(d) / c[3]);
     }
     if (!m) return 0;
-    return ss(0.25, 0.7, m + Math.min(1, m * 4) * (pn(x / 5e5, y / 5e5, z / 5e5, 75) * 0.6 + pn(x / 14e4, y / 14e4, z / 14e4, 76) * 0.26));
+    return ss(
+      0.25,
+      0.7,
+      m + Math.min(1, m * 4) * (pn(x / 5e5, y / 5e5, z / 5e5, 75) * 0.6 + pn(x / 14e4, y / 14e4, z / 14e4, 76) * 0.26),
+    );
   }
   function crateres(x, y, z, minW) {
     surco = brillo = 0;
     const L = mares(x, y, z);
-    let h = 9000 + fb(x, y, z, 9e5, 1, 6, minW, 0.5) * 2600 - 900 * L + fb(x, y, z, 9000, 10, 11, minW, 0.47) * 260 * (1 - 0.55 * L),
+    let h =
+        9000 + fb(x, y, z, 9e5, 1, 6, minW, 0.5) * 2600 - 900 * L + fb(x, y, z, 9000, 10, 11, minW, 0.47) * 260 * (1 - 0.55 * L),
       w = 5.2e5;
     for (let i = 0; i < 14 && w * 0.3 > minW; i++) {
       const g = (w > 2e5 ? 0.5 : w > 4e4 ? 0.8 : 1) * (w > 5e3 ? 1 - 0.75 * L : 1);
@@ -477,7 +500,14 @@ function crearRelieve(BD) {
       q = (i + 0.3 * ss(0.3, 0.72, f - i) + 0.7 * ss(0.7, 0.86, f - i)) * 260;
       h += q;
     }
-    const c = 1 - Math.abs(pn(x / 6e4, y / 6e4, z / 6e4, 60) + 0.25 * pn(x / 9000, y / 9000, z / 9000, 61) + 0.07 * fb(x, y, z, 2400, 130, 6, minW, 0.5)) * 2;
+    const c =
+      1 -
+      Math.abs(
+        pn(x / 6e4, y / 6e4, z / 6e4, 60) +
+          0.25 * pn(x / 9000, y / 9000, z / 9000, 61) +
+          0.07 * fb(x, y, z, 2400, 130, 6, minW, 0.5),
+      ) *
+        2;
     h -= 1100 * (0.25 * ss(0.83, 0.86, c) + 0.15 * ss(0.86, 0.9, c) + 0.3 * ss(0.9, 0.915, c) + 0.3 * ss(0.925, 0.965, c));
     roquedo = Math.max(ss(0.02, 0.2, m), ss(0.8, 0.84, c));
     const d = (1 - ss(0.02, 0.3, m)) * (1 - ss(0.78, 0.86, c));
@@ -584,9 +614,9 @@ function crearRelieve(BD) {
     tierra: [0.155, 0.105, 0.066],
     playa: [0.4, 0.33, 0.225],
     canchal: [0.17, 0.155, 0.135],
-    rocaA: [0.172, 0.16, 0.142], // capas claras y oscuras de la roca
+    rocaA: [0.166, 0.157, 0.144], // capas claras y oscuras de la roca
     rocaB: [0.085, 0.076, 0.068],
-    nieve: [0.58, 0.61, 0.65],
+    nieve: [0.52, 0.55, 0.59],
     hielo: [0.28, 0.46, 0.58],
     duna: [0.47, 0.265, 0.125],
     dunaR: [0.33, 0.145, 0.066],
@@ -605,7 +635,9 @@ function crearRelieve(BD) {
         e = Math.exp(-((L / 0.11) ** 2)) * 0.2 - Math.exp(-(((L - 0.29) / 0.1) ** 2)) * 0.2;
       o[0] = 0.57 + e + 0.7 * pn(wx / 21e5, wy / 21e5, wz / 21e5, 80) + 0.45 * pn(wx / 31e4, wy / 31e4, wz / 31e4, 81);
       o[1] = (33 - 44 * L ** 3.2 + 7 * pn(wx / 26e5, wy / 26e5, wz / 26e5, 82) - 0.0122 * Math.max(0, h)) / 40;
-      o[2] = (sp < 210 ? 1.4 * ss(210, 90, sp) * pn(wx / 420, wy / 420, wz / 420, 501) : 0) + (sp < 1300 ? ss(1300, 600, sp) * pn(wx / 2600, wy / 2600, wz / 2600, 502) : 0);
+      o[2] =
+        (sp < 210 ? 1.4 * ss(210, 90, sp) * pn(wx / 420, wy / 420, wz / 420, 501) : 0) +
+        (sp < 1300 ? ss(1300, 600, sp) * pn(wx / 2600, wy / 2600, wz / 2600, 502) : 0);
     },
     // arena oscura o clara, costra de barro, roca
     arena(d, h, sp, wx, wy, wz, o) {
@@ -638,7 +670,11 @@ function crearRelieve(BD) {
       return mix3(q, PALETA.nieve, ss(1.5, -2.5, o[1] * 40 + v * 8) * (1 - ss(0.22, 0.42, sl)));
     },
     arena: (o, h, sl, v) =>
-      mix3(mix3(PALETA.duna, PALETA.dunaR, ss(0.45, 0.85, o[0] + v * 0.3)), mix3(PALETA.estratoA, PALETA.estratoB, 0.5), ss(0.08, 0.2, sl)),
+      mix3(
+        mix3(PALETA.duna, PALETA.dunaR, ss(0.45, 0.85, o[0] + v * 0.3)),
+        mix3(PALETA.estratoA, PALETA.estratoB, 0.5),
+        ss(0.08, 0.2, sl),
+      ),
     nieve: (o, h, sl) => mix3(PALETA.nieve, PALETA.rocaB, ss(0.16, 0.34, sl)),
     regolito: (o, h, sl, v) => mix3(PALETA.alta, PALETA.mar, o[0]).map(a => a * (1 + 0.9 * o[1]) * (1 + v * 0.3)),
   };
@@ -712,10 +748,10 @@ function crearRelieve(BD) {
         col[k * 4 + 1] = a3[1];
         col[k * 4 + 2] = a3[2];
         col[k * 4 + 3] = Math.max(-300, h);
-        // Tierra quemada dentro de los cráteres
+        // Tierra removida dentro y alrededor de los cráteres del jugador
         for (const z of HO) {
           const e = (Math.hypot(d[0] - z[0], d[1] - z[1], d[2] - z[2]) * R) / z[3];
-          if (e < 1.5) som[k * 3 + 1] = Math.max(som[k * 3 + 1], 1 - ss(0.5, 1.5, e));
+          if (e < 2.4) som[k * 3 + 1] = Math.max(som[k * 3 + 1], 1 - ss(0.4, 2.4, e));
         }
       }
     // La luz se calcula en uno de cada cuatro vértices y se reparte; las crestas del propio trozo la afinan
