@@ -158,8 +158,8 @@ float fer=vc.z+clamp((vc.x+x4*.55+(N5.a-.5)*.3+.3*(1.-smoothstep(40.,700.,rd))-.
 float p[6];float cal_=smoothstep(-4.,4.,tem),bos=smoothstep(-.1,.28,fer)*smoothstep(-12.,-5.,tem)*(1.-smoothstep(.16,.34,sl))*smoothstep(7.,16.,alt)*(1.-smoothstep(1250.,1750.,alt+vc.z*250.));
 float ancho=30.+150.*smoothstep(60.,5.,alt),are=smoothstep(7.5,4.5,alt+x1*4.+x0*2.)+(1.-smoothstep(ancho*1.15,ancho*2.1,rd+x0*50.))*.9;
 p[0]=1.;p[1]=bos*cal_*(1.15+x0*1.2+x1*.8);p[2]=1.5*smoothstep(.34,.12,hu+x0*.35)+smoothstep(.05,.13,sl+x0*.06)*.8;p[3]=smoothstep(.10,.17,sl+x1*.08+x0*.05)*(1.2+smoothstep(900.,2000.,alt))+.8*smoothstep(.32,.5,x0+x1)*rug;
-p[4]=are*3.;// Desde muy arriba, la nieve acaba en jirones y no en un borde recortado
-float al_=smoothstep(1e4,8e4,t);p[5]=mix(4.,2.2,al_)*smoothstep(1.5+2.5*al_,-2.5-2.5*al_,tem+dot(n,sun)*2.+x0*2.-su*1.5+(x3*22.+x2*8.)*al_)*(1.-smoothstep(.2,.38,sl));
+p[4]=are*3.;// Desde muy arriba la nieve no tiene un borde recortado: cubre cada vez más (nie_) y se mezcla al final
+float al_=smoothstep(1e4,8e4,t),tn_=tem+dot(n,sun)*2.+x0*2.-su*1.5,nie_=al_*smoothstep(3.5,-5.,tn_+x3*16.+x2*6.)*(1.-smoothstep(.2,.38,sl));p[5]=4.*(1.-al_)*smoothstep(1.5,-2.5,tn_)*(1.-smoothstep(.2,.38,sl));
 float rem=smoothstep(.2,.62,vs_.y+x0*.5+x1*.3);p[2]+=rem*6.;p[3]+=rem*(3.+x0*16.);bos*=1.-rem;p[1]*=1.-rem;p[5]*=1.-rem;
 float kr=smoothstep(.17,.27,sl+x1*.10+x0*.07+(s0-.1)*.3)*(1.-min(1.,p[5]*.25)*step(sl,.3));
 int A=0,B=1;for(int i=1;i<6;i++)if(p[i]>p[A])A=i;B=A==0?1:0;for(int i=0;i<6;i++)if(i!=A&&p[i]>p[B])B=i;
@@ -204,7 +204,7 @@ if(t<220.*KN){Mat r=pared(.15625,n0,up,vec2(0));float q=1.-smoothstep(110.*KN,22
 if(t>20.&&t<6e3){Mat r=pared(.01953125,n0,up,vec2(x1,x2)*26.);float q=smoothstep(20.,90.,t)*(1.-smoothstep(3e3,6e3,t));cr*=mix(vec3(1),r.c,q);or_+=r.o*q*1.7;hr=mix(hr,r.h,q*.6);}
 #endif
 float f=smoothstep(.35,.65,kr+(hr-h)*.35);a=mix(a,cr,f);n=normalize(n+or_*f);ao=mix(ao,.5+.7*hr,f);}
-ru=mix(.95,.5,min(1.,p[5]*.25));
+a=mix(a,c_nieve,nie_*(1.-.5*bos*lej));ru=mix(.95,.5,min(1.,p[5]*.25));
 // Cauce: lecho de arena y grava y, si el clima es húmedo, agua
 if(rd<ancho*1.3&&alt<1500.){float w=ancho*.8-rd-x0*22.*(1.-smoothstep(2.,8.,fp))-x1*30.;agu=smoothstep(-1.-fp,1.5+fp,w)*smoothstep(.3,.42,vc.x+x3*.3)*cal_;hon=clamp(w*.09,0.,6.);}
 ao*=1.+.18*min(su,0.);
@@ -375,7 +375,7 @@ float w=moj.x*(1.-smoothstep(.4,.65,min(a.r,min(a.g,a.b)))),cha=0.;
 if(w>.01){
 #if DETALLE>0
 // El agua llena primero los huecos de la foto del suelo (ao), y alrededor queda una orla de barro
-if(t<220.){float q=rui(0).a+(rui(1).a-.5)*.9+(textureLod(ruido,(rz[0]+pa/TS[0])*3.,max(log2(fp*4.),0.)).a-.5)*.4-(ao-.8)*.14,k=smoothstep(.3,.9,w)*smoothstep(.045,.012,1.-dot(n0,up))*(1.-smoothstep(90.,220.,t));cha=k*smoothstep(.645,.665+fp*.1,q);a*=1.-.35*k*smoothstep(.56,.65,q);}
+if(t<220.){float q=rui(0).a+(rui(1).a-.5)*.45+(textureLod(ruido,(rz[0]+pa/TS[0])*3.,max(log2(fp*4.),0.)).a-.5)*.4-(ao-.8)*.14,k=smoothstep(.3,.9,w)*smoothstep(.045,.012,1.-dot(n0,up))*(1.-smoothstep(90.,220.,t));cha=k*smoothstep(.645,.665+fp*.1,q);a*=1.-.35*k*smoothstep(.56,.65,q);}
 #endif
 a*=(1.-.35*w)*(1.-.4*cha);ru=mix(mix(ru,.42,w*.7),.06,cha);n=normalize(mix(n,up,cha*.97));ao=mix(ao,1.,cha);}
 float nv=max(dot(n,-d),.001),nl=max(dot(n,sun),0.),nu=dot(n,up);vec3 hv=normalize(sun-d);float nh=max(dot(n,hv),0.),r2=ru*ru*ru*ru,dd=nh*nh*(r2-1.)+1.,sp_=min(r2/(3.14*dd*dd),8.)*(.03+.97*pow(1.-clamp(dot(hv,sun),0.,1.),5.))*.25;
