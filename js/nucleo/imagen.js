@@ -23,7 +23,7 @@ const pasada = (fs, un, vs = '') => {
   NIV = 6;
 // Distancia en metros a partir de la profundidad logarítmica guardada. z: textura de profundidad · tn: tangentes de media vista
 const glProf = `uniform highp sampler2D z;uniform vec2 tn;
-float lej(vec2 u){return exp2(texture2D(z,u).r*${Math.log2(cam.far + 1).toFixed(6)})-1.;}
+float lej(vec2 u){return exp2(textureLod(z,u,0.).r*${Math.log2(cam.far + 1).toFixed(6)})-1.;}
 vec3 pos(vec2 u){return vec3((u*2.-1.)*tn,-1.)*lej(u);}
 `;
 const prof_ = { value: null },
@@ -79,7 +79,7 @@ nl*=3.;gl_FragColor=vec4((vis*sqrt(vis)+nl*co)/(1.+nl),1.,texture2D(z,uv_).r,1.)
   alisar = pasada(
     `uniform sampler2D a;uniform vec2 px;void main(){vec4 c=texture2D(a,uv_);float l=texture2D(a,uv_-vec2(px.x,0.)).b,r=texture2D(a,uv_+vec2(px.x,0.)).b,d=texture2D(a,uv_-vec2(0.,px.y)).b,u=texture2D(a,uv_+vec2(0.,px.y)).b;
 vec2 g=vec2(abs(r-c.b)<abs(c.b-l)?r-c.b:c.b-l,abs(u-c.b)<abs(c.b-d)?u-c.b:c.b-d);float s=0.,t=0.;
-for(int y=-2;y<2;y++)for(int x=-2;x<2;x++){vec2 o=vec2(x,y);vec4 q=texture2D(a,uv_+o*px);float w=exp(-abs(q.b-c.b-dot(o,g))*900.);s+=q.r*w;t+=w;}
+for(int y=-2;y<2;y++)for(int x=-2;x<2;x++){vec2 o=vec2(x,y);vec4 q=textureLod(a,uv_+o*px,0.);float w=exp(-abs(q.b-c.b-dot(o,g))*900.);s+=q.r*w;t+=w;}
 gl_FragColor=vec4(s/t,1.,c.b,1.);}`,
     { a: tex(), px: v2() },
   );
@@ -91,7 +91,7 @@ const contacto = new T.Mesh(
     vertexShader: 'varying vec2 uv_;void main(){uv_=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: `uniform sampler2D a;uniform highp sampler2D z;uniform vec2 px;varying vec2 uv_;
 void main(){float d=texture2D(z,uv_).r;if(d>.99999)discard;vec2 q=uv_/px-.5,f=fract(q),b=(floor(q)+.5)*px;float s=0.,t=0.;
-for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1);vec4 c=texture2D(a,b+o*px);vec2 m=mix(1.-f,f,o);float w=(m.x*m.y+.02)/(.0004+abs(c.b-d));s+=c.r*w;t+=w;}
+for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1);vec4 c=textureLod(a,b+o*px,0.);vec2 m=mix(1.-f,f,o);float w=(m.x*m.y+.02)/(.0004+abs(c.b-d));s+=c.r*w;t+=w;}
 gl_FragColor=vec4(vec3(s/t),1.);}`,
     transparent: true,
     depthTest: false,
@@ -109,7 +109,7 @@ scene.add(contacto);
 // Promedio de la luz de la imagen, sin contar lo negro, que se sigue despacio como el ojo. El resultado es un solo píxel
 const medir = pasada(
     `uniform sampler2D a,b;uniform float k;void main(){float s=0.,t=.06;for(int y=0;y<12;y++)for(int x=0;x<20;x++){vec2 u=(vec2(x,y)+.5)/vec2(20.,12.);
-float l=dot(min(texture2D(a,u).rgb,vec3(6.)),vec3(.2126,.7152,.0722));if(!(l>0.))l=0.;float w=smoothstep(.002,.04,l)*(1.-.6*dot(u-.5,u-.5)*4.)/240.;s+=w*log2(max(l,1e-4)/.17);t+=max(w,0.);}
+float l=dot(min(textureLod(a,u,0.).rgb,vec3(6.)),vec3(.2126,.7152,.0722));if(!(l>0.))l=0.;float w=smoothstep(.002,.04,l)*(1.-.6*dot(u-.5,u-.5)*4.)/240.;s+=w*log2(max(l,1e-4)/.17);t+=max(w,0.);}
 float e=clamp(exp2(-.34*s/t),.74,1.4),v=texture2D(b,vec2(.5)).r;gl_FragColor=vec4(k>=1.||!(v>0.)?e:mix(v,e,k),0.,0.,1.);}`,
     { a: tex(), b: tex(), k: { value: 1 } },
   ),
@@ -136,7 +136,7 @@ void main(){gl_FragColor=vec4(mix(texture2D(b,uv_).rgb,t(0.,0.)*.25+(t(-1.,0.)+t
 const rayar = pasada(
   glProf +
     `uniform sampler2D a;uniform vec3 solP;uniform float paso,ini,as;void main(){vec2 d=(solP.xy-uv_)*paso;float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 s=vec3(0);float t=0.;
-for(int i=0;i<10;i++){vec2 u=uv_+d*(float(i)+g);vec3 c;if(ini>.5){vec2 v=(u-solP.xy)*vec2(as,1.);c=min(texture2D(a,clamp(u,0.,1.)).rgb,vec3(3.))*smoothstep(2e4,3e5,lej(clamp(u,.001,.999)))*exp(-dot(v,v)*7.);}else c=texture2D(a,u).rgb;
+for(int i=0;i<10;i++){vec2 u=uv_+d*(float(i)+g);vec3 c;if(ini>.5){vec2 v=(u-solP.xy)*vec2(as,1.);c=min(textureLod(a,clamp(u,0.,1.),0.).rgb,vec3(3.))*smoothstep(2e4,3e5,lej(clamp(u,.001,.999)))*exp(-dot(v,v)*7.);}else c=textureLod(a,u,0.).rgb;
 float w=1.-.05*float(i);s+=c*w;t+=w;}gl_FragColor=vec4(s/t,1.);}`,
   { z: prof_, tn: tn_, a: tex(), solP, paso: { value: 0.1 }, ini: { value: 1 }, as: { value: 1 } },
 );
@@ -172,7 +172,7 @@ for(int i=0;i<2;i++)if(ca[i].w>0.){vec2 e=(uv_-ca[i].xy)*vec2(as,1.)/ca[i].z;flo
 #endif
 #ifdef MOVER
 if(mv>0.){float w=lej(p0);vec4 v=rep*vec4(pos(p0),1.);vec2 d=(p0-(v.xy/v.w*.5+.5))*mv*smoothstep(zn,zn*1.8,w);float l=length(d*vec2(as,1.));d*=min(1.,.018/max(l,1e-5));
-c=texture2D(a,p0).rgb;float t=1.;if(l>.0009){float j=az(gl_FragCoord.xy+tt)-.5;for(int i=0;i<7;i++){vec2 u=p0+d*((float(i)+j)/6.-.5);float k=smoothstep(zn*.9,zn*1.2,lej(u));c+=min(texture2D(a,u).rgb,vec3(20.))*k;t+=k;}}c=c/t*ev+texture2D(b,p0).rgb*br;}else
+c=texture2D(a,p0).rgb;float t=1.;if(l>.0009){float j=az(gl_FragCoord.xy+tt)-.5;for(int i=0;i<7;i++){vec2 u=p0+d*((float(i)+j)/6.-.5);float k=smoothstep(zn*.9,zn*1.2,lej(u));c+=min(textureLod(a,u,0.).rgb,vec3(20.))*k;t+=k;}}c=c/t*ev+texture2D(b,p0).rgb*br;}else
 #endif
 c=luz(p0);
 if(ab>0.){vec2 o=q*ab*(.4+2.*dot(q,q));c.r=luz(p0-o*2.).r;c.b=luz(p0+o*2.).b;}
@@ -235,9 +235,9 @@ float sb=clamp(abs((2.*(n.a+s.a+e.a+w.a)+ne+nw+se+sw)/12.-m.a)/r,0.,1.);sb=sb*sb
 float eh=abs(n.a+s.a-2.*m.a)*2.+abs(ne+se-2.*e.a)+abs(nw+sw-2.*w.a),ev=abs(e.a+w.a-2.*m.a)*2.+abs(ne+nw-2.*n.a)+abs(se+sw-2.*s.a);bool h=eh>=ev;
 float l1=h?n.a:e.a,l2=h?s.a:w.a,g1=abs(l1-m.a),g2=abs(l2-m.a),sg=g1>=g2?1.:-1.,g=max(g1,g2)*.25,lm=.5*((g1>=g2?l1:l2)+m.a);
 vec2 o=h?vec2(px.x,0.):vec2(0.,px.y),p=uv_+(h?vec2(0.,px.y):vec2(px.x,0.))*sg*.5,a1=p,a2=p;float d1=0.,d2=0.;bool f1=false,f2=false;
-for(int i=0;i<7;i++){float q=i<2?1.:i<4?1.5:i<6?2.:4.;if(!f1){a1+=o*q;d1=texture2D(a,a1).a-lm;f1=abs(d1)>=g;}if(!f2){a2-=o*q;d2=texture2D(a,a2).a-lm;f2=abs(d2)>=g;}if(f1&&f2)break;}
+for(int i=0;i<7;i++){float q=i<2?1.:i<4?1.5:i<6?2.:4.;if(!f1){a1+=o*q;d1=textureLod(a,a1,0.).a-lm;f1=abs(d1)>=g;}if(!f2){a2-=o*q;d2=textureLod(a,a2,0.).a-lm;f2=abs(d2)>=g;}if(f1&&f2)break;}
 float t1=h?a1.x-uv_.x:a1.y-uv_.y,t2=h?uv_.x-a2.x:uv_.y-a2.y;bool k=t1<t2;float eo=((k?d1:d2)<0.)!=(m.a-lm<0.)?.5-min(t1,t2)/(t1+t2):0.;
-c=texture2D(a,uv_+(h?vec2(0.,px.y):vec2(px.x,0.))*sg*max(eo,sb)).rgb;}
+c=textureLod(a,uv_+(h?vec2(0.,px.y):vec2(px.x,0.))*sg*max(eo,sb),0.).rgb;}
 vec3 mi=min(m.rgb,min(min(n.rgb,s.rgb),min(e.rgb,w.rgb))),ma=max(m.rgb,max(max(n.rgb,s.rgb),max(e.rgb,w.rgb)));
 vec3 k=sqrt(clamp(min(mi,1.-ma)/max(ma,1e-3),0.,1.));c=clamp(c+(4.*m.rgb-n.rgb-s.rgb-e.rgb-w.rgb)*k*ni*smoothstep(.006,.03,r)*(1.-smoothstep(.1,.35,r)*.6),mi*.9,ma*1.05);
 vec2 q=uv_-.5,v=q*(ab*(.4+2.*dot(q,q))*2.+dot(q,q)*px.y*1.6);c.r+=texture2D(a,uv_-v).r-m.r;c.b+=texture2D(a,uv_+v).b-m.b;

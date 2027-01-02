@@ -172,7 +172,7 @@ const pMezcla = lienzoN(
     glAltas +
     `uniform sampler2D a0,a1,h0,h1;uniform mat4 ip,vpA;uniform vec3 dlt;uniform vec2 tam,jit;uniform float k,esc;layout(location=1) out highp vec4 prof;
 void main(){vec2 u=xy*.5+.5,r=u-jit*.5,g=r*tam,o=fract(g)-.5;vec4 bi=texture2D(a0,r),m1=bi,m2=bi*bi;vec2 zc=texture2D(a1,r).rg,zs=zc;
-for(int j=0;j<9;j++){if(j==4)continue;vec2 e=r+vec2(j%3-1,j/3-1)/tam;vec4 x=texture2D(a0,e);m1+=x;m2+=x*x;if(j%2==1)zs+=texture2D(a1,e).rg;}
+for(int j=0;j<9;j++){if(j==4)continue;vec2 e=r+vec2(j%3-1,j/3-1)/tam;vec4 x=textureLod(a0,e,0.);m1+=x;m2+=x*x;if(j%2==1)zs+=textureLod(a1,e,0.).rg;}
 m1/=9.;vec4 sd=sqrt(max(m2/9.-m1*m1,0.))*1.6+.0005,w=ip*vec4(xy,1.,1.);vec3 d=normalize(w.xyz);float c0=(R+H)*dot(d,Up);vec4 q=vpA*vec4(d*((zs.g>.001?zs.r/zs.g:50.)+desde(c0,(R+H)*length(d-Up*dot(d,Up))))+dlt,1.);vec2 v=q.xy/q.w*.5+.5;
 if(k>=1.||q.w<=0.||v!=clamp(v,0.,1.)){gl_FragColor=bi;prof=vec4(zc,0.,1.);return;}
 // Cada píxel hace más caso a la muestra de este fotograma cuanto más cerca le cae

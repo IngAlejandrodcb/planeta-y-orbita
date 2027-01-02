@@ -7,7 +7,6 @@ const size = () => {
   cam.updateProjectionMatrix();
 };
 let last = 0,
-  slow = 0,
   sv = 0;
 const sim = dt => {
   const n = Math.max(1, Math.ceil(dt * 60));
@@ -29,11 +28,30 @@ const camaraLenta = () => {
 };
 // Con el menú delante, la tarjeta gráfica prepara todos los materiales, también los que aún no se ven (explosiones, cabina, otros
 // mundos). Así no hay tirones la primera vez que aparecen.
-let preparado = '';
+// En automático prepara después, uno a uno, los niveles más ligeros: así bajar de calidad jugando tampoco para el juego.
+let preparado = '',
+  faltaPreparar = [],
+  compilando = false;
 const prepararMateriales = () => {
   const k = cfg.graf + nivelAuto;
-  if (play || preparado == k || !shown.length) return;
-  preparado = k;
+  if (play || !shown.length) return;
+  if (preparado != k) {
+    preparado = k;
+    faltaPreparar = cfg.graf == 'auto' ? [1, 2].filter(n => n > nivelAuto) : [];
+    return compilarTodo();
+  }
+  // La tarjeta gráfica compila por su cuenta: se espera a que acabe antes de pedirle más
+  if (compilando) compilando = !ren.info.programs.every(p => p.isReady());
+  if (compilando || !faltaPreparar.length) return;
+  const antes = nivelAuto;
+  nivelAuto = faltaPreparar.shift();
+  const aj = [ajustarDetalle, ajustarForja, cabina.ajustar];
+  for (const f of [...aj, compilarTodo]) f();
+  nivelAuto = antes;
+  for (const f of aj) f();
+};
+const compilarTodo = () => {
+  compilando = true;
   // Un suelo de cada clase, como se ve al llegar; de lejos los mundos se pintan con transparencia
   const suelos = new T.Group(),
     lejos = [];
@@ -44,11 +62,82 @@ const prepararMateriales = () => {
     m.blending = T.NormalBlending;
     suelos.add(new T.Mesh(shown[0].mesh.geometry, m));
   }
+  suelos.add(new T.Mesh(fsq, matPlanas)); // nubes vistas desde muy lejos o en calidad baja
   ren.setRenderTarget(lienzo);
   ren.compile(scene, cam);
   ren.compile(suelos, cam, scene);
+  for (const e of cabina.escenas) ren.compile(e, cam);
   for (const [m, t, b] of lejos) ((m.transparent = t), (m.blending = b));
   ren.setRenderTarget(null);
+};
+// ---- Calidad adaptable ----
+// Se mide por ratos de menos de un segundo, sin contar los fotogramas más lentos: un tirón suelto no cambia nada. Si va lento, primero baja
+// la nitidez y, en automático, después la calidad; si ya empieza muy lento, baja la calidad directamente. Cuando va sobrado, la nitidez vuelve
+// a subir poco a poco; si al subir se atasca, se deshace y se espera cada vez más para volver a intentarlo.
+const RITMO = {
+  v: new Float32Array(120),
+  n: 0,
+  s: 0,
+  salta: 1, // segundos que no se miden: tras un cambio siempre hay algún fotograma lento
+  mal: 0, // ratos lentos seguidos
+  bien: 0, // segundos seguidos sin problemas
+  vistos: 0, // ratos buenos con esta calidad
+  espera: 10, // segundos buenos antes de probar con más nitidez
+  antes: 0, // nitidez a la que se vuelve si la prueba sale mal
+  prueba: 0, // ratos buenos desde que se probó
+};
+const olvidarRitmo = (salta = 1) => Object.assign(RITMO, { n: 0, s: 0, salta, mal: 0, bien: 0, vistos: 0, antes: 0 });
+const seguirRitmo = raw => {
+  const r = RITMO;
+  if (raw > 0.5) return; // la pestaña estaba oculta
+  if (r.salta > 0) {
+    r.salta -= raw;
+    return;
+  }
+  r.v[r.n++] = raw;
+  r.s += raw;
+  if (r.n < 6 || (r.s < 0.6 && r.n < r.v.length)) return;
+  const k = Math.ceil(r.n * 0.8),
+    l = r.v.subarray(0, r.n).sort();
+  let m = 0;
+  for (let i = 0; i < k; i++) m += l[i] / k;
+  const rato = r.s;
+  r.n = r.s = 0;
+  const cambia = (x, salta = 0.3) => {
+    ratio = x;
+    r.mal = r.bien = 0;
+    r.salta = salta;
+    size();
+  };
+  if (m < 0.0225) {
+    r.mal = 0;
+    r.vistos++;
+    if (r.antes && ++r.prueba > 3) r.antes = 0;
+    if (m > 0.0185 || ratio > nitidezMax() * 0.99) return;
+    if ((r.bien += rato) < r.espera) return;
+    r.antes = ratio;
+    r.prueba = 0;
+    return cambia(Math.min(nitidezMax(), ratio * 1.2));
+  }
+  r.bien = 0;
+  if (r.antes) {
+    r.espera = Math.min(600, r.espera * 3);
+    const x = r.antes;
+    r.antes = 0;
+    return cambia(x);
+  }
+  if (++r.mal < 2 && m < 0.045) return;
+  const auto = cfg.graf == 'auto' && nivelAuto < 2;
+  // Si ya iba bien con esta calidad, lo de ahora puede ser pasajero: se aguanta más antes de bajarla
+  if (auto && (r.vistos < 8 ? m > 0.034 || ratio < 0.87 : ratio < 0.7)) {
+    nivelAuto++;
+    vk = '';
+    r.vistos = 0;
+    cambia(Math.min(1, nitidezIni()), 0.6);
+  } else if (ratio > 0.5) {
+    r.espera = Math.min(600, r.espera * 1.5);
+    cambia(Math.max(0.5, ratio * 0.82));
+  }
 };
 const frame = t => {
   const raw = (t - last) / 1000;
@@ -75,19 +164,6 @@ const frame = t => {
       $('msg').textContent = 'Cinco sistemas y doce mundos, calculados con fórmulas. Explora, combate y viaja entre ellos.';
     }
   }
-  if (play && raw < 0.5) {
-    slow += raw > 0.03 ? Math.min(3, raw / 0.03) : raw < 0.02 ? -0.25 : 0; // cuanto más lento va, antes se aligera
-    slow = Math.max(0, slow);
-    if (slow > 25 && ratio > 0.5) {
-      // Primero se reduce la nitidez; si no basta y los gráficos son automáticos, la calidad
-      if (ratio < 0.85 && cfg.graf == 'auto' && nivelAuto < 2) {
-        nivelAuto++;
-        vk = '';
-        ratio = Math.min(1, calidad().pixeles);
-      } else ratio = Math.max(0.5, ratio * 0.8);
-      slow = 0;
-      size();
-    }
-  }
+  if (play || (ready && preparado && !compilando && !faltaPreparar.length)) seguirRitmo(raw);
   requestAnimationFrame(frame);
 };

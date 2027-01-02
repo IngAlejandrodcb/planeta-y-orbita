@@ -31,7 +31,7 @@ try {
   throw e;
 }
 ren.toneMapping = T.NoToneMapping; // el brillo se ajusta al final, en nucleo/imagen.js
-let ratio = Math.min(devicePixelRatio || 1, calidad().pixeles);
+let ratio = nitidezIni();
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(62, 1, 0.1, 1e12),
   sun = V(0.35, 0.55, 0.76).normalize();

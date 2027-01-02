@@ -2198,17 +2198,20 @@ gl_FragColor=vec4(c,.05+.1*F+(a.a+b.a)*.03);}`,
     ren.setRenderTarget(antes);
     // En la calidad baja, superficies sin relieve fino ni reflejos nítidos, y el cristal solo se ve al calentarse
     piezas.vidrio[0].visible = !!e.sombras || heatV > 0.03;
-    if (!e.sombras != sencillo) {
-      sencillo = !e.sombras;
-      UC.grano.value.anisotropy = sencillo ? 1 : 4;
-      UC.grano.value.needsUpdate = true;
-      grupo.traverse(m => {
-        if (!m.material?.isMeshStandardMaterial) return;
-        sencillo ? (m.material.defines.SENCILLO = 1) : delete m.material.defines.SENCILLO;
-        m.material.needsUpdate = true;
-        m.geometry.setDrawRange(0, sencillo ? m.geometry.userData.grueso : Infinity);
-      });
-    }
+    ajustar();
+  };
+  const ajustar = () => {
+    const e = calidad();
+    if (!UC.grano.value || !e.sombras == sencillo) return;
+    sencillo = !e.sombras;
+    UC.grano.value.anisotropy = sencillo ? 1 : 4;
+    UC.grano.value.needsUpdate = true;
+    grupo.traverse(m => {
+      if (!m.material?.isMeshStandardMaterial) return;
+      sencillo ? (m.material.defines.SENCILLO = 1) : delete m.material.defines.SENCILLO;
+      m.material.needsUpdate = true;
+      m.geometry.setDrawRange(0, sencillo ? m.geometry.userData.grueso : Infinity);
+    });
   };
   return {
     grupo,
@@ -2223,6 +2226,8 @@ gl_FragColor=vec4(c,.05+.1*F+(a.a+b.a)*.03);}`,
     luzS: cristalM.uniforms.solI,
     LETRA,
     construir,
+    ajustar,
+    escenas: [escS, escN],
     mover,
     get lista() {
       return lista;

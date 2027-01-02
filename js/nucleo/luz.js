@@ -44,6 +44,7 @@ Object.assign(dl.shadow, {
 const co3 = V(),
   mS = new T.Matrix4();
 ren.shadowMap.type = T.BasicShadowMap;
+ren.shadowMap.enabled = true;
 // Todos los materiales de Three.js usan las mismas zonas de sombra que el suelo y reciben de noche la lámpara del casco
 {
   const t = T.ShaderChunk,
@@ -86,10 +87,6 @@ const moverSombras = () => {
     // Lado de cada zona en píxeles y cuántas hay
     lado = Math.min(q, 512 + q / 2),
     n = q > 1024 ? 3 : 2;
-  if (ren.shadowMap.enabled != !!q) {
-    ren.shadowMap.enabled = !!q;
-    scene.traverse(m => m.material && (m.material.needsUpdate = true));
-  }
   if (q && (!sh.map || sh.mapSize.x != lado || sh.getFrameExtents().x != n)) {
     sh.mapSize.set(lado, lado);
     sh.getFrameExtents().set(n, 1);
@@ -98,8 +95,13 @@ const moverSombras = () => {
     sh.map.scissorTest = true;
     CASC[1] = n > 2 ? 80 : 180; // con dos zonas, la segunda abarca más
     cuentaS = 0;
+  } else if (!q && sh.map) {
+    sh.map.dispose();
+    sh.map = null;
   }
-  dl.castShadow = on;
+  // Muy arriba o en calidad baja no se pintan, pero la luz sigue marcada con sombra: quitarle la marca obligaría a rehacer todos los
+  // materiales en plena partida
+  ren.shadowMap.autoUpdate = on;
   U.cal.value = q ? 1 : 0;
   // Las primeras veces se pintan todas; después, la segunda uno de cada dos fotogramas y la tercera uno de cada cuatro
   const k = cuentaS < n - 1 ? n - 1 - cuentaS : cuentaS & 1 ? (n > 2 && cuentaS & 2 ? 2 : 0) : 1;
@@ -129,7 +131,7 @@ const moverSombras = () => {
     ...[0, 0, 0, 1],
   );
   const z = U.scas.value;
-  z[0].set(n, a, FONDO - 1, q > 2048 ? 16 : q > 1024 ? 10 : 8);
+  z[0].set(on ? n : 0, a, FONDO - 1, q > 2048 ? 16 : q > 1024 ? 10 : 8);
   for (let i = 1; i < 3; i++) {
     const b = CASC[i],
       d = centroS.subVectors(zonas[0], zonas[i]);
