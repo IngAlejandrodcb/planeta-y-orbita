@@ -929,3 +929,17 @@ body:not(.pie) #tb .p {
 .touch #combo {
   top: 46%;
 }
+/* En la cabina, los instrumentos sustituyen a los datos de la pantalla. En un móvil en vertical se quedan, porque los botones tapan el tablero */
+.cab #fly,
+.cab:not(.touch) #warn,
+.envisor #fija {
+  display: none !important;
+}
+.cab:not(.touch) :is(#hud, #mini, #armas, #arsenal, #furia) {
+  display: none;
+}
+@media (orientation: landscape) {
+  .cab.touch #hud {
+    display: none;
+  }
+}
