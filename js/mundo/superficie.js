@@ -577,6 +577,9 @@ const terrain = () => {
     if (h < R * 400) roots[b].forEach(n => visit(n, hz));
     else
       roots[b].forEach(n => {
+        // De un mundo tan lejano solo se ve un punto: sobra el detalle que quedó de cuando se pisó
+        n.kids?.forEach(drop);
+        n.kids = null;
         if (!n.mesh) want.push([n, 1]);
       });
     for (let i = k; i < shown.length; i++) {
