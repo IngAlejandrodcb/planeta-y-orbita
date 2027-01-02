@@ -223,7 +223,7 @@ const pasto = (o, c) => {
   if (b.suelo == 'pradera')
     return (
       (1 - ss(0.3, 0.42, o[8])) *
-      ss(9, 20, c.alt) *
+      ss(6.5, 9, c.alt) *
       (1 - ss(1300, 1800, c.alt + o[10] * 300)) *
       (1 - ss(0.07, 0.17, sl)) *
       Math.min(1, 0.72 + o[9] * 0.9 + o[10] * 0.5)

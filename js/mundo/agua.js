@@ -66,7 +66,7 @@ if(px<1.&&q>.5){vec3 o=mOla(mar2,mG[2],x,ga,gb);float e=am1*k2;s+=o.xy*e;v+=o.z*
 if(t<45.){vec4 g=mG[2];g*=4.;vec3 c_=mOla(mar2,g,x,ga,gb);float f=(1.-smoothstep(15.,45.,t))*.55*e;s+=c_.xy*f;v+=c_.z*f*f;}}else v+=mV.z*am1*am1*k2*k2;
 v+=mV.w*am1*am1;
 // Olas que llegan a la orilla: ff va de 0 en el frente a 1 justo delante del siguiente
-float ff=0.,fre=0.,de=.5,ll=1.-smoothstep(5.,26.,py);if(pr<2.6){vec2 mm=mManchas(x,ga,gb);de=dot(mm,vec2(.6,.4));float ph=(98.*sqrt(pr+.03)+mP.w*.57596+mm.x*11.+mm.y*1.6)/6.2832,i=floor(ph);ff=ph-i;fre=smoothstep(.28,.5,de*.6+h3(vec3(mod(i,97.),5.,7.))*.4)*smoothstep(1.3,.5,pr)*smoothstep(0.,.05,pr);
+float ff=0.,fre=0.,de=.5,ll=1.-smoothstep(5.,26.,py);if(pr<2.6){vec2 mm=mManchas(x,ga,gb);de=dot(mm,vec2(.6,.4));float ph=(21.*sqrt(pr+.03)+mP.w*.57596+mm.x*8.+mm.y*1.6)/6.2832,i=floor(ph);ff=ph-i;fre=smoothstep(.28,.5,de*.6+h3(vec3(mod(i,97.),5.,7.))*.4)*smoothstep(1.3,.5,pr)*smoothstep(0.,.05,pr);
 vec2 ex=dFdx(x),ey=dFdy(x);float px_=dFdx(pr),py_=dFdy(pr);vec2 gd=vec2(px_*ey.y-py_*ex.y,ex.x*py_-ey.x*px_)*sign(ex.x*ey.y-ex.y*ey.x);float l=length(gd);if(l>1e-9)s+=gd/l*fre*ll*(smoothstep(.86,.97,ff)*.42-exp(-ff*4.)*.1);}
 if(llu>.01){v+=llu*.012;if(t<45.){float f=(1.-smoothstep(12.,45.,t))*.55;vec2 m=mUv(mG[3],x)+mG[3].zw;vec2 o=mGotas(m,256.)+mGotas(m+.37,160.);s+=vec2(o.x*mG[3].x-o.y*mG[3].y,o.x*mG[3].y+o.y*mG[3].x)*64.*f;}}
 // Chorro de los motores al volar bajo

@@ -151,11 +151,13 @@ n=normalize(n0-(g-up*dot(g,up))*(.09+1.15*rug));
 float sl=1.-dot(n,up),su=va.w,x0=N0.a-.5,x1=N1.a-.5,x2=N2.a-.5,x3=N3.a-.5,x4=N4.a-.5,tem=vc.y*40.+x2*5.+x1*3.,rd=abs(va.z)+(1.-vs_.z)*2500.;
 // Humedad: más en vaguadas y riberas, menos en lomos y pendientes
 float hu=vc.x+x4*.55+(N5.a-.5)*.3+x3*.5+x2*.32+x1*.16-su*.10-rug*.16+.3*(1.-smoothstep(40.,700.,rd));
-float fer=vc.z+(hu-.52)*1.3+x3*.5+x2*.45+x1*.35;
+// Bosque: la misma cuenta que arbolado() en relieve.js, para que lo pintado coincida con los árboles de verdad. vc.z trae las masas
+// de árboles; donde la malla ya no llega a dibujarlas, las sustituye el ruido
+float fer=vc.z+clamp((vc.x+x4*.55+(N5.a-.5)*.3+.3*(1.-smoothstep(40.,700.,rd))-.58)*1.3,-.45,.2)+x3*1.1*smoothstep(3e4,7e4,t)+x2*1.2*smoothstep(4e3,1.1e4,t)+x1*.6;
 // Pesos: 0 pasto, 1 hojas, 2 tierra, 3 canchal, 4 playa, 5 nieve
-float p[6];float cal_=smoothstep(-4.,4.,tem),bos=smoothstep(-.02,.42,fer)*cal_*(1.-smoothstep(.16,.34,sl))*smoothstep(6.,14.,alt+x1*9.);
-float ancho=30.+150.*smoothstep(60.,5.,alt),are=smoothstep(8.5,3.5,alt+x1*9.+x0*3.)+(1.-smoothstep(ancho*1.15,ancho*2.1,rd+x0*50.))*.9;
-p[0]=1.;p[1]=bos*(1.15+x0*1.2+x1*.8);p[2]=1.5*smoothstep(.34,.12,hu+x0*.35)+smoothstep(.05,.13,sl+x0*.06)*.8;p[3]=smoothstep(.10,.17,sl+x1*.08+x0*.05)*(1.2+smoothstep(900.,2000.,alt))+.8*smoothstep(.32,.5,x0+x1)*rug;
+float p[6];float cal_=smoothstep(-4.,4.,tem),bos=smoothstep(-.1,.28,fer)*smoothstep(-12.,-5.,tem)*(1.-smoothstep(.16,.34,sl))*smoothstep(7.,16.,alt)*(1.-smoothstep(1250.,1750.,alt+vc.z*250.));
+float ancho=30.+150.*smoothstep(60.,5.,alt),are=smoothstep(7.5,4.5,alt+x1*4.+x0*2.)+(1.-smoothstep(ancho*1.15,ancho*2.1,rd+x0*50.))*.9;
+p[0]=1.;p[1]=bos*cal_*(1.15+x0*1.2+x1*.8);p[2]=1.5*smoothstep(.34,.12,hu+x0*.35)+smoothstep(.05,.13,sl+x0*.06)*.8;p[3]=smoothstep(.10,.17,sl+x1*.08+x0*.05)*(1.2+smoothstep(900.,2000.,alt))+.8*smoothstep(.32,.5,x0+x1)*rug;
 p[4]=are*3.;p[5]=4.*smoothstep(1.5,-2.5,tem+dot(n,sun)*2.+x0*2.-su*1.5)*(1.-smoothstep(.2,.38,sl));
 float rem=smoothstep(.2,.62,vs_.y+x0*.5+x1*.3);p[2]+=rem*6.;p[3]+=rem*(3.+x0*16.);bos*=1.-rem;p[1]*=1.-rem;p[5]*=1.-rem;
 float kr=smoothstep(.17,.27,sl+x1*.10+x0*.07+(s0-.1)*.3)*(1.-min(1.,p[5]*.25)*step(sl,.3));
@@ -163,8 +165,8 @@ int A=0,B=1;for(int i=1;i<6;i++)if(p[i]>p[A])A=i;B=A==0?1:0;for(int i=0;i<6;i++)
 // Color de cada suelo, con manchas grandes
 float seco=smoothstep(.26,.58,hu+x0*.18);vec3 C[6];
 C[0]=mix(c_pastoS,c_pastoV,seco);C[0]=mix(C[0],vec3(.044,.066,.02),smoothstep(.66,.95,hu)*.7);C[0]*=1.+x1*.35+x0*.3;C[0]=mix(C[0],vec3(.14,.12,.08),(1.-cal_)*.7);
-C[1]=c_hojas*(1.+x1*.4);C[2]=mix(c_tierra,c_costra*.85,smoothstep(.2,-.05,hu))*(1.+x1*.4+x2*.3)*mix(vec3(1),vec3(1.1,.88,.72),smoothstep(.1,.35,x3+x4));
-C[3]=c_canchal*(1.+x1*.3);C[4]=c_playa*mix(.62,1.,smoothstep(1.,5.,alt))*(1.+x1*.25);C[5]=c_nieve*(1.+x1*.04);
+C[1]=c_hojas*(1.+x1*.4);C[2]=mix(c_tierra,c_paramo,smoothstep(.2,-.05,hu))*(1.+x1*.4+x2*.3)*mix(vec3(1),vec3(1.08,.93,.78),smoothstep(.1,.35,x3+x4));
+C[3]=c_canchal*(1.+x1*.3);C[4]=c_playa*mix(.7,1.,smoothstep(.8,2.6,alt+x1*.8))*(1.+x1*.25);C[5]=c_nieve*(1.+x1*.04);
 float m=p[B]/(p[A]+p[B]);vec3 o=vec3(0);float h=.5;
 kn=1.-smoothstep(60.*KN,150.*KN,t);
 if(kn>0.&&kr<.99){float LA=A==0?0.:A==1?5.:A==2?6.:A==3?7.:A==4?2.:3.,LB=B==0?0.:B==1?5.:B==2?6.:B==3?7.:B==4?2.:3.;
@@ -358,7 +360,7 @@ if(alt>0.){T_=normalize(ea-up*dot(ea,up));B_=normalize(eb-up*dot(eb,up));pa=GA*v
 pinta(t,d,up,n0,a,n,ao,ru,agu);
 a=clamp(a,0.,.95)*mix(tinte,vec3(1),smoothstep(.55,.8,min(a.r,min(a.g,a.b)))*.6);
 a*=1.-.6*smoothstep(.45,1.,vs_.y);
-float hum=1.-smoothstep(0.,2.5,alt);a*=mix(1.,.5,hum);ru=mix(ru,.3,hum);
+float hum=1.-smoothstep(.2,1.3,alt);a*=mix(1.,.5,hum);ru=mix(ru,.3,hum);
 // Lluvia: el suelo se oscurece y brilla, y en lo llano se forman charcos. La nieve no
 float w=moj.x*(1.-smoothstep(.4,.65,min(a.r,min(a.g,a.b)))),cha=0.;
 if(w>.01){
