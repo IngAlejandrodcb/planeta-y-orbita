@@ -45,40 +45,65 @@ const mat3 GA=mat3(${GIROS[0].map(glNum)}),GB=mat3(${GIROS[1].map(glNum)});
 vec3 vo,T_,B_,pa,pb;float fp,kn,alt,hon=1.;vec2 vt,dX,dY,dA;
 // Ruido a la escala i. Lo que no cabe en un píxel ya llega promediado.
 vec4 rui(int i){float l=log2(fp*64./TS[i]);if(l>4.6)return vec4(.5);return textureLod(ruido,rz[i]+(i%2==0?pa:pb)/TS[i],max(l,0.));}
+// Ruido grande: en calidad baja solo se lee desde lejos
+vec4 lejano(int i,float t){
+#if DETALLE>0
+return rui(i);
+#else
+return t>2e3?mix(vec4(.5),rui(i),smoothstep(2e3,8e3,t)):vec4(.5);
+#endif
+}
 vec3 sube(vec4 q,int i){vec3 g=q.rgb-.5;return i%2==0?g*GA:g*GB;}
 // Cada tamaño de relieve fino aparece cuando la malla ya no llega a dibujarlo
 float cerca(int i,float t){return smoothstep(.6*TS[i],3.5*TS[i],t);}
 vec2 salto(float i){return fract(sin(vec2(i*12.9898,i*78.233))*437.5453);}
 struct Mat{vec3 c,o;float h;};
 const Mat LISO=Mat(vec3(1),vec3(0),.5);
-vec3 tono(vec3 p,vec2 a,vec2 b){vec3 c=textureGrad(tc,p,a,b).rgb;return c*c/.45;}
-// Foto L sobre el suelo, e repeticiones por metro. k (0 a 1) elige entre copias desplazadas para que no se note la repetición.
-// pv: dirección de la mirada sobre el suelo por la profundidad del relieve; lo alto tapa a lo bajo al mirar de lado.
-Mat capa(float L,float e,float k,vec2 pv){vec2 u=vt*e,a=dX*e,b=dY*e;Mat m=Mat(vec3(0),vec3(0),0.);
-#if DETALLE>1
-float q=k*9.,i=floor(q),f=smoothstep(.3,.7,q-i);
-for(int j=0;j<2;j++){float w=j==0?1.-f:f;if(w<.02)continue;vec3 p=vec3(u+salto(i+float(j)),L);
-if(pv!=vec2(0)){p.xy+=pv*e*(textureGrad(tf,p,a,b).b-.6);p.xy+=pv*e*.5*(textureGrad(tf,p,a,b).b-.6);}
-vec4 g=textureGrad(tf,p,a,b);m.c+=w*tono(p,a,b);m.h+=w*g.b;m.o+=w*(T_*(g.r-.502)+B_*(g.g-.502));}
+vec3 tono(vec3 p,vec2 a,vec2 b){vec3 c=textureGrad(tc,p,a,b).rgb;c*=c/.45;return p.z==1.?mix(vec3(dot(c,vec3(.3,.5,.2))),c,.55):c;}
+float claro(vec4 g){return g.a*g.a/.45;}
+#if DETALLE>0
+#define TONO(si,p,a,b,g) (si?tono(p,a,b):vec3(claro(g)))
 #else
-vec3 p=vec3(u,L);vec4 g=textureGrad(tf,p,a,b);m.c=tono(p,a,b);m.h=g.b;m.o=T_*(g.r-.502)+B_*(g.g-.502);
+#define TONO(si,p,a,b,g) vec3(claro(g))
+#endif
+// Foto L sobre el suelo, e repeticiones por metro. k (0 a 1) elige entre copias desplazadas para que no se note la repetición.
+// color: con falso basta una lectura y solo se saca lo clara u oscura que es la foto.
+// pv: dirección de la mirada sobre el suelo por la profundidad del relieve; lo alto tapa a lo bajo al mirar de lado.
+Mat capa(float L,float e,float k,vec2 pv,bool color){vec2 u=vt*e,a=dX*e,b=dY*e;Mat m=Mat(vec3(0),vec3(0),0.);
+#if DETALLE>1
+float q=k*9.,i=floor(q),f=smoothstep(.36,.64,q-i);
+for(int j=0;j<2;j++){float w=j==0?1.-f:f;if(w<.02)continue;vec3 p=vec3(u+salto(i+float(j)),L);
+if(pv!=vec2(0)){float l=max(0.,log2(fp*e*float(textureSize(tf,0).x)));p.xy+=pv*e*(textureLod(tf,p,l).b-.6);
+#if DETALLE>2
+p.xy+=pv*e*.5*(textureLod(tf,p,l).b-.6);
+#endif
+}
+vec4 g=textureGrad(tf,p,a,b);m.c+=w*TONO(color,p,a,b,g);m.h+=w*g.b;m.o+=w*(T_*(g.r-.502)+B_*(g.g-.502));}
+#else
+vec3 p=vec3(u,L);vec4 g=textureGrad(tf,p,a,b);m.c=TONO(color,p,a,b,g);m.h=g.b;m.o=T_*(g.r-.502)+B_*(g.g-.502);
 #endif
 return m;}
 // Solo relieve, para las escalas grandes
 vec4 forma(float L,float e,out vec3 o){vec4 g=textureGrad(tf,vec3(vt*e,L),dX*e,dY*e);o=T_*(g.r-.502)+B_*(g.g-.502);return g;}
 // Pared de roca: la foto se proyecta de lado, con las capas en horizontal, y desde arriba en lo llano
 Mat pared(float e,vec3 n,vec3 up,vec2 wv){vec3 w=vec3(abs(dot(n,T_)),abs(dot(n,B_)),max(dot(n,up),0.)*.75);w*=w;w*=w;w/=w.x+w.y+w.z;Mat m=Mat(vec3(0),vec3(0),0.);float s=0.;
-#define LADO_(W,UV,DX,DY,E1,E2) if(W>.12){vec3 p=vec3((UV+wv)*e,1.);vec2 a=(DX)*e,b=(DY)*e;vec4 g=textureGrad(tf,p,a,b);s+=W;m.h+=W*g.b;m.o+=W*(E1*(g.r-.502)+E2*(g.g-.502));m.c+=W*tono(p,a,b);}
+#define LADO_(W,UV,DX,DY,E1,E2) if(W>.15){vec3 p=vec3((UV+wv)*e,1.);vec2 a=(DX)*e,b=(DY)*e;vec4 g=textureGrad(tf,p,a,b);s+=W;m.h+=W*g.b;m.o+=W*(E1*(g.r-.502)+E2*(g.g-.502));m.c+=W*TONO(e>.1,p,a,b,g);}
 LADO_(w.x,vec2(vt.y,-alt),vec2(dX.y,-dA.x),vec2(dY.y,-dA.y),B_,-up)
 LADO_(w.y,vec2(vt.x,-alt),vec2(dX.x,-dA.x),vec2(dY.x,-dA.y),T_,-up)
 LADO_(w.z,vt,dX,dY,T_,B_)
 m.h/=s;m.o/=s;m.c/=s;return m;}
+// Roca vista de cerca: la misma foto cuatro veces más pequeña da grano a la grande
+void grano(float t,vec3 n,vec3 up,inout vec3 c,inout vec3 o,inout float h){
+#if DETALLE>1
+if(t<14.){Mat r=pared(1.25,n,up,vec2(.37));float q=1.-smoothstep(5.,14.,t);c*=mix(1.,dot(r.c,vec3(.33)),q*.6);o+=r.o*q*.8;h=mix(h,h*.6+r.h*.4,q);}
+#endif
+}
 // Franjas horizontales de la roca según la altura
 float estrato(float m,float d){float l=log2((abs(dA.x)+abs(dA.y))*64./m+1e-6);return textureLod(ruido,vec3(alt/m,.37+d,.5),clamp(l,0.,6.)).a;}
 `,
   // Mezcla de los dos suelos con más peso: gana el que sobresale (piedras entre la hierba, hierba entre las grietas)
   glMezcla = `
-void mezcla(Mat a,Mat b,vec3 ca,vec3 cb,float m,inout vec3 c,inout vec3 o,inout float h){float f=smoothstep(.34,.66,m+(b.h-a.h)*.5*step(.02,m)*step(m,.98));c=mix(ca*a.c,cb*b.c,f);o=mix(a.o,b.o,f);h=mix(a.h,b.h,f);}
+void mezcla(Mat a,Mat b,vec3 ca,vec3 cb,float m,inout vec3 c,inout vec3 o,inout float h){float f=smoothstep(.34,.66,m+(b.h-a.h)*.5*smoothstep(.16,.28,m));c=mix(ca*a.c,cb*b.c,f);o=mix(a.o,b.o,f);h=mix(a.h,b.h,f);}
 `;
 // Un trozo de shader por tipo de suelo. Entra: t distancia, d mirada, up vertical, n0 normal de la malla, vc y va lo que trae la malla.
 // Sale: a color, n normal, ao sombra de los huecos, ru aspereza.
@@ -91,7 +116,7 @@ vec4 N0=t<1400.?rui(0):vec4(.5);
 #else
 vec4 N0=vec4(.5);
 #endif
-vec4 N1=rui(1),N2=rui(2),N3=rui(3),N4=t>4e3?mix(vec4(.5),rui(4),smoothstep(4e3,2e4,t)):vec4(.5),N5=t>1e5?rui(5):vec4(.5);
+vec4 N1=rui(1),N2=rui(2),N3=lejano(3,t),N4=t>4e3?mix(vec4(.5),rui(4),smoothstep(4e3,2e4,t)):vec4(.5),N5=t>1e5?rui(5):vec4(.5);
 vec3 g=sube(N0,0)*cerca(0,t)+sube(N1,1)*cerca(1,t)+sube(N2,2)*cerca(2,t)+sube(N3,3)*cerca(3,t)+sube(N4,4)*cerca(4,t)*.6;
 n=normalize(n0-(g-up*dot(g,up))*(.09+1.15*rug));
 float sl=1.-dot(n,up),su=va.w,x0=N0.a-.5,x1=N1.a-.5,x2=N2.a-.5,x3=N3.a-.5,x4=N4.a-.5,tem=vc.y*40.+x2*5.+x1*3.,rd=abs(va.z)+(1.-vs_.z)*2500.;
@@ -117,13 +142,17 @@ vec2 pv=vec2(0);
 #if DETALLE>1
 if(t<18.)pv=vec2(dot(d,T_),dot(d,B_))/max(-dot(d,up),.3)*.05*(1.-smoothstep(8.,18.,t))*(A==3?2.2:1.);
 #endif
-Mat ma=capa(LA,A==4||A==5?.15625:.390625,N0.a,pv),mb=LISO;if(m>.12)mb=capa(LB,B==4||B==5?.15625:.390625,N0.a,vec2(0));
+Mat ma=capa(LA,A==4||A==5?.15625:.390625,N0.a,pv,true),mb=LISO;
+#if DETALLE>0
+if(m>.16)mb=capa(LB,B==4||B==5?.15625:.390625,N0.a,vec2(0),false);
+#endif
+
 float fa=A==4?.35:A==5?.7:1.3,fb=B==4?.35:B==5?.7:1.3;ma.o*=fa;mb.o*=fb;if(A==4)ma.c=mix(vec3(1),ma.c,.8);
 mezcla(ma,mb,C[A],C[B],m,a,o,h);a=mix(mix(C[A],C[B],smoothstep(.34,.66,m)),a,kn);n=normalize(n+o*kn);ao=mix(1.,.45+.75*h,kn);}
 else a=mix(C[A],C[B],smoothstep(.34,.66,m));
 #if DETALLE>0
 // A media distancia, afloramientos de piedra en las laderas
-if(t>40.&&t<2.5e4&&kr<.99&&p[5]<2.){float q=smoothstep(40.,160.,t)*(1.-smoothstep(1e4,2.5e4,t));vec3 o2;vec4 f=forma(9.,.01220703,o2);vec3 c9=tono(vec3(vt*.01220703,9.),dX*.01220703,dY*.01220703);float lu=dot(c9,vec3(.33));
+if(t>40.&&t<2.5e4&&kr<.99&&p[5]<2.){float q=smoothstep(40.,160.,t)*(1.-smoothstep(1e4,2.5e4,t));vec3 o2;vec4 f=forma(9.,.01220703,o2);float lu=claro(f);
 a*=mix(1.,mix(.72+.28*lu,lu,rug),q);a=mix(a,c_canchal*lu,q*smoothstep(.55,.8,f.b+rug*.35+x1*.2-.12)*rug);n=normalize(n+o2*q*(.25+1.1*rug));}
 #endif
 // Bosque: de cerca están los árboles de verdad; de lejos, las copas vistas desde arriba
@@ -132,13 +161,13 @@ if(lej>0.){float den=bos*.8;
 #if DETALLE>0
 if(fp<9.){vec3 o3;float e=.006103516;vec4 f=forma(10.,e,o3);vec2 sv=vec2(dot(sun,T_),dot(sun,B_))/max(dot(sun,up),.25);float th=1.-den*1.05,k=smoothstep(th,th+.05+fp*.03,f.b)*step(.06,f.b);
 float so=textureGrad(tf,vec3((vt+sv*6.)*e,10.),dX*e,dY*e).b;so=smoothstep(max(f.b,th)+.12,max(f.b,th)+.3,so);
-vec3 cc=c_bosque*tono(vec3(vt*e,10.),dX*e,dY*e)*(1.1+x1*.6+x0*.4)*mix(vec3(1.25,1.15,1.),vec3(1),seco),c0=a*(1.-.55*den);float q=1.-smoothstep(3.,9.,fp);
+vec3 cc=c_bosque*claro(f)*(1.1+x1*.6+x0*.4)*mix(vec3(1.25,1.15,1.),vec3(1),seco),c0=a*(1.-.55*den);float q=1.-smoothstep(3.,9.,fp);
 a=mix(a,mix(mix(a,c_bosque*1.05,den),mix(c0,cc,k)*(1.-.7*so),q),lej);n=normalize(mix(n,n+o3*1.1,lej*k*q));}else
 #endif
 a=mix(a,c_bosque*(1.05+x1*.5+x2*.5)*mix(vec3(1.25,1.15,1.),vec3(1),seco),den*lej);}
 // Roca
 if(kr>.01){float bd=smoothstep(.3,.7,estrato(300.,x2*.2)+x0*.2);vec3 cr=mix(c_rocaB,c_rocaA,bd)*(1.+x1*.5)*mix(vec3(1),vec3(1.1,.98,.84),smoothstep(-.1,.2,x3));float hr=.5;vec3 or_=vec3(0);
-if(t<220.){Mat r=pared(.15625,n0,up,vec2(0));float q=1.-smoothstep(110.,220.,t);cr*=mix(vec3(1),r.c,q);or_+=r.o*q*1.5;hr=mix(hr,r.h,q);}
+if(t<220.){Mat r=pared(.15625,n0,up,vec2(0));float q=1.-smoothstep(110.,220.,t);cr*=mix(vec3(1),r.c,q);or_+=r.o*q*1.5;hr=mix(hr,r.h,q);grano(t,n0,up,cr,or_,hr);}
 #if DETALLE>0
 if(t>20.&&t<6e3){Mat r=pared(.01953125,n0,up,vec2(x1,x2)*26.);float q=smoothstep(20.,90.,t)*(1.-smoothstep(3e3,6e3,t));cr*=mix(vec3(1),r.c,q);or_+=r.o*q*1.7;hr=mix(hr,r.h,q*.6);}
 #endif
@@ -157,7 +186,7 @@ vec4 N0=t<1400.?rui(0):vec4(.5);
 #else
 vec4 N0=vec4(.5);
 #endif
-vec4 N1=rui(1),N2=rui(2),N3=rui(3),N4=rui(4),N5=t>1e5?rui(5):vec4(.5);
+vec4 N1=rui(1),N2=rui(2),N3=lejano(3,t),N4=rui(4),N5=t>1e5?rui(5):vec4(.5);
 float x0=N0.a-.5,x1=N1.a-.5,x2=N2.a-.5,x3=N3.a-.5,x4=N4.a-.5,rug=clamp(s0*3.,0.,1.)*roc;
 vec3 g=sube(N0,0)*cerca(0,t)+sube(N1,1)*cerca(1,t)+sube(N2,2)*cerca(2,t)+sube(N3,3)*cerca(3,t)+sube(N4,4)*cerca(4,t)*.7;
 n=normalize(n0-(g-up*dot(g,up))*(.05+.25*roc+.9*rug));float sl=1.-dot(n,up);
@@ -167,14 +196,14 @@ a=mix(a,c_costra*.8,cos_*.7);a=mix(a,mix(c_estratoA,c_estratoB,.4)*(1.+x0*.3),pi
 vec3 o=vec3(0);float h=.5,are=(1.-cos_)*(1.-pie);
 // Rizos del viento a tres escalas: centímetros cerca, dunas pequeñas lejos
 kn=1.-smoothstep(40.,120.,t);
-if(kn>0.&&kr<.99){Mat m=capa(pie>.5?7.:cos_>.5?8.:2.,pie>.5?.390625:cos_>.5?.1953125:.3125,N0.a,vec2(0));a*=mix(vec3(1),m.c,kn*(are>.5?.75:1.));o+=m.o*kn*(are>.5?.42:1.2);ao=mix(1.,.6+.6*m.h,kn);}
+if(kn>0.&&kr<.99){Mat m=capa(pie>.5?7.:cos_>.5?8.:2.,pie>.5?.390625:cos_>.5?.1953125:.3125,N0.a,vec2(0),true);a*=mix(vec3(1),m.c,kn*(are>.5?.75:1.));o+=m.o*kn*(are>.5?.42:1.2);ao=mix(1.,.6+.6*m.h,kn);}
 #if DETALLE>0
 if(are>.01&&t>12.&&t<9e3){vec3 q;if(t<1200.){forma(2.,.01953125,q);o+=q*.3*are*smoothstep(12.,60.,t)*(1.-smoothstep(500.,1200.,t))*(.5+x1);}
 if(t>250.){forma(2.,.0017089844,q);o+=q*.35*are*smoothstep(250.,1500.,t)*(1.-smoothstep(5e3,9e3,t));}}
 #endif
 n=normalize(n+o*(1.-kr));
 if(kr>.01){float bd=estrato(420.,x2*.1),b2=estrato(70.,x1*.1);vec3 cr=mix(c_estratoB,c_estratoA,smoothstep(.34,.62,bd*.6+b2*.4));cr=mix(cr,c_costra*1.05,smoothstep(.62,.72,bd)*.7);cr*=1.+x1*.4;vec3 or_=vec3(0);float hr=.5;
-if(t<220.){Mat r=pared(.15625,n0,up,vec2(0));float q=1.-smoothstep(110.,220.,t);cr*=mix(vec3(1),r.c,q);or_+=r.o*q*1.5;hr=mix(hr,r.h,q);}
+if(t<220.){Mat r=pared(.15625,n0,up,vec2(0));float q=1.-smoothstep(110.,220.,t);cr*=mix(vec3(1),r.c,q);or_+=r.o*q*1.5;hr=mix(hr,r.h,q);grano(t,n0,up,cr,or_,hr);}
 #if DETALLE>0
 if(t>20.&&t<9e3){Mat r=pared(.01953125,n0,up,vec2(x1,x2)*26.);float q=smoothstep(20.,90.,t)*(1.-smoothstep(4e3,9e3,t));cr*=mix(vec3(1),r.c,q);or_+=r.o*q*1.7;hr=mix(hr,r.h,q*.6);}
 #endif
@@ -188,7 +217,7 @@ vec4 N0=t<1400.?rui(0):vec4(.5);
 #else
 vec4 N0=vec4(.5);
 #endif
-vec4 N1=rui(1),N2=rui(2),N3=rui(3),N4=rui(4),N5=t>1e5?rui(5):vec4(.5);
+vec4 N1=rui(1),N2=rui(2),N3=lejano(3,t),N4=rui(4),N5=t>1e5?rui(5):vec4(.5);
 float x0=N0.a-.5,x1=N1.a-.5,x2=N2.a-.5,x3=N3.a-.5,x4=N4.a-.5,rug=clamp(s0*3.,0.,1.);
 vec3 g=sube(N0,0)*cerca(0,t)+sube(N1,1)*cerca(1,t)+sube(N2,2)*cerca(2,t)+sube(N3,3)*cerca(3,t)+sube(N4,4)*cerca(4,t)*.7;
 n=normalize(n0-(g-up*dot(g,up))*(.07+.95*rug));float sl=1.-dot(n,up);
@@ -200,14 +229,14 @@ vec3 ch=mix(c_hielo,vec3(.42,.6,.7),smoothstep(-.2,.3,x1+x0));
 float ga=smoothstep(.55,.72,vc.z+x3*.3)*(1.-smoothstep(.12,.25,sl)),gr=0.;
 if(ga>0.&&t<3e4){float q=abs(fract((vt.x*37.+vt.y*21.)/4096.+x2*2.4+x3*6.)-.5)*96.,w=4.5*smoothstep(.02,.24,x2+x1*.3-.03);gr=ga*step(.05,w)*(1.-smoothstep(w,w+.5+fp*1.5,q))*min(1.,w/(fp*.7+.01))*(1.-smoothstep(1.2e4,3e4,t));}
 vec3 o=vec3(0);float h=.5;kn=1.-smoothstep(50.,140.,t);float kr=smoothstep(.2,.34,sl+x0*.07+x1*.06);
-if(kn>0.&&kr<.99){Mat m=capa(hie>.5?8.:3.,hie>.5?.1220703:.15625,N0.a,vec2(0));a*=mix(vec3(1),m.c,kn*(hie>.5?0.:1.));ch*=mix(vec3(1),m.c,kn*.6);o+=m.o*kn*(hie>.5?.25:.55);ao=mix(1.,.72+.42*m.h,kn);}
+if(kn>0.&&kr<.99){Mat m=capa(hie>.5?8.:3.,hie>.5?.1220703:.15625,N0.a,vec2(0),true);a*=mix(vec3(1),m.c,kn*(hie>.5?0.:1.));ch*=mix(vec3(1),m.c,kn*.6);o+=m.o*kn*(hie>.5?.25:.55);ao=mix(1.,.72+.42*m.h,kn);}
 #if DETALLE>0
 if(t>10.&&t<1.2e4){vec3 q;if(t<1500.){forma(3.,.01953125,q);o+=q*.5*smoothstep(10.,60.,t)*(1.-smoothstep(600.,1500.,t));}if(t>200.){forma(3.,.0017089844,q);o+=q*.45*smoothstep(200.,1200.,t)*(1.-smoothstep(6e3,1.2e4,t));}}
 #endif
 n=normalize(n+o*(1.-kr)*(1.-hie*.7));a=mix(a,ch,hie);ru=mix(.62,.2,hie);
 a=mix(a,vec3(.045,.13,.2),gr);ao*=1.-.6*gr;
 if(kr>.01){float bd=smoothstep(.3,.7,estrato(300.,x2*.2));vec3 cr=mix(c_rocaB,c_rocaA,bd)*.9*(1.+x1*.5),or_=vec3(0);float hr=.5;
-if(t<220.){Mat r=pared(.15625,n0,up,vec2(0));float q=1.-smoothstep(110.,220.,t);cr*=mix(vec3(1),r.c,q);or_+=r.o*q*1.5;hr=mix(hr,r.h,q);}
+if(t<220.){Mat r=pared(.15625,n0,up,vec2(0));float q=1.-smoothstep(110.,220.,t);cr*=mix(vec3(1),r.c,q);or_+=r.o*q*1.5;hr=mix(hr,r.h,q);grano(t,n0,up,cr,or_,hr);}
 #if DETALLE>0
 if(t>20.&&t<6e3){Mat r=pared(.01953125,n0,up,vec2(x1,x2)*26.);float q=smoothstep(20.,90.,t)*(1.-smoothstep(3e3,6e3,t));cr*=mix(vec3(1),r.c,q);or_+=r.o*q*1.7;hr=mix(hr,r.h,q*.6);}
 #endif
@@ -216,7 +245,7 @@ float f=smoothstep(.35,.65,kr+(hr-.55)*.5);a=mix(a,cr,f);n=normalize(n+or_*f);ao
   regolito: `
 // Cráteres pequeños en una cuadrícula de c metros: inclinación (xy) y brillo del borde (z)
 vec3 hoyos_(float c,float k){vec2 q=vt/c,i=mod(floor(q),4096./c),f=fract(q);uvec2 w=uvec2(i);uint n=w.x*374761393u+w.y*668265263u+uint(k)*1274126177u;n=(n^(n>>13))*1274126177u;n^=n>>16;
-float a=float(n&255u)/255.,b=float((n>>8)&255u)/255.,z=float((n>>16)&255u)/255.,r=.035+.24*z*z*z,m=r*1.7;if((n>>28)<5u)return vec3(0);vec2 e=f-m-(1.-2.*m)*vec2(a,b);float l=length(e)/r;if(l>1.7)return vec3(0);
+float a=float(n&255u)/255.,b=float((n>>8)&255u)/255.,z=float((n>>16)&255u)/255.,r=.035+.24*z*z*z,m=r*1.7;if((n>>28)<(c<9.?10u:5u))return vec3(0);vec2 e=f-m-(1.-2.*m)*vec2(a,b);float l=length(e)/r;if(l>1.7)return vec3(0);
 float y=float((n>>24)&255u)/255.;y=.3+.7*y*y;float s=l<1.?1.05*l:-.75*(1.7-l)*(1.7-l);s=mix(s,0.,smoothstep(.9,1.,l)*(1.-smoothstep(1.,1.1,l)));return vec3(-e/max(length(e),1e-4)*s*y,y*(smoothstep(.75,1.,l)*(1.-smoothstep(1.,1.7,l))-.5*(1.-smoothstep(.0,.9,l))));}
 void pinta(float t,vec3 d,vec3 up,vec3 n0,inout vec3 a,inout vec3 n,inout float ao,inout float ru,inout float agu){
 float s0=1.-dot(n0,up);
@@ -225,11 +254,11 @@ vec4 N0=t<1400.?rui(0):vec4(.5);
 #else
 vec4 N0=vec4(.5);
 #endif
-vec4 N1=rui(1),N2=rui(2),N3=rui(3),N4=rui(4),N5=t>1e5?rui(5):vec4(.5);
+vec4 N1=rui(1),N2=rui(2),N3=lejano(3,t),N4=rui(4),N5=t>1e5?rui(5):vec4(.5);
 float x0=N0.a-.5,x1=N1.a-.5,x2=N2.a-.5,x3=N3.a-.5,x4=N4.a-.5,rug=clamp(s0*2.5,0.,1.);
 vec3 g=sube(N0,0)*cerca(0,t)+sube(N1,1)*cerca(1,t)+sube(N2,2)*cerca(2,t)+sube(N3,3)*cerca(3,t)+sube(N4,4)*cerca(4,t);
 n=normalize(n0-(g-up*dot(g,up))*(.12+.6*rug));
-a=mix(c_alta,c_mar,smoothstep(.05,.95,vc.x+x4*.45+x3*.25+(N5.a-.5)*.3))*(1.+x1*.16+x2*.22+x3*.25+(N5.a-.5)*.25);
+a=mix(c_alta,c_mar,smoothstep(.05,.95,vc.x+(x4*.3+x3*.3)*step(.001,vc.x)))*(1.+x1*.16+x2*.22+x3*.25+x4*.16)*(.86+vc.z*.28);
 float b=vc.y*(1.+x2*.5);a*=1.+va.w*.16;vec3 o=vec3(0);
 #if DETALLE>0
 for(int i=0;i<4;i++){float c=i==0?8.:i==1?32.:i==2?128.:512.,w=(i==0?1.:smoothstep(c*.5,c*2.5,t))*(1.-smoothstep(c*60.,c*160.,t));if(w>0.){vec3 q=hoyos_(c,float(i)+1.)*w;o+=(T_*q.x+B_*q.y)*.55;b+=q.z*.22;}}
@@ -239,7 +268,7 @@ if(kn>0.){vec2 pv=vec2(0);
 #if DETALLE>1
 if(t<14.)pv=vec2(dot(d,T_),dot(d,B_))/max(-dot(d,up),.3)*.035*(1.-smoothstep(6.,14.,t));
 #endif
-Mat m=capa(4.,.2441406,N0.a,pv);a*=mix(vec3(1),m.c,kn);o+=m.o*kn*1.25;ao=mix(1.,.6+.6*m.h,kn);}
+Mat m=capa(4.,.2441406,N0.a,pv,true);a*=mix(vec3(1),m.c,kn);o+=m.o*kn*1.25;ao=mix(1.,.6+.6*m.h,kn);}
 #if DETALLE>0
 if(t>15.&&t<2e3){vec3 q;forma(4.,.029296875,q);o+=q*1.1*smoothstep(15.,70.,t)*(1.-smoothstep(900.,2e3,t));}
 #endif
@@ -302,7 +331,7 @@ a*=1.-.72*vs_.y;
 float hum=1.-smoothstep(0.,2.5,alt);a*=mix(1.,.5,hum);ru=mix(ru,.3,hum);
 float nv=max(dot(n,-d),.001),nl=max(dot(n,sun),0.),nu=dot(n,up);vec3 hv=normalize(sun-d);float nh=max(dot(n,hv),0.),r2=ru*ru*ru*ru,dd=nh*nh*(r2-1.)+1.,sp_=min(r2/(3.14*dd*dd),8.)*(.03+.97*pow(1.-clamp(dot(hv,sun),0.,1.),5.))*.25;
 // El polvo sin aire devuelve la luz hacia quien la envía: apenas se oscurece de lado y brilla con el sol a la espalda
-if(ar<.15){float ls=2.*nl/(nl+nv+.02),fa_=acos(clamp(dot(-d,sun),-1.,1.));nl=mix(nl,min(ls,1.6)*.5*(.62+.75*exp(-fa_*2.2)),.8)*smoothstep(0.,.03,nl);sp_=0.;}
+if(ar<.15){float ls=2.*nl/(nl+nv+.02),fa_=acos(clamp(dot(-d,sun),-1.,1.));nl=mix(nl,min(ls,1.6)*.5*(.74+.5*exp(-fa_*2.4)),.8)*smoothstep(0.,.03,nl);sp_=0.;}
 // Luz del cielo por arriba y rebote del suelo soleado por abajo
 vec3 cie=am*(ar<.15?1.:2.1)*ao*(.55+.45*nu)*mix(.75,1.,sd),reb=li*max(mu,0.)*.11*(1.15-nu)*ao*mix(vec3(.16,.14,.11),a,.5)*2.2;
 c=(a*(li*nl*sd+cie+reb+vec3(1.,.93,.8)*lamp*9.*exp(-t/45.)))/3.14+li*sp_*nl*sd+am*hum*.04;}

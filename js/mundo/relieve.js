@@ -20,6 +20,7 @@ function crearRelieve(BD) {
     HO = hoyos[i] || [];
     SEED = BD[i].seed;
     frio = BD[i].suelo == 'nieve';
+    if (BD[i].suelo == 'regolito') grandes = impactos[i] || (impactos[i] = sortearImpactos());
     return i;
   }
   const ss = (a, b, x) => {
@@ -205,38 +206,63 @@ function crearRelieve(BD) {
       r = 0.1 + 0.2 * q(0) * q(4),
       m = r * 1.6,
       e = 1 - 2 * m,
-      d = Math.hypot(x / w - i - m - e * q(8), y / w - j - m - e * q(16), z / w - l - m - e * q(24)) / r;
+      X = x / w - i - m - e * q(8),
+      Y = y / w - j - m - e * q(16),
+      Z = z / w - l - m - e * q(24),
+      d = Math.sqrt(X * X + Y * Y + Z * Z) / r;
     if (d > 1.6) return 0;
     const D = 0.35 + 0.65 * q(20) * q(20);
     surco += (d < 1 ? -0.5 : 0.25 + D * 0.5) * (1 - ss(1, 1.6, d)) * 0.5;
     return r * w * 0.27 * cuenco(d, D, ss(9e3, 2.5e4, r * w));
   }
-  // Cráter joven y solitario, rodeado de rayos claros (los rayos quedan en brillo)
-  let brillo = 0;
-  function joven(x, y, z, w, k) {
+  // Impactos grandes de cada luna, repartidos al azar: cuencas que llenó la lava y cráteres jóvenes con rayos [x, y, z, radio]
+  const impactos = [];
+  let grandes,
+    brillo = 0; // rayos claros del último punto calculado (0 a 1)
+  function sortearImpactos() {
+    let n = 0;
+    const az = () => hash(n++, 7, 3, 470) / 4294967296,
+      punto = () => {
+        const z = az() * 2 - 1,
+          a = az() * 2 * Math.PI,
+          r = Math.sqrt(1 - z * z);
+        return [r * Math.cos(a), r * Math.sin(a), z];
+      },
+      // Las cuencas se juntan hacia un lado, como en la cara visible de la Luna
+      lado = punto(),
+      hacia = () => {
+        const p = punto(),
+          q = p.map((v, i) => v + lado[i] * 0.75),
+          L = Math.hypot(...q);
+        return q.map(v => v / L);
+      };
+    return {
+      cuencas: Array.from({ length: 16 }, () => [...hacia().map(v => v * R), R * (0.1 + 0.19 * az() * az())]),
+      jovenes: Array.from({ length: 30 }, () => [...punto().map(v => v * R), 9000 + 42000 * az() ** 4]),
+    };
+  }
+  // Cráter joven centrado a (X, Y, Z) metros y radio r: borde limpio y rayos claros
+  function joven(X, Y, Z, r, k) {
+    const D = X * X + Y * Y + Z * Z;
+    if (D > 81 * r * r) return 0;
+    const L = Math.sqrt(D) + 1,
+      d = L / r,
+      t = pn((X / L) * 5 + k, (Y / L) * 5, (Z / L) * 5, 440) + 0.5 * pn((X / L) * 13, (Y / L) * 13 + k, (Z / L) * 13, 441);
+    brillo = Math.max(brillo, d < 1.6 ? 0.9 : ss(9, 1, d) * (0.3 * ss(4, 1.5, d) + ss(0.05, 0.5, t)));
+    return d < 1.6 ? ((r * 0.3) / (1 + r / 3e4)) * cuenco(d, 1, ss(9e3, 2.5e4, r)) : 0;
+  }
+  // Los pequeños: como mucho uno por celda de w metros
+  function jovenes(x, y, z, w) {
     const i = Math.floor(x / w),
       j = Math.floor(y / w),
       l = Math.floor(z / w),
-      h = hash(i, j, l, k),
+      h = hash(i, j, l, 442),
       q = n => ((h >>> n) & 255) / 255,
-      r = 0.018 + 0.016 * q(0);
-    let a = (i + 0.42 + 0.16 * q(8)) * w,
-      b = (j + 0.42 + 0.16 * q(16)) * w,
-      c = (l + 0.42 + 0.16 * q(24)) * w;
-    const s = Math.hypot(a, b, c);
-    if (Math.abs(s - R) > 0.1 * w) return 0; // el centro queda lejos de la superficie
-    a *= R / s;
-    b *= R / s;
-    c *= R / s;
-    const X = x - a,
-      Y = y - b,
-      Z = z - c,
-      L = Math.hypot(X, Y, Z) + 1,
-      d = L / (r * w);
-    if (d > 9) return 0;
-    const t = pn((X / L) * 5 + k, (Y / L) * 5, (Z / L) * 5, k) + 0.5 * pn((X / L) * 13, (Y / L) * 13, (Z / L) * 13, k);
-    brillo = Math.max(brillo, d < 1.6 ? 0.9 : ss(9, 1, d) * (0.3 * ss(4, 1.5, d) + ss(0.05, 0.5, t)));
-    return d < 1.6 ? r * w * 0.3 * cuenco(d, 1, ss(9e3, 2.5e4, r * w)) : 0;
+      a = (i + 0.4 + 0.2 * q(8)) * w,
+      b = (j + 0.4 + 0.2 * q(16)) * w,
+      c = (l + 0.4 + 0.2 * q(24)) * w,
+      s = R / Math.hypot(a, b, c);
+    return Math.abs(1 / s - 1) * R < 0.1 * w ? joven(x - a * s, y - b * s, z - c * s, w * (0.01 + 0.022 * q(0) * q(4)), h & 1023) : 0;
   }
   // Lo que se sabe de cada punto al calcular su altura, para pintarlo después:
   let rio = 9e3, // metros hasta el cauce más cercano (con signo: cada orilla tiene el suyo)
@@ -396,9 +422,19 @@ function crearRelieve(BD) {
     }
     return s;
   }
-  // Mares de lava de las lunas: oscuros, lisos y con pocos cráteres (0 a 1)
-  const mares = (x, y, z) =>
-    ss(0.66, 0.38, 0.5 + pn(x / 12e5, y / 12e5, z / 12e5, 74) + pn(x / 4e5, y / 4e5, z / 4e5, 75) * 0.5 + pn(x / 9e4, y / 9e4, z / 9e4, 76) * 0.16);
+  // Mares de lava de las lunas: llenan las cuencas; oscuros, lisos y con pocos cráteres (0 a 1)
+  function mares(x, y, z) {
+    let m = 0;
+    for (const c of grandes.cuencas) {
+      const X = x - c[0],
+        Y = y - c[1],
+        Z = z - c[2],
+        d = X * X + Y * Y + Z * Z;
+      if (d < 3 * c[3] * c[3]) m = Math.max(m, 1.5 - Math.sqrt(d) / c[3]);
+    }
+    if (!m) return 0;
+    return ss(0.25, 0.7, m + Math.min(1, m * 4) * (pn(x / 5e5, y / 5e5, z / 5e5, 75) * 0.6 + pn(x / 14e4, y / 14e4, z / 14e4, 76) * 0.26));
+  }
   function crateres(x, y, z, minW) {
     surco = brillo = 0;
     const L = mares(x, y, z);
@@ -410,8 +446,8 @@ function crearRelieve(BD) {
       if (i > 1) h += crat(x + i * 1511 + w * 0.37, y - i * 733, z + i * 1237, w * 0.83, 400 + i) * g;
       w *= 0.46;
     }
-    if (minW < 2e4) h += joven(x, y, z, 1.9e5, 440);
-    h += joven(x, y, z, 7.3e5, 441) + joven(x, y, z, 1.6e6, 442);
+    if (minW < 2e4) h += jovenes(x, y, z, 1.9e5);
+    for (const c of grandes.jovenes) h += joven(x - c[0], y - c[1], z - c[2], c[3], c[3] & 1023);
     return Math.max(5, h);
   }
   const VIENTO = [0.62, 0.36, -0.7]; // hacia dónde sopla el viento que forma las dunas
@@ -548,9 +584,9 @@ function crearRelieve(BD) {
     tierra: [0.155, 0.105, 0.066],
     playa: [0.4, 0.33, 0.225],
     canchal: [0.17, 0.155, 0.135],
-    rocaA: [0.185, 0.165, 0.14], // capas claras y oscuras de la roca
+    rocaA: [0.172, 0.16, 0.142], // capas claras y oscuras de la roca
     rocaB: [0.085, 0.076, 0.068],
-    nieve: [0.7, 0.735, 0.78],
+    nieve: [0.58, 0.61, 0.65],
     hielo: [0.28, 0.46, 0.58],
     duna: [0.47, 0.265, 0.125],
     dunaR: [0.33, 0.145, 0.066],
@@ -558,7 +594,7 @@ function crearRelieve(BD) {
     estratoA: [0.45, 0.235, 0.125],
     estratoB: [0.2, 0.075, 0.04],
     mar: [0.07, 0.069, 0.071], // mares de lava de las lunas
-    alta: [0.24, 0.232, 0.22],
+    alta: [0.215, 0.207, 0.196],
   };
   const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   // Qué hay en cada punto: tres números por mundo. sp: separación entre vértices, h altura, d dirección, w* posición en metros
@@ -588,7 +624,7 @@ function crearRelieve(BD) {
       const b = brillo;
       o[0] = mares(wx, wy, wz);
       o[1] = b;
-      o[2] = 0.5 + pn(wx / 9e4, wy / 9e4, wz / 9e4, 70) * 0.9 + pn(wx / 7000, wy / 7000, wz / 7000, 71) * 0.4;
+      o[2] = 0.5 + pn(wx / 7e5, wy / 7e5, wz / 7e5, 70) * 0.7 + pn(wx / 16e4, wy / 16e4, wz / 16e4, 71) * 0.4;
     },
   };
   // Color del suelo en un punto cualquiera, para lo que crece encima. sl: pendiente (0 llano, 1 vertical)

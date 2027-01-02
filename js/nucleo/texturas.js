@@ -1,5 +1,6 @@
 // TEXTURAS: prepara las fotos de datos/texturas.js y el ruido en 3D para el shader del terreno. Hasta que cargan, el suelo se ve liso.
-const ladoSuelo = calidad().detalle > 1 ? 1024 : 512, // se decide al abrir el juego
+const ladoSuelo = calidad().detalle > 1 ? 1024 : 512, // se decide al abrir el juego, como el filtrado de lado
+  filtroSuelo = [1, 2, 4, 8][calidad().detalle],
   opcionesTex = t => {
     t.format = T.RGBAFormat;
     t.type = T.UnsignedByteType;
@@ -12,13 +13,13 @@ const ladoSuelo = calidad().detalle > 1 ? 1024 : 512, // se decide al abrir el j
   },
   capasTex = (lado, datos) => {
     const t = opcionesTex(new T.DataArrayTexture(datos, lado, lado, TEXTURAS.capas.length));
-    t.anisotropy = Math.min(ladoSuelo > 512 ? 8 : 4, ren.capabilities.getMaxAnisotropy());
+    t.anisotropy = Math.min(filtroSuelo, ren.capabilities.getMaxAnisotropy());
     return t;
   },
-  capaLisa = () => capasTex(1, new Uint8Array(TEXTURAS.capas.length * 4).map((_, i) => (i % 4 == 3 ? 128 : 171)));
-// Color: variación del color (rgb) y altura (a) · Forma: inclinación a lo ancho y a lo alto (r, g), altura (b)
+  capaLisa = () => capasTex(1, new Uint8Array(TEXTURAS.capas.length * 4).fill(171));
+// Color: variación del color, en raíz cuadrada (rgb) · Forma: inclinación a lo ancho y a lo alto (r, g), altura (b), claridad de la foto (a)
 const texColor = { value: capaLisa() },
-  texForma = { value: capasTex(1, new Uint8Array(TEXTURAS.capas.length * 4).fill(128)) },
+  texForma = { value: capasTex(1, new Uint8Array(TEXTURAS.capas.length * 4).fill(128).map((v, i) => (i % 4 == 3 ? 171 : v))) },
   alCargar = []; // funciones que reciben un lienzo con las fotos de color, una bajo otra (1 roca, 5 corteza), cuando están listas
 {
   const L = ladoSuelo,
@@ -39,6 +40,7 @@ const texColor = { value: capaLisa() },
   let faltan = n * 2;
   const listo = () => {
     if (--faltan) return;
+    for (let i = 0; i < forma.length; i += 4) forma[i + 3] = color[i] * 0.3 + color[i + 1] * 0.5 + color[i + 2] * 0.2;
     texColor.value = capasTex(L, color);
     texForma.value = capasTex(L, forma);
   };
@@ -61,7 +63,6 @@ const texColor = { value: capaLisa() },
           forma[q] = Math.max(0, Math.min(255, 128 - (d[(y * L + ((x + 1) % L)) * 4] - d[(y * L + ((x + L - 1) % L)) * 4]) * s));
           forma[q + 1] = Math.max(0, Math.min(255, 128 - (d[(b + x) * 4] - d[(a + x) * 4]) * s));
           forma[q + 2] = d[p * 4];
-          forma[q + 3] = 255;
         }
       }
       listo();
