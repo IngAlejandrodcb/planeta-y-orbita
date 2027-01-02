@@ -26,12 +26,31 @@ const ESCALAS = [48, 384, 3072, 24576, 196608, 1572864],
     [V(1, 0, 0), V(0, 0, 1)],
     [V(1, 0, 0), V(0, 1, 0)],
   ];
-// Sombras de objetos sobre el suelo, suavizadas con 9 muestras
-const glSombra = `
+// Sombra del sol, de 0 a 1. El mapa m tiene de dos a tres zonas, cada vez más grandes (ver nucleo/luz.js); c es el punto en la primera.
+// Cerca, el borde es nítido junto al objeto y se difumina con la distancia a lo que tapa el sol, como en la realidad.
+// scas[0]: número de zonas, medio lado de la primera en metros, fondo en metros y muestras · scas[1 y 2]: paso de la primera zona a las otras
+// La sombra solo se desvanece en el borde de la última zona
+const glCascada = `
+float leeSombra(sampler2D m,vec2 p,float col){return unpackRGBAToDepth(texture2D(m,vec2((col+clamp(p.x,.002,.998))/scas[0].x,p.y)));}
+float cascada(sampler2D m,vec3 c){float ru=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),a=scas[0].y,col=1.;vec3 q=c;
+vec2 b=abs(q.xy-.5)*2.;float f=max(b.x,b.y)+ru*.1;
+if(f<1.)f=0.;else{bool tres=scas[0].x>2.5;q=vec3(c.xy*scas[1].x+scas[1].yz,c.z+scas[1].w);a=scas[0].y/scas[1].x;col=0.;b=abs(q.xy-.5)*2.;f=max(b.x,b.y)+(tres?ru*.1:0.);
+if(tres){if(f<1.)f=0.;else{q=vec3(c.xy*scas[2].x+scas[2].yz,c.z+scas[2].w);a=scas[0].y/scas[2].x;col=2.;b=abs(q.xy-.5)*2.;f=max(b.x,b.y);}}}
+if(f>=1.||q.z>=1.)return 1.;
+float tx=1./float(textureSize(m,0).y),r=1.4*tx,n=0.,z=0.,t;q.z-=(2.5*a*tx+.012)/scas[0].z;
+if(col<1.5){float rb=max(.4/(2.*a),3.*tx);
+for(int i=0;i<7;i++){float k=(float(i)+ru)/7.,g=float(i)*2.39996+ru*6.2832;t=leeSombra(m,q.xy+vec2(cos(g),sin(g))*k*rb,col);if(t<q.z){z+=t;n+=1.;}}
+if(n<.5)return 1.;r=clamp((q.z-z/n)*scas[0].z*.0095/(2.*a),r,rb);}
+float s=0.;for(int i=0;i<16;i++){if(float(i)>=scas[0].w)break;float g=float(i)*2.39996+ru*6.2832;s+=step(q.z,leeSombra(m,q.xy+vec2(cos(g),sin(g))*sqrt((float(i)+.5)/scas[0].w)*r,col));}
+return mix(s/scas[0].w,1.,smoothstep(.8,1.,f));}
+`;
+// Sombras de objetos sobre el suelo. p: punto respecto a la cámara en metros · n: normal
+const glSombra =
+  `
 #include <packing>
-uniform sampler2D smap;uniform mat4 smat;uniform float son;
-float sombra(vec3 p,vec3 n){vec4 q=smat*vec4(p+n*.08,1.);vec3 c=q.xyz/q.w;vec2 b=abs(c.xy-.5)*2.;float f=max(b.x,b.y);if(f>=1.||c.z>1.)return 1.;vec2 x=1.1/vec2(textureSize(smap,0));float s=0.;
-for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=step(c.z-.0009,unpackRGBAToDepth(texture2D(smap,c.xy+vec2(i,j)*x)));return mix(s/9.,1.,smoothstep(.85,1.,f));}`;
+uniform sampler2D smap;uniform mat4 smat;uniform float son;uniform vec4 scas[4];` +
+  glCascada +
+  `float sombra(vec3 p,vec3 n){return cascada(smap,(smat*vec4(p+n*.03,1.)).xyz);}`;
 const glNum = v => v.toFixed(7),
   // Lectura del ruido y de las fotos
   glCapas = `precision highp sampler2DArray;precision highp sampler3D;

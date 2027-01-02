@@ -67,6 +67,7 @@ const U = {
   smap: { value: null }, // mapa de sombras, su matriz y si está activo (nucleo/luz.js)
   smat: { value: new T.Matrix4() },
   son: { value: 0 },
+  scas: { value: [0, 1, 2, 3].map(() => new T.Vector4()) }, // zonas de sombra y luz del casco (nucleo/luz.js)
   cal: { value: 1 }, // 0 = suelo y agua simplificados (calidad baja)
   bh: { value: new T.Vector4() }, // agujero negro: posición en radios y si existe
   bn: { value: V(0, 1, 0) }, // eje de su disco
@@ -74,6 +75,7 @@ const U = {
   cp: { value: V() },
   cz: { value: V() },
   solc: { value: V(1, 1, 1) }, // color de la estrella
+  solz: { value: V(1, 1, 1) }, // luz directa del sol ahora mismo: 1 al mediodía, roja al ponerse, 0 de noche (nucleo/dibujo.js)
   cie: { value: 0 }, // cambia las estrellas del fondo según el sistema
   gu: { value: 0 }, // agujero de gusano: radio de entrada, radio de salida, velocidad y color
   gv: { value: 0 },
