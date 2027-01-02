@@ -23,7 +23,7 @@ const oculto = m => {
 };
 const mBombas = [...Array(5)].map(() => {
   const g = new T.Group();
-  g.add(new T.Mesh(mallaMisil, mat), cola(0.12, 2.4, '#ff8a3c', 4));
+  g.add(new T.Mesh(mallaMisil, matMisil), cola(0.12, 2.4, '#ff8a3c', 4));
   return oculto(g);
 });
 const matMeteoro = new T.MeshStandardMaterial({

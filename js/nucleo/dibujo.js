@@ -1,6 +1,8 @@
 // DIBUJO: coloca los modelos y actualiza luces y uniformes en cada fotograma.
 let hundida = 0, // metros que baja el casco en el agua
   tAgua = 0;
+// El cristal y las calcas no dan sombra
+for (const m of ship.userData.sinSombra) m.castShadow = false;
 const place = t => {
   const L = mode == 'pie',
     us = up(S.p),
@@ -19,8 +21,7 @@ const place = t => {
     );
   }
   ship.visible = L || !first;
-  gear.position.y = (1 - S.gear) * 1.3;
-  gear.visible = S.gear > 0.05;
+  moverNave(t);
   const pw = L || S.land ? 0 : 0.25 + S.thr + (key.Space || S.auto ? 0.25 : 0);
   fl.forEach(g => {
     g.visible = pw > 0;
