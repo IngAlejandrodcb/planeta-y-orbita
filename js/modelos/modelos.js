@@ -36,7 +36,9 @@ const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, met
   cristal = new T.MeshStandardMaterial({ color: '#0a1016', roughness: 0.06, metalness: 0.9, envMapIntensity: 1.6 }),
   visor = new T.MeshStandardMaterial({ color: '#c8801c', roughness: 0.1, metalness: 1, envMapIntensity: 1.8 });
 // Chapa: juntas entre paneles, remaches, desgaste y suciedad, calculados sobre la posición de cada punto del casco
-const chapa = m => {
+// escala: menor que 1, paneles más grandes
+const chapa = (m, escala = 1) => {
+  m.customProgramCacheKey = () => 'chapa' + escala;
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 po;varying vec3 no_;')
@@ -53,7 +55,7 @@ float pj,pd,pt;`,
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-vec3 an=abs(no_);vec2 q=an.y>.6?po.xz:an.x>an.z?po.zy:po.xy;q*=vec2(.8,.62);q.x+=step(.5,fract(floor(q.y)*.5))*.5;vec2 ce=floor(q),fr=fract(q),ab=min(fr,1.-fr);
+vec3 an=abs(no_);vec2 q=an.y>.6?po.xz:an.x>an.z?po.zy:po.xy;q*=vec2(.8,.62)*float(${escala});q.x+=step(.5,fract(floor(q.y)*.5))*.5;vec2 ce=floor(q),fr=fract(q),ab=min(fr,1.-fr);
 float an_=fwidth(q.x)+fwidth(q.y);pj=(1.-smoothstep(.008,.014+an_,min(ab.x,ab.y)))*smoothstep(.5,.1,an_);
 vec2 re=abs(fract(q*7.)-.5);float rem=(1.-smoothstep(.12,.2,length(re)))*step(min(ab.x,ab.y),.09)*step(.03,min(ab.x,ab.y))*smoothstep(.06,.02,an_);
 pd=az(ce+3.);pt=rv(q*2.3)*.5+rv(q*vec2(9.,2.))*.3+rv(q*21.)*.2;float ras=smoothstep(.7,.78,pt+.08*rv(q*60.));

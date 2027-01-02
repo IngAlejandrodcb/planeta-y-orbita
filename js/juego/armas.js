@@ -84,11 +84,15 @@ const laser = () => {
     ref = jugador().p;
   // En la nave disparan las dos alas a la vez
   for (const boca of a.boca ? [a.boca] : [1, -1].map(x => a.o.clone().add(V(5.4 * x, -0.2, 0.5).applyQuaternion(S.q)))) {
+    if (a.clase == 'nave') {
+      trazar(boca, fin, a.base, 'jugador');
+      continue;
+    }
     const r = rayos[iR++ % rayos.length];
     r.t = 0;
     r.a.subVectors(boca, ref);
     r.b.subVectors(fin, ref);
-    r.g = a.clase == 'pie' ? 0.03 : 0.12;
+    r.g = 0.03;
   }
   disparoPie(0.45);
   ruidoLaser();
@@ -258,7 +262,10 @@ const moverFija = () => {
   if (o && o != fijo && mode == 'nave') beep(1250, 0.05);
   fijo = o;
   $('fija').hidden = !q;
-  if (q) $('fija').style.transform = `translate(${q[0]}px,${q[1]}px)`;
+  if (!q) return;
+  $('fija').style.transform = `translate(${q[0]}px,${q[1]}px)`;
+  o.max_ ||= o.hp;
+  $('fijv').style.width = Math.max(0, (100 * o.hp) / o.max_) + '%';
 };
 modulo({
   simular(dt) {

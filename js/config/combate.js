@@ -42,14 +42,33 @@ const COMBATE = {
   alcanceFinal: { pie: 2500, nave: 8000 },
   dron: { vida: 4, premio: 3, danoPie: 0.1, danoNave: 0.05 },
   // Combate aéreo (js/juego/aereo.js). espera: segundos entre oleadas · nodrizaCada: cuántas oleadas entre naves nodriza
+  //   arrastre: velocidad del jugador hasta la que los cazas compiten con sus propios motores; lo que pase de ahí los lleva consigo
+  //   colaMax y presasMax: cuántos te persiguen y cuántos huyen delante a la vez · giro: lo que pueden virar, en radianes por segundo
   aire: {
-    espera: [14, 24],
-    cazasMax: 10,
+    espera: [10, 18],
+    cazasMax: 12,
     nodrizaCada: 3,
-    caza: { vida: 18, vel: 200, dano: 0.014, bala: 430, premio: 4 },
-    as: { vida: 60, vel: 250, dano: 0.02, bala: 480, premio: 15 },
+    arrastre: 330,
+    colaMax: 2,
+    presasMax: 5,
+    caza: { vida: 22, vel: 300, giro: 1.25, dano: 0.014, bala: 430, premio: 4 },
+    as: { vida: 70, vel: 340, giro: 1.7, dano: 0.018, bala: 480, premio: 15 },
+    bombardero: { vida: 190, vel: 260, giro: 0.5, dano: 0.016, bala: 420, premio: 30 },
     cohete: { vida: 1, vel: 170, giro: 1.5, dano: 0.12, dura: 9 },
-    nodriza: { motor: 60, puente: 260, torreta: 1.6, premio: 60 },
+    // canon: cada cuánto dispara el cañón principal y cuánto avisa antes
+    nodriza: {
+      motor: 60,
+      puente: 260,
+      torreta: 1.6,
+      dano: 0.014,
+      premio: 60,
+      canon: { espera: [11, 16], carga: 2.4, dano: 0.25 },
+    },
+    // Compañeros. apuro: cada cuánto pide ayuda uno · aguanta: segundos para salvarlo
+    aliados: { cuantos: 2, dano: 0.7, alcance: 650, giro: 2.2, apuro: [14, 24], aguanta: 13, premio: 10 },
+    // Tonel evasivo. toque: margen del doble toque en milisegundos · engana: hasta dónde despista a los misiles
+    tonel: { dura: 0.6, empuje: 700, toque: 280, engana: 1000 },
+    lenta: { ritmo: 0.3, dura: 0.7 },
   },
   oleada: { primera: 40, minimo: 35, maximo: 65, dronesMax: 5 },
   // Construcciones del puesto enemigo: posición respecto a su centro, vida, tamaño y cráter al explotar

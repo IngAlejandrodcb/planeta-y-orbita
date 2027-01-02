@@ -119,7 +119,8 @@ const mmPinta = () => {
     punto(S.p, '#fff', 5, true);
   }
   if (puesto.lista.length && puesto.mundo == act_) punto(puesto.c, '#ff3b2a', 5, puesto.c.distanceTo(j.p) < radio * 6);
-  for (const d of drones) punto(d.p, '#ff3b2a', 4, true);
+  for (const a of aliados) punto(a.p, '#5aa9ff', 4, true);
+  for (const d of drones) punto(d.p, '#ff3b2a', d.pesado ? 6 : 4, true);
   if (open()) punto(beacon, '#ff6a3d', 5, true);
   x.fillStyle = '#fff';
   x.font = '600 20px Saira Semi Condensed, sans-serif';

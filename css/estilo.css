@@ -550,11 +550,60 @@ body:not(.pie) #tb .p {
   width: 46px;
   height: 46px;
   margin: -23px;
+  pointer-events: none;
+}
+#fija::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   border: 2px solid #ffb35c;
   border-radius: 6px;
   clip-path: polygon(0 0, 30% 0, 30% 100%, 70% 100%, 70% 0, 100% 0, 100% 100%, 0 100%);
+}
+/* Vida del enemigo fijado */
+#fija div {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  width: 46px;
+  height: 5px;
+  background: #0009;
+  border-radius: 2px;
+}
+#fijv {
+  display: block;
+  height: 100%;
+  background: #ffb35c;
+  border-radius: 2px;
+}
+#alarma {
+  position: fixed;
+  left: 50%;
+  top: max(23%, 138px);
+  transform: translateX(-50%);
+  background: #d6281e;
+  padding: 3px 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 16px;
+  white-space: nowrap;
   pointer-events: none;
 }
+#radio {
+  position: fixed;
+  left: 16px;
+  top: 44px;
+  max-width: min(420px, calc(100% - 220px));
+  font-size: 16px;
+  text-shadow: 0 1px 3px #000;
+  pointer-events: none;
+}
+#radio b {
+  color: #7cc4ff;
+  margin-right: 6px;
+}
+#alarma[hidden],
+#radio[hidden],
 #fija[hidden] {
   display: none;
 }

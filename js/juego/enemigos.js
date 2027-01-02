@@ -7,7 +7,7 @@ const jugador = () => {
     const u = up(P.p);
     return { p: P.p.clone().addScaledVector(u, 1.1), v: P.v.clone().addScaledVector(u, P.vr), r: 0.9 };
   }
-  return { p: S.p.clone(), v: S.land ? V() : S.v.clone(), r: 4.5 };
+  return { p: S.p.clone(), v: S.land ? V() : S.v.clone(), r: enTonel() ? 0 : 4.5 };
 };
 const herirJugador = n => {
   golpeT = 1;
@@ -55,6 +55,7 @@ matDron.emissive = new T.Color('#3a0806');
 const limpiarDrones = () => {
   for (const d of drones) scene.remove(d.m);
   limpiarAire();
+  quitarAliados();
   drones.length = balas.length = 0;
   oleada.t = COMBATE.oleada.minimo;
 };
@@ -158,7 +159,13 @@ const moverBalas = (dt, j) => {
     // Punto más cercano al jugador durante este paso
     const s = b.p.clone().sub(j.p).sub(a),
       k = Math.max(0, Math.min(1, -a.dot(s) / (s.lengthSq() || 1)));
-    if (a.addScaledVector(s, k).length() < j.r) {
+    const paso = a.addScaledVector(s, k).length();
+    // Zumbido de las que pasan cerca
+    if (mode == 'nave' && paso < 16 && !b.zum && Math.random() < 0.5) {
+      b.zum = true;
+      barrido('triangle', 900, 260, 0.12, 0.03);
+    }
+    if (paso < j.r) {
       balas.splice(i, 1);
       herirJugador(b.dano);
       if (!balas.length) return;
@@ -382,7 +389,11 @@ modulo({
           .sort((a, b) => a.p.distanceTo(j.p) - b.p.distanceTo(j.p))
           .slice(0, 4)
       : [];
-    marcasE.forEach((e, i) => (l[i] ? mark(e, l[i].p.clone().addScaledVector(up(l[i].p), l[i].r), l[i].n) : (e.hidden = true)));
+    marcasE.forEach((e, i) =>
+      l[i]
+        ? mark(e, l[i].p.clone().addScaledVector(up(l[i].p), l[i].r), l[i].tipo == 'caza' && !l[i].obj ? '' : l[i].n)
+        : (e.hidden = true),
+    );
     const lejos = puesto.c.distanceTo(j.p);
     ready && puesto.lista.length && puesto.mundo == act_ && lejos < 3000 && !l.some(e => e.tipo)
       ? mark($('m4'), puesto.c.clone().addScaledVector(up(puesto.c), 12), 'Puesto enemigo')
