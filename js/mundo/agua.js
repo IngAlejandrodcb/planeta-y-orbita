@@ -51,17 +51,17 @@ vec3 p=d*t,P=Up*(R+H)+p*.001;float q=mP.y,cv=max(-dot(d,up),.0015),px=t*mP.x,py=
 vec2 x=vec2(dot(p,mE1),dot(p,mE2)),vd=vec2(dot(d,mE1),dot(d,mE2));float sv=length(vd);vd=sv>1e-4?vd/sv:vec2(1.,0.);
 vec2 ga=vd*min(py,px*(q>2.5?40.:16.)),gb=vec2(-vd.y,vd.x)*px;
 // Viento: cambia de una región a otra y, de cerca, llega en rachas
-float reg=vn(P/95.+30.,0.)*.55+vn(P/23.+60.,0.)*.45,ra=q>.5?textureLod(marT,mUv(mG[4],x)+mG[4].zw,log2(py*.11+.01)).b:reg;
+float reg=q>.5?vn(P/95.+30.,0.)*.55+vn(P/23.+60.,0.)*.45:vn(P/40.+30.,0.),ra=q>.5?textureLod(marT,mUv(mG[4],x)+mG[4].zw,log2(py*.11+.01)).b:reg;
 float cer=1.-smoothstep(2e4,9e4,t),am1=mix(1.,.62+.76*ra,cer)*(.72+.56*reg),am0=.85+.3*reg;
 float k0=smoothstep(.1,4.,pr),k1=smoothstep(.02,1.3,pr)*.95+.05,k2=smoothstep(0.,.3,pr)*.75+.25;
 // Olas, de largas a cortas
 vec2 s=vec2(0);float v=0.,w_=0.;
-if(px<60.&&pr>.1){float w=q>1.5?mix(smoothstep(.42,.58,ra)*1.5708,.785,smoothstep(.5,2.5,px)):0.;w_=w;
+if(px<(q>.5?60.:20.)&&pr>.1){float w=q>1.5?mix(smoothstep(.42,.58,ra)*1.5708,.785,smoothstep(.5,2.5,px)):0.;w_=w;
 if(q>1.5&&t<420.){vec4 g=mG[0];float h=textureGrad(mar0,mUv(g,x)+g.zw,mUv(g,ga),mUv(g,gb)).a*4.-2.;h*=cos(w)*k0;x-=vd*h*min(sv/cv,6.)*(1.-smoothstep(150.,420.,t));}
 if(w<1.55){vec3 o=mOla(mar0,mG[0],x,ga,gb);float e=cos(w)*am0*k0;s+=o.xy*e;v+=o.z*e*e;}
 if(w>.02){vec3 o=mOla(mar0,mG[5],x,ga,gb);float e=sin(w)*am0*k0;s+=o.xy*e;v+=o.z*e*e;}}
 else v+=mV.x*am0*am0*k0*k0;
-if(px<9.){vec3 o=mOla(mar1,mG[1],x,ga,gb);float e=am1*k1;s+=o.xy*e;v+=o.z*e*e;}else v+=mV.y*am1*am1*k1*k1;
+if(px<(q>.5?9.:3.)){vec3 o=mOla(mar1,mG[1],x,ga,gb);float e=am1*k1;s+=o.xy*e;v+=o.z*e*e;}else v+=mV.y*am1*am1*k1*k1;
 if(px<1.&&q>.5){vec3 o=mOla(mar2,mG[2],x,ga,gb);float e=am1*k2;s+=o.xy*e;v+=o.z*e*e;
 if(t<45.){vec4 g=mG[2];g*=4.;vec3 c_=mOla(mar2,g,x,ga,gb);float f=(1.-smoothstep(15.,45.,t))*.55*e;s+=c_.xy*f;v+=c_.z*f*f;}}else v+=mV.z*am1*am1*k2*k2;
 v+=mV.w*am1*am1;
@@ -70,7 +70,7 @@ float ff=0.,fre=0.,de=.5,ll=1.-smoothstep(5.,26.,py);if(pr<2.6){vec2 mm=mManchas
 vec2 ex=dFdx(x),ey=dFdy(x);float px_=dFdx(pr),py_=dFdy(pr);vec2 gd=vec2(px_*ey.y-py_*ex.y,ex.x*py_-ey.x*px_)*sign(ex.x*ey.y-ex.y*ey.x);float l=length(gd);if(l>1e-9)s+=gd/l*fre*ll*(smoothstep(.86,.97,ff)*.42-exp(-ff*4.)*.1);}
 if(llu>.01){v+=llu*.012;if(t<45.){float f=(1.-smoothstep(12.,45.,t))*.55;vec2 m=mUv(mG[3],x)+mG[3].zw;vec2 o=mGotas(m,256.)+mGotas(m+.37,160.);s+=vec2(o.x*mG[3].x-o.y*mG[3].y,o.x*mG[3].y+o.y*mG[3].x)*64.*f;}}
 // Chorro de los motores al volar bajo
-float esp=0.;if(soplo.w>.01){vec2 o=x-vec2(dot(soplo.xyz,mE1),dot(soplo.xyz,mE2));float l=length(o),f=soplo.w*smoothstep(26.,3.,l);if(f>.004){float an=atan(o.y,o.x)*.15915;
+float esp=0.;if(soplo.w>.01&&q>.5){vec2 o=x-vec2(dot(soplo.xyz,mE1),dot(soplo.xyz,mE2));float l=length(o),f=soplo.w*smoothstep(26.,3.,l);if(f>.004){float an=atan(o.y,o.x)*.15915;
 float n=textureLod(marT,vec2(an*2.,l*.02-mP.w*.6)+ra,log2(py*20.+1.)).b*.3+textureLod(marT,vec2(an*9.,l*.05-mP.w*1.3),log2(py*40.+1.)).r*.3+mTex(6.,x,ga,gb).r*.4;s=s*(1.-.55*f)+o/max(l,.2)*(n-.5+.35*sin(l*2.1-mP.w*19.+n*4.))*.5*f;v+=.03*f;esp=smoothstep(.42,.85,n+f*.3-.1)*smoothstep(1.,7.,l)*f*.9;}}
 v=max(v,2e-4);float sg=sqrt(v*.5),sl=length(s);if(sl>1.3)s*=1.3/sl;
 // Normal visible: de lado solo se ven las caras de las olas que miran hacia la cámara
@@ -431,7 +431,7 @@ const marcarMar = dt => {
       .normalize();
     estelaMar.unshift({ b: act_, p: p.clone(), lado, t: 0, f: g, s: ult ? ult.s + ult.p.distanceTo(p) : 0 });
   }
-  estelaM.visible = estelaMar.length > 1 && !!U.marT.value;
+  estelaM.visible = estelaMar.length > 1 && !!U.marT.value && calidad().detalle > 0;
   if (!estelaM.visible) return;
   let n = 0;
   const poner = e => {
