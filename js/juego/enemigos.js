@@ -125,8 +125,9 @@ const moverDrones = (dt, j) => {
     f = tang(u, V(0.3, 0.8, 0.5)),
     l = V().crossVectors(f, u).normalize();
   for (let i = drones.length - 1; i >= 0; i--) {
-    const d = drones[i],
-      dist = d.p.distanceTo(j.p);
+    const d = drones[i];
+    if (!d) return; // un kamikaze acaba de derribar la nave y ya no quedan enemigos
+    const dist = d.p.distanceTo(j.p);
     if (dist > 5000 || d.nave != nave) {
       scene.remove(d.m);
       drones.splice(i, 1);

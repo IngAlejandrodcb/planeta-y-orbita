@@ -49,6 +49,7 @@ const vueloLibre = (tv, f, u, alt, agl, dt) => {
   tv.addScaledVector(f, libre * Math.min(1.5e10, 300 + 2.6 * Math.max(60, d)));
 };
 const destruirNave = () => {
+  gus = null; // si caía justo al entrar en un agujero de gusano, aparecía posada en el vacío de otro sistema
   setBody(safeB);
   S.p.copy(S.safe);
   setLand();

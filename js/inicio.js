@@ -85,6 +85,16 @@ window.juego = {
   pausa: v => (play = v),
   shown: () => shown,
 };
+// Si la tarjeta gráfica se reinicia (al suspender el equipo, por ejemplo) se pierde todo lo preparado en ella. Se guarda la partida y,
+// al volver, se recarga la página; salvo recién abierta, para no entrar en un bucle
+const sinGrafica = () => {
+  stop();
+  $('play').disabled = true;
+  $('msg').textContent =
+    'La tarjeta gráfica se ha reiniciado. Tu avance está guardado: si el juego no vuelve solo, recarga la página.';
+};
+$('c').addEventListener('webglcontextlost', sinGrafica);
+$('c').addEventListener('webglcontextrestored', () => performance.now() > 2e4 && location.reload());
 const hot = window.claude?.hot;
 hot?.snapshot?.(pack);
 hot?.ready ? hot.ready(boot) : boot(hot?.data);

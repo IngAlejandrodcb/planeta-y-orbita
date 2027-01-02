@@ -59,10 +59,7 @@ const place = t => {
   U.sh.value[1].set(pp.x, pp.y, pp.z, L ? 0.62 : 0.0001);
   const day = ss(-0.06, 0.12, e),
     air = BD[act_].air * Math.exp(-h / 8500);
-  U.af.value = 1 - ss(4e7, 9e7, h);
   U.cl.value = BD[act_].cl;
-  clouds.visible = BD[act_].cl > 0 && h < 9e7;
-  clouds.material.uniforms.cf.value = 1 - ss(3e7, 9e7, h);
   U.lamp.value = ss(0.03, -0.08, e); // la lámpara se enciende cuando el sol ya se ha puesto
   U.solc.value.set(...SISTEMAS[BD[act_].sis].luz);
   U.cie.value = BD[act_].sis * 37;

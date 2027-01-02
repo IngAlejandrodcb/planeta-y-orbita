@@ -1,9 +1,17 @@
 // BUCLE: simulación, orden de cada fotograma y resolución adaptable. No suele hacer falta tocarlo: usa modulo().
+let densidad = devicePixelRatio;
 const size = () => {
+  // Una ventana minimizada mide 0. Al cambiar de pantalla o de zoom cambia la densidad y se recalcula la nitidez
+  const w = Math.max(1, innerWidth),
+    h = Math.max(1, innerHeight);
+  if (devicePixelRatio != densidad) {
+    densidad = devicePixelRatio;
+    ratio = Math.min(densidad || 1, calidad().pixeles);
+  }
   ren.setPixelRatio(ratio);
-  ren.setSize(innerWidth, innerHeight, false);
-  cam.aspect = innerWidth / innerHeight;
-  cam.fov = fov0 = innerWidth < innerHeight ? 75 : 62;
+  ren.setSize(w, h, false);
+  cam.aspect = w / h;
+  cam.fov = fov0 = w < h ? 75 : 62;
   cam.updateProjectionMatrix();
 };
 let last = 0,
@@ -51,6 +59,7 @@ const prepararMateriales = () => {
   ren.setRenderTarget(null);
 };
 const frame = t => {
+  requestAnimationFrame(frame); // lo primero: así un fallo suelto no congela la partida
   const raw = (t - last) / 1000;
   if (play) lentoT = Math.max(0, lentoT - Math.min(0.1, raw));
   pulso += ((lentoT > 0 ? COMBATE.aire.lenta.ritmo : 1) - pulso) * Math.min(1, Math.max(0, raw) * 10);
@@ -89,5 +98,4 @@ const frame = t => {
       size();
     }
   }
-  requestAnimationFrame(frame);
 };
