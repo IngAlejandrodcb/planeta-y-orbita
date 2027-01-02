@@ -96,6 +96,7 @@ const moverSombras = () => {
     sh.map?.dispose();
     sh.map = new T.WebGLRenderTarget(lado * n, lado, { minFilter: T.NearestFilter, magFilter: T.NearestFilter });
     sh.map.scissorTest = true;
+    CASC[1] = n > 2 ? 80 : 180; // con dos zonas, la segunda abarca más
     cuentaS = 0;
   }
   dl.castShadow = on;

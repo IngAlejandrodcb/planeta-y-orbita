@@ -72,13 +72,13 @@ const sinCara = (m, viento = '') => {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float tm;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + viento);
-    // De día las hojas dejan pasar algo de luz
+    // Las hojas dejan pasar algo de luz: la del sol y, de noche, la de la lámpara del casco
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 solz;')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif(!gl_FrontFacing)normal=-normal;')
       .replace(
         '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.75,.85,.3)*solz*.55;',
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*(vec3(.75,.85,.3)*solz*.55+scas[3].rgb*.1*exp(-length(vViewPosition)/45.));',
       );
   };
   m.customProgramCacheKey = () => viento;

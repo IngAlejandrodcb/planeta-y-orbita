@@ -142,11 +142,11 @@ float w=1.-.05*float(i);s+=c*w;t+=w;}gl_FragColor=vec4(s/t,1.);}`,
 );
 
 // ---- Revelado ----
-// Curva de película AgX: los colores muy luminosos pierden saturación hasta el blanco, sin virar de tono
-const glPelicula = `vec3 pelicula(vec3 c){c=mat3(.889735,.029630,.029663,.054904,.914928,.054904,.055457,.055416,.915400)*max(c*PRE,vec3(1e-7));
+// Curva de película AgX suavizada: los colores muy luminosos pierden saturación hasta el blanco, y el fuego pasa por el amarillo
+const glPelicula = `vec3 pelicula(vec3 c){c=mat3(.936992,.016931,.016950,.031373,.951387,.031373,.031689,.031666,.951657)*max(c*PRE,vec3(1e-7));
 c=clamp((log2(c)+12.47393)/16.5,0.,1.);vec3 x=c*c,y=x*x;c=max(15.5*y*x-40.14*y*c+31.96*y-6.868*x*c+.4298*x+.1191*c-.00232,0.);
 c=pow(c*1.03,vec3(CON));c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,SAT);
-return clamp(mat3(1.128205,-.034448,-.034493,-.063832,1.098916,-.063842,-.064484,-.064439,1.098373)*c,0.,1.);}
+return clamp(mat3(1.068485,-.018402,-.018424,-.034099,1.052838,-.034102,-.034445,-.034420,1.052547)*c,0.,1.);}
 `;
 const revelar = pasada(
   glProf +
@@ -221,7 +221,7 @@ vec2 m=min(solP.xy,1.-solP.xy);s=s/9.*solP.z*smoothstep(0.,.03,min(m.x,m.y));fv=
 #endif
 gl_Position=vec4(position.xy,0.,1.);}`,
 );
-Object.assign(revelar.m.defines, { PRE: '2.65', CON: '1.56', SAT: '1.1', BLA: '.99,1.,1.03' });
+Object.assign(revelar.m.defines, { PRE: '2.65', CON: '1.56', SAT: '1.08', BLA: '.99,1.,1.03' });
 
 // ---- Acabado ----
 // Suaviza los bordes dentados (FXAA), da nitidez, separa un poco los colores hacia las esquinas y añade el grano de la película
