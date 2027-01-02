@@ -44,7 +44,7 @@ if(c.r<.01)return c;
 // Claros y grupos de nubes. De lejos se mezclan dos tamaños para que no se vea que el ruido se repite
 vec2 m=textureLod(rui,q/48.,log2(max(pie*2.,1.))).ra;if(f>0.)m=mix(m,m*.45+textureLod(rui,q.zxy/160.,log2(max(pie*.6,1.))).ra*.55,f);c.r=clamp(c.r+((m.x-.5)*.62+(m.y-.5)*.9)*mix(3.2,2.4,f)*c.r*(1.-c.r),0.,1.);
 // De lejos las nubes sueltas ya no se distinguen: se agrupan en masas de varios tamaños y en calles a lo largo del viento
-if(pie>.03){const vec3 E=vec3(.878,0.,.479);float n=textureLod(rui,(q-E*dot(q,E)*.62).yzx/21.,log2(max(pie*4.6,1.))).r;c.r=clamp(c.r+(n-.5)*smoothstep(.03,.25,pie)*.85*smoothstep(0.,.2,c.r)*(1.-c.r),0.,1.);}return c;}
+if(pie>.03&&c.r>.02){const vec3 E=vec3(.878,0.,.479);float n=textureLod(rui,(q-E*dot(q,E)*.62).yzx/21.,log2(max(pie*4.6,1.))).r;c.r=clamp(c.r+(n-.5)*smoothstep(.03,.25,pie)*.85*smoothstep(0.,.2,c.r)*(1.-c.r),0.,1.);}return c;}
 // Densidad. h: altura dentro de la capa, de 0 a 1 · roe: lo que el detalle fino le quita a los bordes. De lejos ya no se ven nubes sueltas: queda una capa más o menos espesa
 float lejN(float pie){return smoothstep(.25,1.3,pie);}
 float nubeB(vec3 q,float h,vec3 w,float pie,float roe){float te=mix(.3,1.,w.y),k=h/te,f=lejN(pie),d=0.;if(k>=1.||h<=0.)return 0.;
@@ -153,7 +153,7 @@ if(de>0.){va=0;if(pie<.3){vec3 x=GIR*p+vie;vec2 m=textureLod(rui,x/.96,log2(max(
 e=mix(e,1.-e,.75*(1.-smoothstep(.02,.16,h)));de=nubeB(q,h,w,pie,max(1.-e,.36)*.5*cal.z*(1.-smoothstep(.1,.3,pie)))*(.45+.9*e);}}
 if(de>.0002){vec3 u=normalize(p);float mu=dot(u,sun);if(!luz){luz=true;li=20.*adapta()*lightT(al,mu)*mix(1.,clamp(mu*1.5+.12,0.,1.),smoothstep(.35,2.2,pie));ci=luzCielo(mu);}
 // Sombra de la propia nube: unos pasos hacia el sol, cada vez más largos; menos donde ya casi no se ve
-vec3 so=GIR*(sun-u*mu*.28);float dl=max(.06,pie),tl=de*.05,x=0.,ns=pie>.6?2.:T<.35?min(cal.y,3.):cal.y;for(int j=0;j<6;j++){if(float(j)>=ns)break;float y=x+dl*.5,hl=(al+mu*y+y*y*(1.-mu*mu)/(2.*R)-ba)/gz;if(hl>1.)break;tl+=nubeB(q+so*y,hl,w,max(pie,dl*.25),.2)*dl;x+=dl;dl*=2.05;}
+vec3 so=GIR*(sun-u*mu*.28);float dl=max(.06,pie),tl=de*.05,x=0.,ns=pie>.35?2.:T<.55?min(cal.y,3.):cal.y;for(int j=0;j<6;j++){if(float(j)>=ns)break;float y=x+dl*.5,hl=(al+mu*y+y*y*(1.-mu*mu)/(2.*R)-ba)/gz;if(hl>1.)break;tl+=nubeB(q+so*y,hl,w,max(pie,dl*.25),.2)*dl;x+=dl;dl*=2.05;}
 float e=exp(-de*mix(24.,44.,h)*dt),k=T*(1.-e);L+=luzNube(li,ci,f1,f2,ms,tl*25.,de,h,mu,w.x)*k;zs+=tt*k;zw+=k;T*=e;}
 if(de<=0.&&fino&&++va>3)fino=false;
 t+=dt;}
