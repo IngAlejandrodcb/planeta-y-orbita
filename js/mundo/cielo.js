@@ -66,12 +66,12 @@ const viaN = new T.WebGLCubeRenderTarget(512, {
       glCara +
       `uniform vec3 n,c;float fb(vec3 p,int k,float g){float s=0.,a=.5;for(int i=0;i<k;i++){s+=a*pe(p+float(i)*13.1,0);p=p*2.07;a*=g;}return s;}
 void main(){vec3 d=rayoCara(xy),w=vec3(fb(d*3.,4,.5),fb(d*3.+20.,4,.5),fb(d*3.+40.,4,.5));float l=dot(d,n)+w.x*.05,ce=dot(d,c),q=smoothstep(-1.,1.,ce);
-float nu=.5+fb(d*7.+w,6,.6)*1.5,disco=exp(-abs(l)*mix(15.,8.,q))*mix(.28,1.,q*q),bul=exp(-(l*l*26.+(1.-ce)*7.));
+float nu=.5+fb(d*7.+w,6,.6)*1.5,disco=exp(-abs(l)*mix(15.,8.,q))*mix(.45,1.,q*q),bul=exp(-(l*l*26.+(1.-ce)*7.));
 // Polvo: una veta que parte el disco por la mitad y ramas que salen de ella
 float ra=abs(l+.02+w.y*.10),ve=smoothstep(.085,.0,ra+fb(d*9.+w*2.,6,.62)*.16),hi=smoothstep(.08,.42,fb(d*5.+w*1.5+9.,7,.64)+.12*exp(-l*l*90.))*exp(-l*l*40.);
 float pol=clamp(ve*mix(.5,.93,q)+hi*.75,0.,.95);vec3 o=(mix(vec3(.62,.74,1.),vec3(1.,.82,.58),clamp(bul*1.4+q*q*.45,0.,1.))*(disco*nu*.55+bul*(.6+.5*nu)))*mix(vec3(1),vec3(.16,.09,.05),pol);
 // Grano: cúmulos de estrellas sin resolver, y alguna nebulosa rosada
-float gr=pow(max(wo(d*90.,0),0.),7.)*.9+pow(max(wo(d*190.+7.,0),0.),8.)*.8;o*=.72+gr*1.1;o+=vec3(1.,.28,.36)*pow(max(pe(d*11.+33.,0)*1.7,0.),5.)*disco*2.2*(1.-pol);
+float gr=pow(max(wo(d*90.,0),0.),7.)*.9+pow(max(wo(d*190.+7.,0),0.),8.)*.8;o*=.72+gr*1.1;o+=vec3(1.,.28,.36)*pow(max(pe(d*11.+33.,0)*1.7,0.),5.)*disco*1.1*(1.-pol);
 o+=vec3(.5,.62,1.)*.012;gl_FragColor=vec4(sqrt(clamp(o,0.,1.)),1.);}`,
     { cara: { value: 0 }, n: { value: VIA.n }, c: { value: VIA.c } },
   );
@@ -93,8 +93,8 @@ Object.assign(U, {
 });
 // Fondo de estrellas para los rayos que curva el agujero negro; en los demás sistemas son puntos (más abajo)
 const glEstrellas = `uniform float sol;uniform vec4 bh,otr[3];uniform vec3 bn;uniform mat3 gir;uniform samplerCube via;
-vec3 lactea(vec3 d){vec3 c=textureCube(via,d*gir).rgb;return c*c*.16;}
-vec3 estrellas(vec3 d){vec3 o=textureLod(via,d*gir,0.).rgb;o*=o*.16;for(int i=0;i<2;i++){float e=i<1?170.:330.;vec3 q=d*e,c=floor(q);float r=h3(c+400.+float(i)*50.);if(r>(i<1?.985:.97))o+=exp(-dot(q-c-.5,q-c-.5)*(i<1?70.:40.))*(.3+9.*pow(fract(r*991.),9.))*mix(vec3(.6,.75,1),vec3(1,.8,.6),fract(r*77.));}return o;}
+vec3 lactea(vec3 d){vec3 c=textureCube(via,d*gir).rgb;return c*c*.8;}
+vec3 estrellas(vec3 d){vec3 o=textureLod(via,d*gir,0.).rgb;o*=o*.8;for(int i=0;i<2;i++){float e=i<1?170.:330.;vec3 q=d*e,c=floor(q);float r=h3(c+400.+float(i)*50.);if(r>(i<1?.985:.97))o+=exp(-dot(q-c-.5,q-c-.5)*(i<1?70.:40.))*(.3+9.*pow(fract(r*991.),9.))*mix(vec3(.6,.75,1),vec3(1,.8,.6),fract(r*77.));}return o;}
 // Agujero negro: sigue cada rayo de luz mientras la gravedad lo curva y suma el disco de gas que atraviesa. Unidad: radio del horizonte
 vec3 agujero(vec3 d,float ve){vec3 p=-bh.xyz,v=d;float b=dot(p,d),q=dot(p,p)-b*b,r=length(p);if(r>18.&&(b>0.||q>324.)){if(b<0.)v=normalize(d-(p-d*b)*2./q);return estrellas(v)*ve;}
 if(r>18.)p+=d*(-b-sqrt(324.-q));vec3 o=vec3(0),hv=cross(p,v);float h2=dot(hv,hv),tr=1.;bool cae=false;
@@ -109,18 +109,18 @@ full(
   glEstrellas +
     `void main(){${ray}vec3 col=vec3(0);vec2 g=shell(b,s,0.),k=shell(b,s,90.);bool hit=g.x>0.&&g.x<1e8;
 if(!hit){float day=smoothstep(-.16,.0,dot(Up,sun))*exp(-H/8.5)*min(1.,ar*3.),no=exp(-day*50.);if(bh.w>.5)col=agujero(d,no);else{float li=1.;for(int i=0;i<3;i++)li*=step(dot(d,otr[i].xyz),otr[i].w);
-col=(lactea(d)*no+vec3(.0008,.0013,.0017)*min(ar,1.)*exp(-H/120.))*li;
+col=lactea(d)*no*li;
 // Sol: el borde es más oscuro y rojizo que el centro, y el aire lo aplasta cerca del horizonte
 vec3 q=d-sun;q+=Up*dot(q,Up)*.22*smoothstep(.12,0.,dot(sun,Up))*min(ar,1.)*exp(-H/8.5);float r=length(q)/sol,w=fwidth(r);if(ms>.9&&r<1.+w)col+=vec3(1,.97,.93)*solc*300.*li*smoothstep(1.+w,1.-w,r)*(1.-vec3(.42,.55,.7)*(1.-sqrt(max(1.-r*r,0.))));
 col+=vec3(1,.95,.88)*solc*.5*pow(max(ms,0.),1500.)*li;}}else col=vec3(.01,.02,.03);
-if(k.y>0.&&ar*af>0.){vec3 e;vec3 i=scat(d,b,max(k.x,0.),hit?g.x:k.y,18,e);col=col*e+i;}gl_FragColor=vec4(mix(tone(col),ds.rgb,clamp(sk*(1.-.3*max(dot(d,Up),0.)),0.,1.)),1.);}`,
+if(k.y>0.&&ar*af>0.){vec3 e;vec3 i=scat(d,b,max(k.x,0.),hit?g.x:k.y,18,e);col=col*e+i;if(!hit&&bh.w<.5)col+=NOCHE*min(ar,1.)*exp(-H/120.);}gl_FragColor=vec4(mix(tone(col),ds.rgb,clamp(sk*(1.-.3*max(dot(d,Up),0.)),0.,1.)),1.);}`,
   {
     vertexShader: 'varying vec2 xy;void main(){xy=position.xy;gl_Position=vec4(position.xy,.9999,1.);}',
     depthWrite: false,
   },
 ).renderOrder = 10;
 // Estrellas: puntos de un par de píxeles con el brillo y el color de las reales: muy pocas brillantes y miles apenas visibles, más juntas en la Vía Láctea
-const NE = 9000,
+const NE = 14000,
   puntosE = new T.BufferGeometry();
 {
   const a = new Float32Array(NE * 3),
@@ -148,7 +148,7 @@ const NE = 9000,
     d.toArray(a, o);
     // Magnitud: cada unidad más débil hay unas tres veces más estrellas
     const m = Math.max(-1.4, 6.8 + 2.05 * Math.log10(az() + 1e-5)),
-      f = 1.9 * 10 ** (-0.4 * (m - 2)) + 0.035,
+      f = 3 * 10 ** (-0.4 * (m - 2)) + 0.075,
       t = az();
     c[o] = f * (t < 0.3 ? 0.62 + t : 1);
     c[o + 1] = f * (t < 0.3 ? 0.78 + t * 0.5 : t < 0.7 ? 0.97 : 0.97 - (t - 0.7) * 0.9);
@@ -204,24 +204,27 @@ if(t0<=0.)discard;col*=(H<90.?smoothstep(.0,.16,dot(d,Up)):1.)*mix(.42,.13,smoot
 aurora.renderOrder = 4;
 aurora.visible = false;
 // Datos del cielo que cambian en cada fotograma
-const colocarCielo = () => {
-  const s = BD[act_].sis,
-    h = C.length() - R,
-    a = V();
-  U.gir.value.setFromMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(s * 1.3, s * 2.1, 0)));
-  U.sol.value = SISTEMAS[s].sol || 0.0047;
-  U.alto.value = ren.domElement.height;
-  // El aire del mundo se ve hasta la misma distancia que el de su superficie
-  U.af.value = 1 - ss(1.5e8, 4e8, h);
-  estrellasP.visible = U.bh.value.w < 0.5;
-  let i = 0;
-  for (let b = 0; b < BD.length && i < 3; b++) {
-    if (b == act_ || BD[b].sis != s) continue;
-    a.subVectors(BP[b], BP[act_]).sub(C);
-    const d = a.length();
-    a.divideScalar(d);
-    U.otr.value[i++].set(a.x, a.y, a.z, d > BD[b].R ? Math.sqrt(1 - (BD[b].R / d) ** 2) : 2);
-  }
-  while (i < 3) U.otr.value[i++].w = 2;
-};
+let sisCielo = -1;
+const haciaM = V(),
+  colocarCielo = () => {
+    const s = BD[act_].sis;
+    if (s != sisCielo) {
+      sisCielo = s;
+      U.gir.value.setFromMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(s * 1.3, s * 2.1, 0)));
+      U.sol.value = SISTEMAS[s].sol || 0.0047;
+    }
+    U.alto.value = ren.domElement.height;
+    // El aire del mundo se ve hasta la misma distancia que el de su superficie
+    U.af.value = 1 - ss(1.5e8, 4e8, C.length() - R);
+    estrellasP.visible = U.bh.value.w < 0.5;
+    let i = 0;
+    for (let b = 0; b < BD.length && i < 3; b++) {
+      if (b == act_ || BD[b].sis != s) continue;
+      const m = haciaM.subVectors(BP[b], BP[act_]).sub(C),
+        d = m.length();
+      m.divideScalar(d);
+      U.otr.value[i++].set(m.x, m.y, m.z, d > BD[b].R ? Math.sqrt(1 - (BD[b].R / d) ** 2) : 2);
+    }
+    while (i < 3) U.otr.value[i++].w = 2;
+  };
 modulo({ dibujar: colocarCielo });
