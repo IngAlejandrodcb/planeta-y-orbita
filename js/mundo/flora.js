@@ -153,18 +153,10 @@ function crearFlora({ pn, ss, hash, hei, dirOf, colorSuelo, ribera, arbolado }, 
           for (let k = 0; k < 3; k++) {
             const t = ((h >>> (k * 7)) & 127) / 127,
               o = ((h >>> (k * 7 + 9)) & 127) / 127,
-              e = dir(u + (t - 0.5) * paso * 1.3, v + (o - 0.5) * paso * 1.3);
-            pon(
-              e,
-              hei(...e, 0) - 0.2,
-              tam(0.2 + 0.7 * t) * alto * 1.1,
-              conif ? (o < 0.5 ? 0 : 2) : o < 0.7 ? 3 : 4,
-              t,
-              1,
-              o,
-              n,
-              nv,
-            );
+              e = dir(u + (t - 0.5) * paso * 1.3, v + (o - 0.5) * paso * 1.3),
+              z = hei(...e, 0);
+            if (z <= 6 || ribera(z) < 2) continue;
+            pon(e, z - 0.2, tam(0.2 + 0.7 * t) * alto * 1.1, conif ? (o < 0.5 ? 0 : 2) : o < 0.7 ? 3 : 4, t, 1, o, n, nv);
           }
           continue;
         }

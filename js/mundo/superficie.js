@@ -153,12 +153,13 @@ float sl=1.-dot(n,up),su=va.w,x0=N0.a-.5,x1=N1.a-.5,x2=N2.a-.5,x3=N3.a-.5,x4=N4.
 float hu=vc.x+x4*.55+(N5.a-.5)*.3+x3*.5+x2*.32+x1*.16-su*.10-rug*.16+.3*(1.-smoothstep(40.,700.,rd));
 // Bosque: la misma cuenta que arbolado() en relieve.js, para que lo pintado coincida con los árboles de verdad. vc.z trae las masas
 // de árboles; donde la malla ya no llega a dibujarlas, las sustituye el ruido
-float fer=vc.z+clamp((vc.x+x4*.55+(N5.a-.5)*.3+.3*(1.-smoothstep(40.,700.,rd))-.58)*1.3,-.45,.2)+x3*1.1*smoothstep(3e4,7e4,t)+x2*1.2*smoothstep(4e3,1.1e4,t)+x1*.6;
+float fer=vc.z+clamp((vc.x+x4*.55+(N5.a-.5)*.3+.3*(1.-smoothstep(40.,700.,rd))-.58)*1.3,-.45,.2)+(x3*.85+x4*.6)*smoothstep(3e4,7e4,t)+x2*1.2*smoothstep(4e3,1.1e4,t)+x1*.6;
 // Pesos: 0 pasto, 1 hojas, 2 tierra, 3 canchal, 4 playa, 5 nieve
 float p[6];float cal_=smoothstep(-4.,4.,tem),bos=smoothstep(-.1,.28,fer)*smoothstep(-12.,-5.,tem)*(1.-smoothstep(.16,.34,sl))*smoothstep(7.,16.,alt)*(1.-smoothstep(1250.,1750.,alt+vc.z*250.));
 float ancho=30.+150.*smoothstep(60.,5.,alt),are=smoothstep(7.5,4.5,alt+x1*4.+x0*2.)+(1.-smoothstep(ancho*1.15,ancho*2.1,rd+x0*50.))*.9;
 p[0]=1.;p[1]=bos*cal_*(1.15+x0*1.2+x1*.8);p[2]=1.5*smoothstep(.34,.12,hu+x0*.35)+smoothstep(.05,.13,sl+x0*.06)*.8;p[3]=smoothstep(.10,.17,sl+x1*.08+x0*.05)*(1.2+smoothstep(900.,2000.,alt))+.8*smoothstep(.32,.5,x0+x1)*rug;
-p[4]=are*3.;p[5]=4.*smoothstep(1.5,-2.5,tem+dot(n,sun)*2.+x0*2.-su*1.5)*(1.-smoothstep(.2,.38,sl));
+p[4]=are*3.;// Desde muy arriba, la nieve acaba en jirones y no en un borde recortado
+float al_=smoothstep(1e4,8e4,t);p[5]=mix(4.,2.2,al_)*smoothstep(1.5+2.5*al_,-2.5-2.5*al_,tem+dot(n,sun)*2.+x0*2.-su*1.5+(x3*22.+x2*8.)*al_)*(1.-smoothstep(.2,.38,sl));
 float rem=smoothstep(.2,.62,vs_.y+x0*.5+x1*.3);p[2]+=rem*6.;p[3]+=rem*(3.+x0*16.);bos*=1.-rem;p[1]*=1.-rem;p[5]*=1.-rem;
 float kr=smoothstep(.17,.27,sl+x1*.10+x0*.07+(s0-.1)*.3)*(1.-min(1.,p[5]*.25)*step(sl,.3));
 int A=0,B=1;for(int i=1;i<6;i++)if(p[i]>p[A])A=i;B=A==0?1:0;for(int i=0;i<6;i++)if(i!=A&&p[i]>p[B])B=i;
