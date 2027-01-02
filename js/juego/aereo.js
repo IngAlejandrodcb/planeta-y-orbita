@@ -89,6 +89,17 @@ const TIPOS = {
     z: 5.6,
     ala: [6.3, -0.4, -1],
   },
+  kamikaze: {
+    n: 'Kamikaze',
+    g: geoCaza,
+    m: matAs,
+    e: 1.15,
+    r: 8,
+    color: '#ffd02a',
+    toberas: [0.95, -0.95],
+    z: 5.6,
+    ala: [6.3, -0.4, -1],
+  },
   bombardero: {
     n: 'Bombardero',
     g: geoBomba,
@@ -153,6 +164,7 @@ const crearCaza = (tipo, pos, desde) => {
       est: [estela(q.color, 1.4, 0.4, 1), estela(q.color, 1.4, 0.4, 1)],
     };
   if (d.pesado) ponerModo(d, 'crucero');
+  if (tipo == 'kamikaze') ponerModo(d, 'suicida');
   d.vivo = () => d.hp > 0;
   d.herir = (n, aliado) => {
     if (d.hp <= 0) return;
@@ -213,20 +225,22 @@ const derribo = (d, n, aliado) => {
       salvo = d.obj?.modo == 'apuro' ? AIRE.aliados.premio : 0,
       g = d.k.premio * x + salvo;
     inv[m] += g;
+    celebrar(d, g, x);
     if (salvo) radio(d.obj.n, una(['¡Gracias! Te debo una.', '¡Buen tiro! Me has salvado.']));
-    toast(
-      (salvo
-        ? '¡Compañero a salvo! '
-        : d.pesado
-          ? '¡Bombardero destruido! '
-          : d.as
-            ? '¡As derribado! '
-            : ['', '', 'Doble derribo. ', 'Triple derribo. ', '¡Imparable! ', '¡Leyenda del aire! '][x]) +
-        `+${g} ${MINERALES[m].n.toLowerCase()}`,
-      2,
-    );
+    // Los puntos ya saltan en pantalla: solo se avisa de lo especial
+    if (salvo || d.pesado || d.as)
+      toast(
+        (salvo ? '¡Compañero a salvo! ' : d.pesado ? '¡Bombardero destruido! ' : '¡As derribado! ') +
+          `+${g} ${MINERALES[m].n.toLowerCase()}`,
+        2,
+      );
     if (racha > 1) barrido('triangle', 440 * x, 880 * x, 0.25, 0.05);
-    if (d.as || d.pesado || (!drones.length && !nodriza)) camaraLenta();
+    if (d.jefe) {
+      estallido(d.p, 60, d.v);
+      onda(d.p, 600, 1.4, d.v);
+      gritar('¡CAYÓ EL REY ROJO!');
+    }
+    if (racha == 5 || d.as || d.pesado || (!drones.length && !nodriza)) camaraLenta();
   }
   revisarOleada();
 };
@@ -235,9 +249,9 @@ const cuantos = modo => drones.filter(d => d.nave && !d.obj && d.modo == modo).l
 const ponerModo = (d, modo) => {
   d.modo = modo;
   d.t = 0;
-  d.dura = { ataque: 10, cola: azar(7, 11), presa: azar(7, 12), fuga: azar(2, 3.5), crucero: 1e9 }[modo];
+  d.dura = { ataque: 10, cola: azar(7, 11), presa: azar(7, 12), fuga: azar(2, 3.5), crucero: 1e9, suicida: 1e9 }[modo];
   d.lado = signo();
-  d.sep = modo == 'cola' ? azar(150, 210) : azar(230, 430);
+  d.sep = modo == 'cola' ? azar(130, 190) : azar(170, 330);
   if (modo == 'fuga')
     d.dir = d.h
       .clone()
@@ -296,10 +310,23 @@ const moverCaza = (d, dt, j, dist) => {
   } else if (d.modo == 'fuga') {
     vd = d.dir.clone().multiplyScalar(k.vel * 1.3);
     if (d.t > d.dura) ponerModo(d, db > 450 ? 'ataque' : 'presa');
+  } else if (d.modo == 'suicida') {
+    // Derecho al jugador; si se pasa, da la vuelta
+    vd = rel.clone().negate().setLength(k.vel).addScaledVector(b.v, 0.9);
+    if (dist < 34 && !enTonel() && !S.land) {
+      herirJugador(k.dano);
+      golpeo = 1;
+      drones.splice(drones.indexOf(d), 1);
+      scene.remove(d.m);
+      estallido(d.p, 11, j.v);
+      onda(d.p, 90, 0.5, j.v);
+      revisarOleada();
+      return;
+    }
   } else vd = seguirA(720, Math.sin(d.t * 0.22 + d.fase) * 260, 90 + d.lado * 40, 0.6);
   // Si lo tienes en la mira, quiebra con un tonel y suelta bengalas
   const mirado = -rel.angleTo(e.f) + 0.07 > 0 && !d.obj;
-  if (!d.pesado && (d.esq -= dt) <= 0 && mirado && dist < 1000) {
+  if (!d.pesado && d.modo != 'suicida' && (d.esq -= dt) <= 0 && mirado && dist < 1000) {
     d.esq = d.as ? azar(1.6, 2.6) : azar(3, 5.5);
     d.quiebro = 0.55;
     d.dq = e.l.clone().multiplyScalar(signo()).addScaledVector(e.u, azar(-0.4, 0.9)).normalize();
@@ -339,7 +366,7 @@ const moverCaza = (d, dt, j, dist) => {
       shake = Math.max(shake, 0.3);
     }
   }
-  if (S.land) return;
+  if (S.land || d.modo == 'suicida') return;
   d.esp -= dt;
   const boca = () =>
     d.p.clone().add(
@@ -367,8 +394,15 @@ const moverCaza = (d, dt, j, dist) => {
     else disparoEnemigo(boca(), j, k.bala, k.dano, true);
   }
   if (d.as && !d.obj && (d.mis -= dt) <= 0 && dist < 1400 && dist > 220 && d.modo != 'presa') {
-    d.mis = azar(6, 9);
-    lanzarCohete(d.p, d.h.clone().multiplyScalar(200));
+    d.mis = d.jefe ? azar(3, 4.5) : azar(6, 9);
+    for (const x of d.jefe ? [-1, 0, 1] : [0])
+      lanzarCohete(
+        d.p,
+        d.h
+          .clone()
+          .multiplyScalar(200)
+          .addScaledVector(e.l, x * 160),
+      );
   }
 };
 // Proyectiles que estallan en el aire alrededor del jugador: asustan y sacuden, pero no dañan
@@ -428,6 +462,7 @@ const despistar = () => {
   if (!ya) return;
   toast('¡Esquive perfecto!', 1.5);
   rachaT = Math.max(rachaT, 5);
+  cargarFuria(0.25);
   camaraLenta();
 };
 const quitarCohete = c => {
@@ -659,13 +694,14 @@ const moverCanon = (n, dt, j, dist) => {
 const escuadrilla = (tipo, cuantas, x, y, z) => {
   for (let i = 0; i < cuantas; i++) {
     const f = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
-    ponerModo(crearCaza(tipo, [x + f * 46, y + Math.abs(f) * 7, z + Math.abs(f) * 40]), 'ataque');
+    const d = crearCaza(tipo, [x + f * 46, y + Math.abs(f) * 7, z + Math.abs(f) * 40]);
+    if (tipo != 'kamikaze') ponerModo(d, 'ataque');
   }
 };
 const oleadaAerea = n => {
   const conN = n % AIRE.nodrizaCada == 0,
     conB = n % AIRE.nodrizaCada == 2,
-    cazas = Math.min(AIRE.cazasMax, conN ? 4 : 3 + Math.ceil(n * 0.8)),
+    cazas = Math.min(AIRE.cazasMax, conN ? 4 : 5 + n),
     j = jugador();
   arrastrar(j, 1);
   const mitad = cazas > 4 ? Math.ceil(cazas / 2) : cazas;
@@ -677,16 +713,8 @@ const oleadaAerea = n => {
       crearCaza('bombardero', [azar(-300, 300), 160 + i * 70, 1700 + i * 200]);
   if (conN) crearNodriza();
   llamarEscuadron();
-  toast(
-    conN
-      ? '¡Nave nodriza! Dispara a los motores o al puente'
-      : conB
-        ? '¡Bombarderos con escolta!'
-        : n < 3
-          ? '¡Cazas enemigos! {Fuego}: disparar'
-          : '¡Cazas enemigos!',
-    3,
-  );
+  const aviso = sorpresa(n);
+  toast(conN ? '¡Nave nodriza! Dispara a los motores o al puente' : aviso, 3);
   if (aliados.length) radio(aliados[0].n, una(['Contactos al frente. ¡Vamos!', 'Los veo. Rompemos formación.', 'Te cubrimos.']));
 };
 const arrastrar = (j, k) => {

@@ -35,6 +35,7 @@ Sin compilación: `index.html` carga los archivos en orden y comparten variables
 | Extracción e inventario | `js/juego/recursos.js` |
 | Daño, vida, oleadas y puesto enemigo | `js/config/combate.js` |
 | Selección de armas, láser y misiles | `js/juego/armas.js` |
+| Furia, rachas, refuerzos y sorpresas de cada oleada | `js/juego/locura.js` |
 | Cazas, bombarderos, nave nodriza y misiles enemigos | `js/juego/aereo.js` |
 | Compañeros de escuadrón y radio | `js/juego/escuadron.js` |
 | Tonel evasivo y bengalas | `js/nave/tonel.js` |
