@@ -34,7 +34,8 @@ const matMeteoro = new T.MeshStandardMaterial({
     flatShading: true,
   }),
   // Roca, llama ancha y llama clara: miles de meteoros en tres mallas
-  MAXM = 400,
+  MAXM = 2000,
+  MAXG = 420,
   enjambreM = (g, m, n) => {
     const q = new T.InstancedMesh(g, m, n);
     q.frustumCulled = false;
@@ -47,7 +48,7 @@ const matMeteoro = new T.MeshStandardMaterial({
     enjambreM(new T.IcosahedronGeometry(1, 1), matMeteoro, MAXM),
     ...colasM.map(c => enjambreM(c.geometry, c.material, MAXM)),
   ],
-  mGolpes = enjambreM(sp(1, 14, 10), brilla('#ffffff', 1), 120);
+  mGolpes = enjambreM(sp(1, 14, 10), brilla('#ffffff', 1), MAXG);
 mGolpes.setColorAt(0, new T.Color());
 const mHaz = ['#ffffff', '#ff5a2a'].map((c, i) => {
   const m = new T.Mesh(cy(1, 1, 1, 24).translate(0, 0.5, 0), brilla(c, i ? 1.6 : 5));
@@ -109,7 +110,7 @@ const LANZAR = {
     tormenta = { c: e ? alPiso(e.p) : puntoF(), quedan: k.cantidad, h: 0, e, guiada: !!e, i: 0 };
     if (!nueva) return;
     barrido('sawtooth', 50, 160, 2.5, 0.07);
-    toast(e ? 'Lluvia de meteoros sobre el enemigo' : 'Lluvia de meteoros ×100: mira al cielo', 3);
+    toast(e ? 'Lluvia de meteoros sobre el enemigo' : 'Lluvia de meteoros ×1000: mira al cielo', 3);
   },
   orbital() {
     if (haz) return;
@@ -262,13 +263,15 @@ const moverMeteoros = dt => {
     const d = j.p.distanceTo(p) - j.r;
     if (d < m.r) herirJugador(0.25 * (1 - Math.max(0, d) / m.r));
     golpesM.push({ p, r: m.r, t: 0 });
-    if (golpesM.length > 120) golpesM.shift();
-    esquirlas(p, calm ? 1 : 4, 16, 0.5, '#ffb35c');
-    if (Math.random() < 0.35) humo(p, m.r, 1.2, BD[act_].polvo);
+    if (golpesM.length > MAXG) golpesM.shift();
     if (ruidoM <= 0) {
       ruidoM = 0.13;
       ruidoExplosion(d, m.r);
     }
+    // El polvo y las chispas, solo en unos 80 golpes por segundo
+    if (Math.random() > 80 / k.tasa) continue;
+    esquirlas(p, calm ? 1 : 4, 16, 0.5, '#ffb35c');
+    if (Math.random() < 0.35) humo(p, m.r, 1.2, BD[act_].polvo);
   }
 };
 const moverFinales = dt => {
