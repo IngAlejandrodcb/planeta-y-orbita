@@ -55,7 +55,7 @@ const colocarMarcas = (() => {
         for (const p of PASOS) {
           const y = m.y + p * ALTO,
             c = d ? [m.x - largo, y - 8, m.x - 9, y + 8] : [m.x + 9, y - 8, m.x + largo, y + 8];
-          let n = Math.abs(p) + (d != m.dcha ? 1.5 : 0) + (p != s.meta ? 0.7 : 0) + (d != s.lado ? 1.2 : 0);
+          let n = Math.abs(p) + (d != m.dcha ? 1.5 : 0) + (p != s.meta ? 1.5 : 0) + (d != s.lado ? 2.5 : 0);
           if (c[0] < 4 || c[2] > innerWidth - 4 || c[1] < 2 || c[3] > innerHeight - 2) n += 40;
           for (const f of fijos) if (pisa(c, f)) n += f[4];
           for (const h of hechos) if (pisa(c, h)) n += h[4];

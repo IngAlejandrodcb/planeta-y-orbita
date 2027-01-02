@@ -82,8 +82,13 @@ const ui = dt => {
   document.body.classList.toggle('vuela', !L && !S.land);
   document.body.classList.toggle('con-cintas', cin);
   $('obj').textContent = tx(goalT());
-  // La radio va debajo del objetivo, ocupe lo que ocupe
-  if (!$('radio').hidden) $('radio').style.top = $('obj').offsetTop + $('obj').offsetHeight + 4 + 'px';
+  // La radio va debajo del objetivo, ocupe lo que ocupe. En un móvil vertical, debajo de los datos; y calla si hay un aviso
+  if (!$('radio').hidden) {
+    const t = esTactil(),
+      e = $(t && innerWidth < innerHeight ? 'hud' : 'obj');
+    $('radio').style.top = e.offsetTop + e.offsetHeight + 4 + 'px';
+    $('radio').style.visibility = t && $('tip').textContent ? 'hidden' : '';
+  }
   const p = L ? P.p : S.p,
     a = p.length() - R,
     g = gr0(up(p));
