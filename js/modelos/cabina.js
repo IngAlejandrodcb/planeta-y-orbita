@@ -38,14 +38,23 @@ const cabina = (() => {
       m = [],
       l = [],
       ix = [],
+      ixF = [], // triángulos de las piezas menudas, que la calidad baja no dibuja
       a = V(),
       b = V(),
       NM = new T.Matrix3(),
       pila = [];
-    let M = new T.Matrix4();
+    let M = new T.Matrix4(),
+      destino = ix;
     const g = {
       p,
       ix,
+      ixF,
+      fino(f) {
+        const antes = destino;
+        destino = ixF;
+        f();
+        destino = antes;
+      },
       // Dibuja f con los ejes movidos y girados
       en(x, y, z, rx, ry, rz, f) {
         pila.push(M);
@@ -78,7 +87,7 @@ const cabina = (() => {
           z2 = q(h, 2) - q(i, 2),
           s = c => n[i * 3 + c] + n[j * 3 + c] + n[h * 3 + c],
           d = (y1 * z2 - z1 * y2) * s(0) + (z1 * x2 - x1 * z2) * s(1) + (x1 * y2 - y1 * x2) * s(2);
-        d < 0 ? ix.push(i, h, j) : ix.push(i, j, h);
+        d < 0 ? destino.push(i, h, j) : destino.push(i, j, h);
       },
       c(i, j, h, o) {
         g.t(i, j, h);
@@ -311,7 +320,8 @@ const cabina = (() => {
         q.setAttribute('pint', new T.BufferAttribute(new Uint8Array(k.map(Math.round)), 4, true));
         q.setAttribute('mate', new T.BufferAttribute(new Uint8Array(m.map(Math.round)), 4, true));
         q.setAttribute('lam', new T.Float32BufferAttribute(l, 2));
-        q.setIndex(ix);
+        q.setIndex(ix.concat(ixF));
+        q.userData.grueso = ix.length;
         return q;
       },
     };
@@ -486,7 +496,7 @@ const cabina = (() => {
   const placa = (g, w, h, f, q, dibuja, mandos, { r = 0.002, dens = 1500, des = 0.8 } = {}) => {
     const lam = hoja(w - 2 * r, h - 2 * r, dibuja, dens);
     g.en(0, 0, -f / 2, 0, 0, 0, () => g.caja(w, h, f, r, q, { lam, frente: con(q, LAMINA), des, fondo: false }));
-    mandos?.((x, y, fn) => g.en(x / 1000 - w / 2 + r, h / 2 - r - y / 1000, 0, 0, 0, 0, fn));
+    mandos?.((x, y, fn) => g.fino(() => g.en(x / 1000 - w / 2 + r, h / 2 - r - y / 1000, 0, 0, 0, 0, fn)));
   };
   // ---- Mandos ----
   const interruptor = (g, a = 0.42) => {
@@ -771,7 +781,7 @@ const cabina = (() => {
         );
       for (const t of [1, -1])
         g.en(s * (w / 2 + b / 2), t * (h / 2 + b / 2), 0.0075, 0, 0, 0, () =>
-          t > 0 ? perilla(g, 0.0046, 0.008, s) : pulsador(g, 0.0028, 0.0022, ACEROM),
+          g.fino(() => (t > 0 ? perilla(g, 0.0046, 0.008, s) : pulsador(g, 0.0028, 0.0022, ACEROM))),
         );
     }
   };
@@ -862,7 +872,7 @@ const cabina = (() => {
     for (const v of [0.035, 0.05])
       for (let i = 0; i < 60; i++) {
         const q = u => P(visera((u / 60) * 1.9 - 0.95, v)).add(V(0, 0.0006, 0));
-        g.barrido([q(i), q(i + 0.62)], perfilRedondo(0.0009, 3), HILO, { tapas: false });
+        g.fino(() => g.barrido([q(i), q(i + 0.62)], perfilRedondo(0.0009, 3), HILO, { tapas: false }));
       }
     // ---- Ceja: testigos y pantalla estrecha ----
     g.en(0, -0.1955, -0.6055, -0.28, 0, 0, () => {
@@ -1281,14 +1291,16 @@ const cabina = (() => {
       { tapas: false },
     );
     const remache = (q = ACEROM) =>
-      g.torno(
-        [
-          [0.0042, 0],
-          [0.0032, 0.0018],
-          [0, 0.0022],
-        ],
-        7,
-        q,
+      g.fino(() =>
+        g.torno(
+          [
+            [0.0042, 0],
+            [0.0032, 0.0018],
+            [0, 0.0022],
+          ],
+          7,
+          q,
+        ),
       );
     // Tornillos del arco, en la cara que mira al piloto, y del carril
     for (let i = 2; i < 47; i += 3) {
@@ -1419,8 +1431,8 @@ const cabina = (() => {
         t => ca.getPointAt(t).toArray(),
         t => 0.088 - 0.03 * t - 0.012 * Math.max(0, t - 0.6) + 0.004 * rodilla(t),
         t => 0.35 + 0.9 * rodilla(t) + 0.5 * Math.exp(-((t / 0.14) ** 2)) + 0.5 * Math.exp(-(((t - 0.95) / 0.1) ** 2)),
-        20,
-        46,
+        18,
+        42,
         MANGA,
         0.92,
       );
@@ -1771,11 +1783,6 @@ const cabina = (() => {
   const cabF = `uniform sampler2D lamina,grano,pant;uniform highp sampler3D vol;uniform highp sampler2DShadow solM;
 uniform mat4 solP;uniform mat3 cabV;uniform vec3 solC,rebote,vMin,vTam,luz[${TESTIGOS.length + 1}],brilloP[3];uniform vec4 noche;uniform int tomas;uniform sampler2D nube;
 varying vec4 vPi,vMa;varying vec2 vLa;varying vec3 vO,vOn,vC,vCn;
-#ifdef SENCILLO
-#define GRA(t,u,a,b) textureGrad(t,u,vec2(max(length(a),length(b))*.8,0.),vec2(0.,max(length(a),length(b))*.8))
-#else
-#define GRA textureGrad
-#endif
 vec4 cieloC(vec3 p){vec4 a=texture(vol,(p-vMin)/vTam);return vec4(a.x,a.yzw-.5);}
 float solCab(vec3 p,vec3 n,vec4 a){float s=smoothstep(.15,.7,a.x+3.*dot(a.yzw,solC));
 if(tomas==0)return s;vec3 q=(solP*vec4(p+n*.0035,1.)).xyz*.5+.5;if(any(greaterThan(abs(q-.5),vec3(.495))))return s;q.z-=.0009;
@@ -1788,6 +1795,29 @@ vec3 foco(vec3 p,vec3 n,vec3 l,vec3 d,vec3 c){vec3 v=l-p;float q=dot(v,v);v/=sqr
   // lo que queda detrás del tablero. Lo que está a menos de 35 cm del ojo sí la escribe, para que no lo corte el plano cercano.
   const PROF_V = 'gl_Position.z=.3026*(4.*gl_Position.w-1.)*logDepthBufFC-gl_Position.w;',
     PROF_F = '{float w=vFragDepth-1.;gl_FragDepth=(w<.35?.9886*w:.3026*(4.-1./w))*logDepthBufFC*.5;}';
+  const deNoche = `if(noche.y>0.){vec3 f=vec3(.62,.8,1.)*noche.y*.2;irradiance+=(foco(vC,cN,vec3(-.3,-.2,-.6),vec3(0,-.8,-.6),f)+foco(vC,cN,vec3(.3,-.2,-.6),vec3(0,-.8,-.6),f)
++foco(vC,cN,vec3(-.52,-.19,-.35),vec3(.3,-.95,0),f*1.3)+foco(vC,cN,vec3(.52,-.19,-.35),vec3(-.3,-.95,0),f*1.3))*(.3+.7*am.x);
+if(tp!=7){${PANT.map((q, i) => `irradiance+=foco(vC,cN,${gl3(q.p)},${gl3(q.n)},brilloP[${i}]*noche.z*.05);`).join('')}}}`;
+  // Luz de la calidad baja: un sol y un ambiente, sin las cuentas completas de reflejos
+  const luzSencilla = `
+#ifdef SENCILLO
+{vec3 cN=normalize(vCn)*faceDirection,vd=normalize(vViewPosition);vec4 am=cieloC(vC+cN*.047);float vi=pow(clamp(am.x+2.*dot(am.yzw,cN),0.,1.),.72);
+vec3 irradiance=ambientLightColor*vi*1.7+rebote*(.4+.6*am.x)*(.7-.3*cN.y),amb=vec3(0),F0=material.specularColor;
+#if NUM_HEMI_LIGHTS>0
+irradiance+=getHemisphereLightIrradiance(hemisphereLights[0],normal)*vi*1.7;
+#endif
+#ifdef USE_ENVMAP
+amb=getIBLIrradiance(normalize(cabV*normalize(am.yzw+cN*.1)))*vi*1.7;
+#endif
+#if NUM_DIR_LIGHTS>0
+vec3 ld=directionalLights[0].direction,hh=normalize(ld+vd),sol=directionalLights[0].color*max(dot(normal,ld),0.)*.9*texture(nube,vec2(.5)).r*solCab(vC,cN,am);
+float a2=material.roughness*material.roughness;a2*=a2;float nh=max(dot(normal,hh),0.),lh=max(dot(ld,hh),.1),de=nh*nh*(a2-1.)+1.;
+reflectedLight.directDiffuse=sol*RECIPROCAL_PI*material.diffuseColor;reflectedLight.directSpecular=sol*F0*a2/(4.*PI*de*de*lh*lh*(material.roughness+.5));
+#endif
+${deNoche}
+reflectedLight.indirectDiffuse=(irradiance+amb)*RECIPROCAL_PI*material.diffuseColor;reflectedLight.indirectSpecular=(amb*.3+rebote*.12)*F0;}
+#else
+`;
   const vestir = (m, pant, cerca = false) => {
     m.customProgramCacheKey = () => 'cabina' + cerca;
     m.onBeforeCompile = s => {
@@ -1807,22 +1837,20 @@ vec3 foco(vec3 p,vec3 n,vec3 l,vec3 d,vec3 c){vec3 v=l-p;float q=dot(v,v);v/=sqr
         .replace('#include <common>', '#include <common>\n' + cabF)
         .replace(
           '#include <color_fragment>',
-          `int tp=int(vMa.z*255.+.5);vec3 an=abs(vOn),ex_=dFdx(vO),ey_=dFdy(vO);vec2 q_,qx_,qy_;
-if(an.y>an.x&&an.y>an.z){q_=vO.xz;qx_=ex_.xz;qy_=ey_.xz;}else if(an.x>an.z){q_=vO.zy;qx_=ex_.zy;qy_=ey_.zy;}else{q_=vO.xy;qx_=ex_.xy;qy_=ey_.xy;}
-vec4 gA=GRA(grano,q_*3.1,qx_*3.1,qy_*3.1),la_=vec4(0);
+          `int tp=int(vMa.z*255.+.5);vec3 an=abs(vOn);vec2 q_=an.y>an.x&&an.y>an.z?vO.xz:an.x>an.z?vO.zy:vO.xy;
+vec4 gA=texture2D(grano,q_*3.1),la_=vec4(0);
 #ifdef SENCILLO
 vec4 gB=gA;
 #else
-vec4 gB=textureGrad(grano,q_*12.7+.37,qx_*12.7,qy_*12.7);
+vec4 gB=texture2D(grano,q_*12.7+.37);
 #endif
-
 vec3 bas=vPi.rgb*vPi.rgb;float ru=vMa.x,me=vMa.y,ma_=gA.b*.62+gB.b*.38,alt_=0.;
-if(tp==4||tp==5)la_=GRA(lamina,vLa,dFdx(vLa)*.6,dFdy(vLa)*.6);
+if(tp==4||tp==5)la_=texture2D(lamina,vLa,-.7);
 if(tp==0||tp==4){bas*=.8+.4*ma_;float d=ma_-.8+vPi.a*.27;vec3 im=vec3(.16,.17,.07);
 bas=bas*(1.-la_.a)+la_.rgb*(.78+.44*ma_);bas=mix(bas,bas*1.4+.02,gA.g*.45);
 bas=mix(bas,im,smoothstep(-.035,-.005,d));float c=smoothstep(0.,.02,d);bas=mix(bas,vec3(.43,.44,.45)*(.7+.6*gB.r),c);me=mix(me,.9,c);ru=mix(ru+.2*(ma_-.5)-.16*gA.g,.36,c);alt_=gB.r*.00016-c*.0002;}
 else if(tp==1){ru=clamp(ru+.45*(ma_-.5),.05,1.);bas*=.8+.4*ma_;alt_=gB.r*.00006;}
-else if(tp==2){float t=GRA(grano,q_*9.,qx_*9.,qy_*9.).a;bas*=(.72+.38*t)*(.78+.44*ma_);alt_=t*.0004+gA.b*.0016;}
+else if(tp==2){float fib=texture2D(grano,q_*9.).a;bas*=(.72+.38*fib)*(.78+.44*ma_);alt_=fib*.0004+gA.b*.0016;}
 else if(tp==3){bas*=.66+.5*gB.r;ru=clamp(ru+.5*(ma_-.5),.12,1.);bas=mix(bas,vec3(.1,.09,.07),smoothstep(.6,.8,ma_)*.5);}
 else if(tp==5){bas=bas*(1.-la_.a*.5)+la_.a*.11;ru=clamp(ru+.3*(ma_-.5),.1,1.);}
 else if(tp==7){bas=vec3(.006,.007,.008);ru=.13+.5*max(ma_-.52,0.);}
@@ -1847,19 +1875,21 @@ normal=normalize(abs(de)*normal-sign(de)*(dFdx(alt_)*r1+dFdy(alt_)*r2));}
 else if(tp==5)totalEmissiveRadiance+=luz[int(vMa.w*255.+.5)]*(la_.a+.012);
 else if(tp==7){vec3 c=texture2D(pant,vLa,-.8).rgb;totalEmissiveRadiance+=c*noche.z;}`,
         )
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n#endif')
         .replace(
           '#include <lights_fragment_begin>',
           // La lámpara del casco, si la hay, no alumbra dentro de la cabina
-          T.ShaderChunk.lights_fragment_begin
-            .replace('scas[3].w>0.', 'false')
-            .replace(
-              'IncidentLight directLight;',
-              'IncidentLight directLight;vec3 nG=normalize(vCn);vec4 am=cieloC(vC+nG*.047);float soC=.9*texture(nube,vec2(.5)).r*solCab(vC,nG,am);',
-            )
-            .replace(
-              'getDirectionalLightInfo( directionalLight, directLight );',
-              'getDirectionalLightInfo( directionalLight, directLight );directLight.color*=soC;',
-            ),
+          luzSencilla +
+            T.ShaderChunk.lights_fragment_begin
+              .replace('scas[3].w>0.', 'false')
+              .replace(
+                'IncidentLight directLight;',
+                'IncidentLight directLight;vec3 nG=normalize(vCn);vec4 am=cieloC(vC+nG*.047);float soC=.9*texture(nube,vec2(.5)).r*solCab(vC,nG,am);',
+              )
+              .replace(
+                'getDirectionalLightInfo( directionalLight, directLight );',
+                'getDirectionalLightInfo( directionalLight, directLight );directLight.color*=soC;',
+              ),
         )
         .replace(
           '#include <lights_fragment_maps>',
@@ -1867,17 +1897,11 @@ else if(tp==7){vec3 c=texture2D(pant,vLa,-.8).rgb;totalEmissiveRadiance+=c*noche
 irradiance*=vi*1.7;
 #ifdef USE_ENVMAP
 iblIrradiance+=getIBLIrradiance(normalize(cabV*normalize(am.yzw+cN*.1)))*vi*1.7;
-#ifndef SENCILLO
 vec3 rC=reflect(-geometryViewDir,normal)*cabV;float vr=smoothstep(.05,.75,am.x+3.*dot(am.yzw,rC));
 radiance+=getIBLRadiance(geometryViewDir,normal,material.roughness)*vr+rebote*.12*(1.-vr);
-#else
-radiance+=iblIrradiance*.3+rebote*.12;
-#endif
 #endif
 irradiance+=rebote*(.4+.6*am.x)*(.7-.3*cN.y);
-if(noche.y>0.){vec3 f=vec3(.62,.8,1.)*noche.y*.2;irradiance+=(foco(vC,cN,vec3(-.3,-.2,-.6),vec3(0,-.8,-.6),f)+foco(vC,cN,vec3(.3,-.2,-.6),vec3(0,-.8,-.6),f)
-+foco(vC,cN,vec3(-.52,-.19,-.35),vec3(.3,-.95,0),f*1.3)+foco(vC,cN,vec3(.52,-.19,-.35),vec3(-.3,-.95,0),f*1.3))*(.3+.7*am.x);
-if(tp!=7){${PANT.map((q, i) => `irradiance+=foco(vC,cN,${gl3(q.p)},${gl3(q.n)},brilloP[${i}]*noche.z*.05);`).join('')}}}`,
+${deNoche}`,
         );
     };
     return m;
@@ -1975,7 +1999,7 @@ gl_FragColor=vec4(c,.05+.1*F+(a.a+b.a)*.03);}`,
       cercana = vestir(new T.MeshStandardMaterial(), { value: null }, true);
     const pon = (k, m, sombra = true, ver = true, material = base) => {
       const q = new T.Mesh(m.cerrar(), material);
-      triangulos += m.ix.length / 3;
+      triangulos += (m.ix.length + m.ixF.length) / 3;
       q.castShadow = q.receiveShadow = false;
       if (ver) grupo.add(q);
       piezas[k] = [q];
@@ -2007,7 +2031,8 @@ gl_FragColor=vec4(c,.05+.1*F+(a.a+b.a)*.03);}`,
           .add(V(a * 0.05, 0.9, -0.9).multiplyScalar(0.055 * Math.sin(Math.PI * k) * cose(a)))
           .toArray();
       };
-    v.rejilla(48, 40, cub, NEGRO, { lado: -1 });
+    v.rejilla(40, 12, cub, NEGRO, { lado: -1 });
+    triangulos += v.ix.length / 3;
     const vid = new T.Mesh(v.cerrar(), cristalM);
     vid.renderOrder = 60;
     grupo.add(vid);
@@ -2176,10 +2201,13 @@ gl_FragColor=vec4(c,.05+.1*F+(a.a+b.a)*.03);}`,
     piezas.vidrio[0].visible = !!e.sombras || heatV > 0.03;
     if (!e.sombras != sencillo) {
       sencillo = !e.sombras;
+      UC.grano.value.anisotropy = sencillo ? 1 : 4;
+      UC.grano.value.needsUpdate = true;
       grupo.traverse(m => {
         if (!m.material?.isMeshStandardMaterial) return;
         sencillo ? (m.material.defines.SENCILLO = 1) : delete m.material.defines.SENCILLO;
         m.material.needsUpdate = true;
+        m.geometry.setDrawRange(0, sencillo ? m.geometry.userData.grueso : Infinity);
       });
     }
   };

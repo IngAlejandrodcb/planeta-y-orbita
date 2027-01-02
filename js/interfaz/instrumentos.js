@@ -748,7 +748,7 @@ float seg(vec2 p,vec2 a,vec2 b){vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,
 void main(){
 vec2 m=vec2(.15,.16),r=abs(vQ)-m+.018;float bo=length(max(r,0.))+min(max(r.x,r.y),0.)-.018;float ap=fwidth(bo);if(bo>0.)discard;
 vec3 v=vC-ojo,d=normalize(v);vec2 t=v.xy/-v.z,g=t*GR;pxg=length(fwidth(g))*.62;
-float k=0.;
+float k=0.,so=0.;
 if(ver>0.){
 vec3 h=d*hz;float e=asin(clamp(h.y,-1.,1.))*GR,az=atan(h.x,h.z);vec3 fv=normalize(vec3(vec.xy,-1.))*hz;float da=az-atan(fv.x,fv.z);da-=6.2831853*floor(da/6.2831853+.5);
 float x=da*cos(e/GR)*GR,ax_=abs(x),q=floor(e/5.+.5),y=e-q*5.;
@@ -770,12 +770,13 @@ if(pal.z>0.){vec2 a=abs(g);k=max(k,seg(a,vec2(.9),vec2(1.9))*pal.z*1.6);}
 // Blanco fijado: recuadro, rombo y vida
 if(obj.z>0.){vec2 p=g-obj.xy*GR,a=abs(p);float s=obj.z;k=max(k,max(lin(a.x-s,.045)*step(a.y,s)*step(s*.45,a.y),lin(a.y-s,.045)*step(a.x,s)*step(s*.45,a.x)));k=max(k,lin(a.x+a.y-s*.62,.03));
 vec2 b=p-vec2(0,-s-.5);if(abs(b.y)<.16&&abs(b.x)<s)k=max(k,b.x<s*(2.*obj.w-1.)?1.:.25);}
-vec2 uv=vec2(t.x/${(VIS.x * 2).toFixed(3)}+.5,(t.y+${(-VIS.y0).toFixed(3)})/${(VIS.y1 - VIS.y0).toFixed(3)});if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.)k=max(k,texture(tex,uv,-.8).a);}
+vec2 uv=vec2(t.x/${(VIS.x * 2).toFixed(3)}+.5,(t.y+${(-VIS.y0).toFixed(3)})/${(VIS.y1 - VIS.y0).toFixed(3)});if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){k=max(k,texture(tex,uv,-.8).a);so=texture(tex,uv,2.6).a;}}
 vec3 c=vec3(.05,1.,.2)*k*bri;
 // Cristal: canto luminoso, reflejo del tablero y polvo al sol
 float ca=smoothstep(-.0032,-.0008,bo),cn=abs(d.z);vec4 a=texture(aran,vQ*2.9);vec3 dd=solC-d;float l=length(dd),an=atan(a.g*2.-1.,a.r*2.-1.)*.5,o=dot(normalize(dd.xy),vec2(cos(an),-sin(an)));
 c+=luzS*(a.b*exp(-o*o*26.)*(exp(-l*2.6)*.3+.006)+a.a*(.008+.25*exp(-l*3.5))*.12)+(rebote*.16+vec3(.0015,.004,.003))*(.35+vec3(.7,1.5,1.1)*ca*3.);
-gl_FragColor=vec4(c,min(.95,.1+ca*.45+k*.62));}`,
+// Con mucha luz fuera, el cristal se oscurece un poco y más alrededor de las cifras
+gl_FragColor=vec4(c,min(.95,.1+(bri-.28)*(.08+.34*so)+ca*.45+k*.7));}`,
   });
   const visorT = p =>
     pagina(
@@ -816,7 +817,8 @@ gl_FragColor=vec4(c,min(.95,.1+ca*.45+k*.62));}`,
             const a = X(0) + (i * 5 - D.rumbo) * gr,
               n = (((i * 5) % 360) + 360) % 360;
             raya(x, c, 2, a, yr + 14, a, yr + (i % 2 ? 20 : 25));
-            if (i % 2 == 0)
+            // Un número cortado por el borde se leería mal
+            if (i % 2 == 0 && Math.abs(a - X(0)) < X(7) - X(0) - 14)
               txt(x, { 0: 'N', 90: 'E', 180: 'S', 270: 'O' }[n] || String(n / 10).padStart(2, '0'), a, yr, 22, c, 'center');
           }
         });
