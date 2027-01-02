@@ -37,7 +37,7 @@ const { man, jet, huesos, HUESOS, lanzador, lanzador1, manchaTraje } = (() => {
   }
   // ---- Formas ----
   // Caja de bordes redondeados: e cerca de 0.2 es una caja y 1, una esfera aplastada
-  const caja = (rx, ry, rz, e = 0.35, a = 20, b = 12) => {
+  const caja = (rx, ry, rz, e = 0.35, a = 18, b = 10) => {
     const p = [],
       n = [],
       ix = [],
@@ -90,18 +90,34 @@ const { man, jet, huesos, HUESOS, lanzador, lanzador1, manchaTraje } = (() => {
       );
   };
   // Junta mallas con color y peso de cada hueso en una sola
-  const juntar = () => ({ p: [], n: [], c: [], si: [], sw: [], ix: [] });
-  const cerrar = (d, m) => {
+  const juntar = () => ({ p: [], n: [], c: [], u: [], q: [], si: [], sw: [], ix: [], i2: [] });
+  // Aspereza y metal de cada color de las piezas rígidas
+  const acabado = {
+      [BLANCO]: [0.34, 0],
+      [GRIS]: [0.5, 0.15],
+      [OSCURO]: [0.6, 0.05],
+      [GOMA]: [0.9, 0],
+      [NARANJA]: [0.42, 0],
+      [METAL]: [0.3, 1],
+    },
+    polvoEn = y => ss(0.62, 0.04, y);
+  // q: aspereza, metal y cuánto polvo del suelo recoge · nombre: para la luz ya calculada
+  const cerrar = (d, m, nombre, fija) => {
     const g = new T.BufferGeometry();
     for (const [k, v, t] of [
       ['position', d.p, 3],
       ['normal', d.n, 3],
       ['color', d.c, 3],
-      ['skinWeight', d.sw, 4],
+      ['uv', d.u, 2],
+      ['acaT', d.q, 3],
+      ...(fija ? [] : [['skinWeight', d.sw, 4]]),
     ])
       g.setAttribute(k, new T.Float32BufferAttribute(v, t));
+    FORJA.aligera(g, d.ix, d.i2, 0);
+    const ao = FORJA.ocluye(g, nombre) || new Uint8Array(d.p.length / 3).fill(255);
+    g.setAttribute('oclu', new T.BufferAttribute(ao, 1, true));
+    if (fija) return new T.Mesh(g, m);
     g.setAttribute('skinIndex', new T.Uint16BufferAttribute(d.si, 4));
-    g.setIndex(d.ix);
     const q = new T.SkinnedMesh(g, m);
     q.frustumCulled = false;
     return q;
@@ -118,16 +134,33 @@ const { man, jet, huesos, HUESOS, lanzador, lanzador1, manchaTraje } = (() => {
       i = nombres.indexOf(hueso);
     for (const v of g.attributes.position.array) d.p.push(v);
     for (const v of g.attributes.normal.array) d.n.push(v);
+    const [as, me] = acabado[hex] || [0.5, 0],
+      Q = g.attributes.position,
+      N_ = g.attributes.normal;
     for (let q = 0; q < n; q++) {
+      const ax = Math.abs(N_.getX(q)),
+        ay = Math.abs(N_.getY(q)),
+        az = Math.abs(N_.getZ(q));
+      // Coordenadas en metros, mirando por el eje que más se parece a la normal
+      if (ay > ax && ay > az) d.u.push(Q.getX(q), Q.getZ(q));
+      else if (ax > az) d.u.push(Q.getZ(q), Q.getY(q));
+      else d.u.push(Q.getX(q), Q.getY(q));
+      d.q.push(as, me, polvoEn(Q.getY(q)));
       d.c.push(k.r, k.g, k.b);
       d.si.push(i, 0, 0, 0);
       d.sw.push(1, 0, 0, 0);
     }
-    for (let q = 0; q < (g.index ? g.index.count : n); q++) d.ix.push(b + (g.index ? g.index.array[q] : q));
+    g.computeBoundingSphere();
+    for (let q = 0; q < (g.index ? g.index.count : n); q++) {
+      const v = b + (g.index ? g.index.array[q] : q);
+      d.ix.push(v);
+      if (g.boundingSphere.radius > 0.019) d.i2.push(v);
+    }
   };
   // Tubo de tela de arriba abajo. perfil(y) → [rx, rz, x, z]; peso(y) → [hueso, hueso, parte del segundo]; arruga(y, ángulo) en metros
-  const tubo = (d, y0, y1, perfil, peso, tono, arruga, seg = 24) => {
+  const tubo = (d, y0, y1, perfil, peso, tono, arruga, seg = 24, polvo = polvoEn) => {
     const n = Math.round(Math.abs(y1 - y0) / 0.007),
+      vuelta = (perfil((y0 + y1) / 2)[0] + perfil((y0 + y1) / 2)[1]) * Math.PI,
       g = new T.BufferGeometry(),
       p = [],
       ix = [],
@@ -136,28 +169,48 @@ const { man, jet, huesos, HUESOS, lanzador, lanzador1, manchaTraje } = (() => {
       const y = y0 + ((y1 - y0) * i) / n,
         [rx, rz, x, z] = perfil(y),
         [h1, h2, w] = peso(y);
-      for (let j = 0; j < seg; j++) {
+      // La primera columna se repite al final para cerrar las coordenadas de la tela
+      for (let j = 0; j <= seg; j++) {
         const a = (j / seg) * 2 * Math.PI,
           r = arruga(y, a),
           k = color(tono(y, a));
         p.push(x + Math.cos(a) * (rx + r), y, z + Math.sin(a) * (rz + r));
+        d.u.push((j / seg) * vuelta, y);
+        d.q.push(0.88, 0, polvo(y));
         d.c.push(k.r, k.g, k.b);
         d.si.push(nombres.indexOf(h1), nombres.indexOf(h2), 0, 0);
         d.sw.push(1 - w, w, 0, 0);
-        if (i < n) {
-          const q = i * seg + j,
-            s = i * seg + ((j + 1) % seg);
-          if (y1 < y0) ix.push(q, s, q + seg, s, s + seg, q + seg);
-          else ix.push(q, q + seg, s, s, q + seg, s + seg);
+        if (i < n && j < seg) {
+          const q = i * (seg + 1) + j,
+            e = q + seg + 1;
+          if (y1 < y0) ix.push(q, q + 1, e, q + 1, e + 1, e);
+          else ix.push(q, e, q + 1, q + 1, e, e + 1);
         }
       }
     }
     g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
     g.setIndex(ix);
     g.computeVertexNormals();
+    const N_ = g.attributes.normal;
+    for (let i = 0; i <= n; i++) {
+      const q = i * (seg + 1),
+        v = V()
+          .fromBufferAttribute(N_, q)
+          .add(V().fromBufferAttribute(N_, q + seg))
+          .normalize();
+      for (const k of [q, q + seg]) N_.setXYZ(k, v.x, v.y, v.z);
+    }
     for (const v of p) d.p.push(v);
     for (const v of g.attributes.normal.array) d.n.push(v);
     for (const v of ix) d.ix.push(b + v);
+    // Versión ligera: una de cada dos filas y columnas
+    for (let i = 0; i < n; i += 2)
+      for (let j = 0; j < seg; j += 2) {
+        const q = b + i * (seg + 1) + j,
+          e = b + Math.min(n, i + 2) * (seg + 1) + j;
+        if (y1 < y0) d.i2.push(q, q + 2, e, q + 2, e + 2, e);
+        else d.i2.push(q, e, q + 2, q + 2, e, e + 2);
+      }
   };
   const mez = (a, b, y) => ss(a, b, y), // 0 en a, 1 en b
     cerca = (y, c, w) => Math.exp(-(((y - c) / w) ** 2));
@@ -242,6 +295,41 @@ const { man, jet, huesos, HUESOS, lanzador, lanzador1, manchaTraje } = (() => {
       20,
     );
   }
+  // Guante con los dedos doblados para sujetar el lanzador. La muñeca está en (x, y) y la mano cae hacia abajo
+  const guante = (d, s, hBrazo, hMano, x, y) => {
+    const g = (f, c, a, b, e, ...q) => pieza(d, f, c, hMano, x + s * a, y + b, e, ...q);
+    pieza(d, new T.TorusGeometry(0.05, 0.011, 10, 24).rotateX(Math.PI / 2), METAL, hBrazo, x, y + 0.015, 0);
+    for (let i = 0; i < 10; i++)
+      pieza(
+        d,
+        cy(0.0035, 0.0035, 0.004, 6),
+        OSCURO,
+        hBrazo,
+        x + Math.cos(i * 0.628) * 0.0605,
+        y + 0.015,
+        Math.sin(i * 0.628) * 0.0605,
+        0,
+        -i * 0.628,
+        Math.PI / 2,
+      );
+    g(cy(0.046, 0.042, 0.05, 18), OSCURO, 0, -0.015, 0);
+    g(new T.TorusGeometry(0.0435, 0.0045, 8, 24).rotateX(Math.PI / 2), GRIS, 0, -0.03, 0);
+    g(caja(0.024, 0.045, 0.043, 0.55), OSCURO, 0, -0.065, 0);
+    // Protección de los nudillos
+    g(caja(0.011, 0.024, 0.037, 0.5), GRIS, 0.021, -0.054, 0);
+    g(caja(0.009, 0.0075, 0.038, 0.5), NARANJA, 0.0235, -0.085, 0);
+    for (let i = 0; i < 4; i++) {
+      const z = -0.032 + i * 0.0212;
+      g(sp(0.0135, 12, 8), OSCURO, 0.004, -0.099, z);
+      g(new T.CapsuleGeometry(0.0115, 0.026, 4, 12), OSCURO, -0.005, -0.115, z, 0, 0, -s * 0.35);
+      g(caja(0.004, 0.011, 0.0085, 0.5, 12, 8), GRIS, 0.0055, -0.113, z, 0, 0, -s * 0.35);
+      g(new T.CapsuleGeometry(0.0108, 0.024, 4, 12), OSCURO, -0.03, -0.136, z, 0, 0, -s * 1.5);
+      g(caja(0.0035, 0.0105, 0.008, 0.5, 12, 8), GRIS, -0.029, -0.1465, z, 0, 0, -s * 1.5);
+      g(new T.CapsuleGeometry(0.01, 0.014, 4, 12), OSCURO, -0.05, -0.123, z, 0, 0, -s * 2.7);
+    }
+    g(new T.CapsuleGeometry(0.0125, 0.045, 4, 12), OSCURO, -0.022, -0.08, -0.046, 0.5, 0, -s * 0.5);
+    g(caja(0.0045, 0.013, 0.009, 0.5, 12, 8), GRIS, -0.022, -0.082, -0.059, 0.5, 0, -s * 0.5);
+  };
   // ---- Piezas rígidas ----
   const duro = juntar(),
     P = (...x) => pieza(duro, ...x),
@@ -360,58 +448,146 @@ const { man, jet, huesos, HUESOS, lanzador, lanzador1, manchaTraje } = (() => {
     P(caja(0.06, 0.02, 0.148, 0.42), GOMA, 'pie' + L, X, 0.022, -0.05);
     for (let i = 0; i < 6; i++) P(caja(0.06, 0.008, 0.012, 0.35, 12, 8), GOMA, 'pie' + L, X, 0.006, 0.07 - i * 0.046);
     for (const z of [-0.04, -0.075]) P(caja(0.05, 0.008, 0.012, 0.5, 12, 8), OSCURO, 'pie' + L, X, 0.105 + z * 0.2, z);
-    // Guantes, con los dedos doblados para sujetar el lanzador
-    P(tor(0.05, 0.011, 24), METAL, 'antebrazo' + L, B, 0.935, 0);
-    P(cy(0.046, 0.042, 0.05, 18), OSCURO, 'mano' + L, B, 0.905, 0);
-    P(caja(0.024, 0.045, 0.043, 0.55), OSCURO, 'mano' + L, B, 0.855, 0);
-    P(caja(0.012, 0.03, 0.036, 0.5), GRIS, 'mano' + L, B + s * 0.02, 0.86, 0);
-    for (let i = 0; i < 4; i++) {
-      const z = -0.032 + i * 0.0212;
-      P(new T.CapsuleGeometry(0.0115, 0.026, 4, 10), OSCURO, 'mano' + L, B - s * 0.005, 0.805, z, 0, 0, -s * 0.35);
-      P(new T.CapsuleGeometry(0.0108, 0.024, 4, 10), GRIS, 'mano' + L, B - s * 0.03, 0.784, z, 0, 0, -s * 1.5);
-      P(new T.CapsuleGeometry(0.01, 0.014, 4, 10), OSCURO, 'mano' + L, B - s * 0.05, 0.797, z, 0, 0, -s * 2.7);
-    }
-    P(new T.CapsuleGeometry(0.0125, 0.045, 4, 10), OSCURO, 'mano' + L, B - s * 0.022, 0.84, -0.046, 0.5, 0, -s * 0.5);
+    guante(duro, s, 'antebrazo' + L, 'mano' + L, B, 0.92);
   }
+  // Parches e insignias: trozos de la misma superficie, un poco por fuera, con el dibujo de las calcas de la nave
+  const parches = juntar();
+  const parche = ([u, v, w, h], hueso, punto, n = 8) => {
+    const b = parches.p.length / 3,
+      i = nombres.indexOf(hueso);
+    for (let q = 0; q <= n; q++)
+      for (let k = 0; k <= n; k++) {
+        const [p, m] = punto(q / n, k / n);
+        parches.p.push(...p);
+        parches.n.push(...m);
+        parches.c.push(1, 1, 1);
+        parches.u.push((u + (w * q) / n) / 1024, (v + (h * k) / n) / 512);
+        parches.q.push(0.75, 0, 0);
+        parches.si.push(i, 0, 0, 0);
+        parches.sw.push(1, 0, 0, 0);
+        if (q < n && k < n) {
+          const e = b + q * (n + 1) + k;
+          for (const ix of [parches.ix, parches.i2]) ix.push(e, e + 1, e + n + 1, e + 1, e + n + 2, e + n + 1);
+        }
+      }
+  };
+  const EMB = [457, 5, 146, 146],
+    MATR = [0, 0, 440, 156],
+    NUM = [612, 4, 180, 150];
+  // En una esfera aplastada (centro, semiejes): a lo largo del ángulo g y de la altura
+  const enEsfera = (c, e, g, y, an, al) => (q, k) => {
+    const a = g + (q - 0.5) * an,
+      b = y - (k - 0.5) * al,
+      n = [Math.cos(b) * Math.sin(a), Math.sin(b), Math.cos(b) * Math.cos(a)];
+    return [n.map((v, i) => c[i] + v * e[i] * 1.004), n];
+  };
+  for (const s of [1, -1]) parche(NUM, 'cabeza', enEsfera([0, 1.722, 0.008], [0.168, 0.174, 0.182], s * 2.15, 0.5, 0.42, 0.34));
+  // Espalda de la mochila y placa del pecho
+  const enPlano_ = (x, y, z, w, h, cara) => (q, k) => [
+    [x + cara * (q - 0.5) * w, y - (k - 0.5) * h, z],
+    [0, 0, cara],
+  ];
+  parche(MATR, 'torso', enPlano_(0, 1.556, 0.2692, 0.116, 0.041, 1), 1);
+  parche(EMB, 'torso', enPlano_(0.112, 1.3, 0.2962, 0.056, 0.056, 1), 1);
+  parche(EMB, 'torso', enPlano_(-0.112, 1.3, 0.2962, 0.056, 0.056, 1), 1);
   // ---- Materiales ----
-  // Relieve fino por ruido, polvo del mundo en las piernas y manchas de uso
+  // Trama y pliegues de la tela, arañazos de las piezas, polvo del mundo en las piernas y luz del cielo ya calculada
   const manchaTraje = { value: new T.Color('#8a7a5c') },
-    ruido = `varying vec3 po;uniform vec3 polvoT;
-float t1(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
-float t3(vec3 p){vec3 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(mix(t1(i),t1(i+vec3(1,0,0)),f.x),mix(t1(i+vec3(0,1,0)),t1(i+vec3(1,1,0)),f.x),f.y),mix(mix(t1(i+vec3(0,0,1)),t1(i+vec3(1,0,1)),f.x),mix(t1(i+vec3(0,1,1)),t1(i+1.),f.x),f.y),f.z);}
-vec3 bulto(vec3 n,float h,float f){vec3 v=-vViewPosition,a=dFdx(v),b=dFdy(v),r1=cross(b,n),r2=cross(n,a);float d=dot(a,r1)*f;return normalize(abs(d)*n-sign(d)*(dFdx(h)*r1+dFdy(h)*r2));}`,
-    conRuido = (m, color, normal) => {
-      m.onBeforeCompile = s => {
-        s.uniforms.polvoT = manchaTraje;
-        s.uniforms.lampT = U.lamp;
-        s.vertexShader = s.vertexShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 po;')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\npo=position;');
-        s.fragmentShader = s.fragmentShader
-          .replace('#include <bumpmap_pars_fragment>', '#include <bumpmap_pars_fragment>\nuniform float lampT;\n' + ruido)
-          .replace(
-            '#include <color_fragment>',
-            `#include <color_fragment>\nfloat px=length(fwidth(po)),su=smoothstep(.62,.04,po.y)*(.35+.65*t3(po*vec3(16.,9.,16.)));${color}
-diffuseColor.rgb=mix(diffuseColor.rgb,polvoT*.8,clamp(su*.6,0.,.5));`,
-          )
-          .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normal}`);
-      };
-      return m;
+    telaT = new T.TextureLoader().load(TEXMETAL.tela);
+  telaT.wrapS = telaT.wrapT = T.RepeatWrapping;
+  telaT.anisotropy = 4;
+  const vestir = (m, tex, altura, color) => {
+    m.defines = { ...m.defines, NIVELF: 2 };
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, { polvoT: manchaTraje, telaT: { value: tex } });
+      s.vertexShader = s.vertexShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nattribute vec3 acaT;attribute float oclu;varying vec3 vAT;varying vec2 vT;varying float vOc;',
+        )
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAT=acaT;vT=uv;vOc=oclu;');
+      s.fragmentShader = s.fragmentShader
+        .replace(
+          '#include <bumpmap_pars_fragment>',
+          `#include <bumpmap_pars_fragment>
+uniform vec3 polvoT;uniform sampler2D telaT;varying vec3 vAT;varying vec2 vT;varying float vOc;
+float altT(vec2 p){${altura}}
+vec3 bultoT(vec3 n,float cara){vec2 a=dFdx(vT),b=dFdy(vT);float h=altT(vT);vec2 e=vec2(altT(vT+a)-h,altT(vT+b)-h);vec3 x=dFdx(-vViewPosition),y=dFdy(-vViewPosition),r1=cross(y,n),r2=cross(n,x);float d=dot(x,r1)*cara;return normalize(abs(d)*n-sign(d)*(e.x*r1+e.y*r2));}`,
+        )
+        .replace('#include <color_fragment>', `#include <color_fragment>\nfloat asT=vAT.x,meT=vAT.y;${color}`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(asT,.05,1.);')
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=meT;')
+        .replace(
+          '#include <normal_fragment_maps>',
+          '#include <normal_fragment_maps>\n#if NIVELF>0\nnormal=bultoT(normal,faceDirection);\n#endif',
+        )
+        .replace(
+          '#include <aomap_fragment>',
+          'reflectedLight.indirectDiffuse*=vOc;reflectedLight.directDiffuse*=.5+.5*vOc;reflectedLight.indirectSpecular*=saturate(pow(saturate(dot(geometryNormal,geometryViewDir))+vOc,exp2(-16.*material.roughness-1.))-1.+vOc);',
+        );
     };
-  const mTela = conRuido(
-      new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }),
-      'diffuseColor.rgb*=.84+.2*t3(po*vec3(9.,13.,9.))+.1*(t3(po*420.)-.5)*smoothstep(.004,.001,px);',
-      `float pl=t3(vec3(po.x*16.,po.y*52.,po.z*16.)+2.*t3(po*9.))*.0075+t3(po*vec3(70.,110.,70.))*.0016*smoothstep(.008,.002,px);normal=bulto(normal,pl,faceDirection);`,
+    m.customProgramCacheKey = () => altura;
+    forjados.push(m);
+    return m;
+  };
+  const mTela = vestir(
+      new T.MeshStandardMaterial({ vertexColors: true }),
+      telaT,
+      `float h=texture2D(telaT,p*vec2(2.3,1.7)).g*.0062;
+#if NIVELF>1
+h+=texture2D(telaT,p*vec2(5.1,6.3)).g*.001+texture2D(telaT,p*21.).r*.00042;
+#endif
+return h;`,
+      `vec3 tr=texture2D(telaT,vT*21.).rgb,pg=texture2D(telaT,vT*vec2(2.3,1.7)).rgb,ma=texture2D(telaT,vT*1.3+.37).rgb;
+diffuseColor.rgb*=(.76+.38*tr.r)*(.86+.2*pg.g)*mix(vec3(1),vec3(.8,.75,.68),smoothstep(.45,.8,ma.b)*.7);
+diffuseColor.rgb=mix(diffuseColor.rgb,polvoT*.75,clamp(vAT.z*(.25+.75*smoothstep(.25,.75,ma.b*.6+pg.g*.5))*.75,0.,.6));asT=.82+.16*tr.r;`,
     ),
-    mDuro = conRuido(
-      new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.18 }),
-      `float ry=t3(po*vec3(60.,240.,60.)),de=t3(po*14.);diffuseColor.rgb*=.86+.18*de;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3),smoothstep(.8,.9,ry*.6+de*.45)*.45);`,
-      'normal=bulto(normal,t3(po*130.)*.00012,faceDirection);',
-    );
+    mDuro = vestir(
+      new T.MeshStandardMaterial({ vertexColors: true }),
+      texGrano,
+      `return texture2D(telaT,p*9.).b*.00012;`,
+      `vec3 gr=texture2D(telaT,vT*3.1).rgb;float ra=smoothstep(.6,.9,gr.r);diffuseColor.rgb*=.82+.26*gr.g;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.5+.16,ra*.5*(1.-meT));
+asT+=(gr.g-.5)*.34+ra*.12;float poT=clamp(vAT.z*(.3+.7*gr.g)*.8,0.,.6);diffuseColor.rgb=mix(diffuseColor.rgb,polvoT*.75,poT);asT=mix(asT,.95,poT);meT*=1.-poT;`,
+    ),
+    // Visor: cristal con una capa de oro; refleja el cielo y guarda alguna huella
+    visor = new T.MeshStandardMaterial({
+      color: '#dba55a',
+      roughness: 1,
+      metalness: 1,
+      envMapIntensity: 1.5,
+      roughnessMap: texGrano,
+    });
+  visor.onBeforeCompile = s => {
+    s.uniforms.Up = U.Up;
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 Up;')
+      // El suelo se refleja más oscuro que el horizonte
+      .replace(
+        '#include <aomap_fragment>',
+        'float abV=dot(reflect(-normalize(vViewPosition),normal),(viewMatrix*vec4(Up,0.)).xyz);reflectedLight.indirectSpecular*=mix(.2,1.,smoothstep(-.16,.02,abV));',
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        'vec3 huV=texture2D(roughnessMap,vRoughnessMapUv*vec2(1.6,.8)).rgb;float roughnessFactor=.045+.16*smoothstep(.45,.9,huV.g)+.1*smoothstep(.75,1.,huV.r);',
+      )
+      // El borde refleja casi sin color, como las capas finas de metal
+      .replace(
+        '#include <lights_physical_fragment>',
+        '#include <lights_physical_fragment>\nmaterial.specularColor=mix(material.specularColor*.72,vec3(.85,.8,.95),pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.)*.6);',
+      );
+  };
   const esq = new T.Skeleton(nombres.map(n => huesos[n]));
   man.updateMatrixWorld(true);
   esq.calculateInverses();
-  for (const m of [cerrar(tela, mTela), cerrar(duro, mDuro)]) {
+  const mParche = new T.MeshStandardMaterial({
+    map: NAVE.calcas,
+    roughness: 0.75,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+  });
+  for (const m of [cerrar(tela, mTela, 'tela'), cerrar(duro, mDuro, 'duro'), cerrar(parches, mParche, 'parches')]) {
     man.add(m);
     m.bind(esq, new T.Matrix4());
   }
@@ -428,9 +604,27 @@ diffuseColor.rgb=mix(diffuseColor.rgb,polvoT*.8,clamp(su*.6,0.,.5));`,
   const tira = [...Array(6)].map((_, i) =>
     enHueso('torso', luz(caja(0.027, 0.0125, 0.005, 0.3, 12, 8), '#39ffb0', 2), 0, 1.15 + i * 0.053, 0.309),
   );
-  const faros = [1, -1].map(s =>
-      enHueso('cabeza', luz(sp(0.018, 14, 10).scale(1, 1, 0.5), '#eaf4ff', 1), s * 0.166, 1.786, -0.094),
+  // Faro: la lámpara en el centro, el reflector alrededor y el borde oscuro
+  const gFaro = sp(0.018, 20, 14)
+      .rotateX(Math.PI / 2)
+      .scale(1, 1, 0.5),
+    cF = gFaro.attributes.position;
+  gFaro.setAttribute(
+    'color',
+    new T.Float32BufferAttribute(
+      [...Array(cF.count)].flatMap((_, i) => {
+        const q = Math.hypot(cF.getX(i), cF.getY(i)) / 0.018,
+          k = q < 0.3 ? 1.3 : 0.16 + 0.5 * Math.abs(Math.sin(q * 9)) * (1 - ss(0.75, 0.95, q));
+        return [k, k, k];
+      }),
+      3,
     ),
+  );
+  const faros = [1, -1].map(s => {
+      const m = luz(gFaro, '#eaf4ff', 1);
+      m.material.vertexColors = true;
+      return enHueso('cabeza', m, s * 0.166, 1.786, -0.094);
+    }),
     piloto = enHueso('torso', luz(sp(0.009, 8, 6), '#ff2a1a', 5), 0.135, 1.764, 0.215),
     pantallas = [
       enHueso('torso', luz(caja(0.042, 0.018, 0.003, 0.3, 12, 8), '#4fd8ff', 1.4), -0.022, 1.31, -0.208),
@@ -452,29 +646,412 @@ diffuseColor.rgb=mix(diffuseColor.rgb,polvoT*.8,clamp(su*.6,0.,.5));`,
     }
   enHueso('torso', jet, 0, 0.905, 0.205);
   // ---- Lanzador: la boca está en (0, 0.02, -0.56) ----
+  // Metal anodizado, cerámica blanca y goma. Los cantos se gastan hasta el metal
+  const armas3 = (() => {
+    const F = FORJA,
+      H = Math.PI / 2,
+      d = F.malla(1 / 1.9, 0.009),
+      gasta = (k, e) => ({ c: k.c, a: [k.a[0], k.a[1], e, k.a[3]] }),
+      AN = F.ac(['#3b4046', 0.44, 0.7]),
+      CE = F.ac(['#c3c3bc', 0.4, 0]),
+      NA = F.ac(['#c9430f', 0.42, 0]),
+      GO = F.ac(['#1d1f21', 0.85, 0]),
+      AC = F.ac(['#8f9296', 0.28, 1]),
+      HU = F.ac('hueco'),
+      PAN = F.ac(['#3fd0ff', 0.2, 0], { luz: LUZ.pantalla });
+    // Bloque con bisel cuyos cantos llevan desgaste: cada cara es una rejilla de 4 × 4 puntos
+    const bloque = (k, x, y, z, w, h, l, b = 0.0022, giro = 0, e = 1) => {
+      const m = F.marca(d),
+        t = [w / 2, h / 2, l / 2],
+        q = Math.min(0.004, Math.min(w, h, l) * 0.16);
+      for (let c = 0; c < 3; c++)
+        for (const s of [1, -1]) {
+          const u = (c + 1) % 3,
+            v = (c + 2) % 3,
+            ej = c2 => [-t[c2] + b, -t[c2] + b + q, t[c2] - b - q, t[c2] - b],
+            U_ = ej(u),
+            W_ = ej(v),
+            n = [0, 0, 0];
+          n[c] = s;
+          F.red(
+            d,
+            U_.map(a =>
+              W_.map(r => {
+                const p = [0, 0, 0];
+                p[c] = s * t[c];
+                p[u] = a;
+                p[v] = r;
+                return p;
+              }),
+            ),
+            { f: (i, j) => gasta(k, i % 3 && j % 3 ? 0 : e), n: () => n, rev: s < 0 },
+          );
+        }
+      F.poner(d, F.caja(w, h, l, b), gasta(k, e), 0, 0, 0, 0, 0, 0, 0.9995, 0.9995, 0.9995);
+      F.mover(d, m, new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(giro, 0, 0)), V(1, 1, 1)));
+    };
+    // Cuerpo de revolución con los cantos gastados
+    const giro = (k, perfil, seg, y, e = 1) => {
+      const p = [];
+      perfil.forEach((a, i) => {
+        p.push([...a, e]);
+        const s = perfil[i + 1];
+        if (!s) return;
+        const l = Math.hypot(s[0] - a[0], s[1] - a[1]);
+        if (l > 0.008)
+          for (const t of [0.0025 / l, 1 - 0.0025 / l]) p.push([a[0] + (s[0] - a[0]) * t, a[1] + (s[1] - a[1]) * t, 0]);
+      });
+      const m = new Map(p.map(a => [a[0] + '|' + a[1], a[2]]));
+      F.torno(
+        d,
+        p.map(a => [a[0], a[1]]),
+        seg,
+        (z, r) => gasta(typeof k == 'function' ? k(z, r) : k, m.get(z + '|' + r)),
+        { y },
+      );
+    };
+    const pon = (g, k, ...x) => F.poner(d, g, k, ...x);
+    // Cajón de mecanismos, carcasa superior y sus rejillas
+    bloque(AN, 0, -0.008, 0.025, 0.05, 0.062, 0.31);
+    bloque(CE, 0, 0.037, -0.075, 0.046, 0.042, 0.4, 0.006);
+    bloque(CE, 0, 0.03, 0.13, 0.05, 0.03, 0.05, 0.005);
+    for (let i = 0; i < 6; i++) {
+      pon(F.caja(0.0475, 0.02, 0.006, 0.0008), HU, 0, 0.038, -0.245 + i * 0.0125, 0.45);
+      pon(bx(0.0482, 0.0235, 0.0012), gasta(AN, 1), 0, 0.038, -0.2405 + i * 0.0125, 0.45);
+    }
+    // Costados: tapas atornilladas, franja de color y mando selector
+    for (const s of [1, -1]) {
+      bloque(NA, s * 0.0238, 0.0285, 0.005, 0.0025, 0.011, 0.19, 0.0008);
+      bloque(AN, s * 0.0262, -0.006, 0.06, 0.004, 0.042, 0.1, 0.0014);
+      bloque(AN, s * 0.0262, -0.004, -0.065, 0.004, 0.036, 0.085, 0.0014);
+      for (const [y, z] of [
+        [0.01, 0.1],
+        [0.01, 0.018],
+        [-0.022, 0.1],
+        [-0.022, 0.018],
+        [0.009, -0.03],
+        [0.009, -0.1],
+        [-0.017, -0.03],
+        [-0.017, -0.1],
+      ]) {
+        pon(cy(0.0032, 0.0032, 0.002, 10), gasta(AC, 0.5), s * 0.0288, y, z, 0, 0, H);
+        pon(cy(0.0016, 0.0016, 0.0022, 5), HU, s * 0.0289, y, z, 0, 0, H);
+      }
+      pon(cy(0.009, 0.009, 0.004, 20), gasta(AC, 0.6), s * 0.029, -0.006, 0.06, 0, 0, H);
+      pon(bx(0.005, 0.0035, 0.018), NA, s * 0.031, -0.003, 0.055, 0.5);
+      // Raíles que abrazan las bobinas
+      for (const y of [0.046, -0.006]) bloque(AN, s * 0.018, y, -0.365, 0.007, 0.007, 0.2, 0.0012);
+    }
+    // Cañón: bobinas, tubo con colores de recalentado y bocacha con ventanas
+    giro(
+      AN,
+      [
+        [-0.27, 0.012],
+        [-0.27, 0.029],
+        [-0.29, 0.029],
+        [-0.29, 0.016],
+      ].reverse(),
+      24,
+      0.02,
+    );
+    giro(
+      z => (z < -0.47 ? F.ac(['#6a5a78', 0.3, 1]) : z < -0.44 ? F.ac(['#8a6a45', 0.3, 1]) : AC),
+      [
+        [-0.5, 0.0145],
+        [-0.47, 0.0146],
+        [-0.4701, 0.0146],
+        [-0.44, 0.0147],
+        [-0.4401, 0.0147],
+        [-0.28, 0.015],
+      ],
+      22,
+      0.02,
+      0,
+    );
+    for (const z of [-0.3275, -0.3625])
+      giro(
+        AC,
+        [
+          [z + 0.006, 0.014],
+          [z + 0.006, 0.0225],
+          [z - 0.006, 0.0225],
+          [z - 0.006, 0.014],
+        ].reverse(),
+        22,
+        0.02,
+      );
+    giro(
+      AN,
+      [
+        [-0.41, 0.014],
+        [-0.41, 0.026],
+        [-0.395, 0.026],
+        [-0.395, 0.014],
+      ],
+      22,
+      0.02,
+    );
+    giro(
+      AN,
+      [
+        [-0.535, 0.0105],
+        [-0.558, 0.0135],
+        [-0.56, 0.0165],
+        [-0.557, 0.0215],
+        [-0.545, 0.0235],
+        [-0.53, 0.0235],
+        [-0.5295, 0.0195],
+        [-0.522, 0.0195],
+        [-0.5215, 0.0235],
+        [-0.512, 0.0235],
+        [-0.5115, 0.0195],
+        [-0.504, 0.0195],
+        [-0.5035, 0.0235],
+        [-0.49, 0.0235],
+        [-0.478, 0.0185],
+        [-0.478, 0.014],
+      ],
+      26,
+      0.02,
+    );
+    giro(
+      HU,
+      [
+        [-0.45, 0],
+        [-0.45, 0.0095],
+        [-0.536, 0.0105],
+      ].map(a => a),
+      18,
+      0.02,
+      0,
+    );
+    for (let i = 0; i < 6; i++)
+      F.en(d, 0, 0.02, -0.517, 0, 0, i * 1.047, () => pon(bx(0.005, 0.006, 0.03), gasta(AN, 1), 0.0212));
+    // Depósito de plasma bajo el cañón, con abrazaderas, válvula y latiguillo
+    giro(
+      CE,
+      [
+        [-0.39, 0],
+        [-0.39, 0.012],
+        [-0.38, 0.0205],
+        [-0.365, 0.023],
+        [-0.165, 0.023],
+        [-0.15, 0.018],
+        [-0.15, 0],
+      ],
+      26,
+      -0.03,
+      0.35,
+    );
+    for (const z of [-0.35, -0.185])
+      giro(
+        AN,
+        [
+          [z + 0.007, 0.022],
+          [z + 0.007, 0.0262],
+          [z - 0.007, 0.0262],
+          [z - 0.007, 0.022],
+        ].reverse(),
+        26,
+        -0.03,
+      );
+    giro(
+      NA,
+      [
+        [-0.3, 0.0228],
+        [-0.3, 0.0234],
+        [-0.285, 0.0234],
+        [-0.285, 0.0228],
+      ],
+      26,
+      -0.03,
+      0,
+    );
+    giro(
+      F.ac('laton'),
+      [
+        [-0.405, 0],
+        [-0.405, 0.006],
+        [-0.398, 0.007],
+        [-0.39, 0.007],
+      ],
+      12,
+      -0.03,
+      0,
+    );
+    bloque(AN, 0, -0.005, -0.36, 0.012, 0.03, 0.016, 0.0014);
+    bloque(AN, 0, -0.005, -0.185, 0.03, 0.03, 0.03, 0.002);
+    pon(
+      F.tubo(
+        [
+          [0.012, -0.03, -0.395],
+          [0.024, -0.026, -0.4],
+          [0.032, -0.012, -0.37],
+          [0.031, -0.008, -0.25],
+          [0.029, -0.004, -0.14],
+          [0.024, 0, -0.1],
+        ],
+        0.0038,
+        8,
+        30,
+      ),
+      F.ac('cable'),
+    );
+    pon(
+      F.tubo(
+        [
+          [-0.02, -0.014, -0.17],
+          [-0.03, -0.016, -0.14],
+          [-0.03, -0.018, -0.1],
+          [-0.024, -0.02, -0.08],
+        ],
+        0.003,
+        8,
+        14,
+      ),
+      F.ac('laton'),
+    );
+    // Empuñadura delantera con estrías
+    bloque(GO, 0, -0.072, -0.2, 0.03, 0.044, 0.086, 0.007, 0, 0);
+    for (let i = 0; i < 7; i++) pon(F.caja(0.0325, 0.03, 0.006, 0.0022), GO, 0, -0.074, -0.233 + i * 0.011);
+    // Empuñadura, gatillo y guardamonte
+    F.en(d, 0, -0.078, 0.073, -0.3, 0, 0, () => {
+      bloque(GO, 0, 0, 0, 0.029, 0.1, 0.04, 0.007, 0, 0);
+      for (let i = 0; i < 6; i++) pon(F.caja(0.0315, 0.0055, 0.0415, 0.002), GO, 0, -0.035 + i * 0.011, 0);
+      bloque(AN, 0, -0.052, 0.001, 0.031, 0.007, 0.043, 0.002);
+    });
+    pon(
+      F.tubo(
+        [
+          [0, -0.038, -0.01],
+          [0, -0.062, -0.006],
+          [0, -0.07, 0.02],
+          [0, -0.068, 0.045],
+        ],
+        0.0032,
+        8,
+        16,
+      ),
+      gasta(AN, 0.7),
+    );
+    bloque(AC, 0, -0.049, 0.027, 0.006, 0.022, 0.006, 0.0014, 0.35);
+    // Célula de energía, con su indicador
+    bloque(AN, 0, -0.062, -0.058, 0.036, 0.062, 0.062, 0.003, 0.1);
+    bloque(NA, 0, -0.0935, -0.061, 0.037, 0.006, 0.0625, 0.0014, 0.1);
+    for (const s of [1, -1])
+      for (let i = 0; i < 4; i++)
+        pon(bx(0.0012, 0.0045, 0.03), i < 3 ? PAN : HU, s * 0.0182, -0.048 - i * 0.0085, -0.0575 - i * 0.0008, 0.1);
+    // Raíl superior, visor óptico y pantalla de munición
+    for (let i = 0; i < 19; i++) pon(F.caja(0.021, 0.0055, 0.0095, 0.0012), gasta(AN, 0.75), 0, 0.0625, -0.255 + i * 0.0165);
+    bloque(AN, 0, 0.0595, -0.107, 0.016, 0.004, 0.31, 0.0008);
+    for (const z of [-0.055, 0.012]) bloque(AN, 0, 0.073, z, 0.02, 0.018, 0.014, 0.0016);
+    giro(
+      AN,
+      [
+        [-0.098, 0.0205],
+        [-0.1, 0.0235],
+        [-0.06, 0.0235],
+        [-0.045, 0.0175],
+        [0.008, 0.0175],
+        [0.02, 0.0195],
+        [0.046, 0.0195],
+        [0.046, 0.0155],
+        [0.036, 0.0155],
+      ],
+      24,
+      0.1,
+    );
+    giro(
+      HU,
+      [
+        [-0.07, 0.0195],
+        [-0.1, 0.0205],
+      ],
+      24,
+      0.1,
+      0,
+    );
+    giro(
+      F.ac(['#1a3550', 0.04, 0.9]),
+      [
+        [-0.086, 0.0203],
+        [-0.09, 0.014],
+        [-0.092, 0],
+      ].reverse(),
+      24,
+      0.1,
+      0,
+    );
+    giro(
+      F.ac(['#31204a', 0.04, 0.9]),
+      [
+        [0.038, 0.0155],
+        [0.041, 0.008],
+        [0.042, 0],
+      ],
+      24,
+      0.1,
+      0,
+    );
+    pon(cy(0.0085, 0.0085, 0.014, 20), gasta(AN, 0.5), 0, 0.123, -0.018);
+    pon(cy(0.0085, 0.0085, 0.014, 20), gasta(AN, 0.5), 0.0235, 0.1, -0.018, 0, 0, H);
+    bloque(AN, 0, 0.055, 0.122, 0.04, 0.026, 0.02, 0.003, -0.35);
+    pon(bx(0.03, 0.016, 0.001), HU, 0, 0.0585, 0.1322, -0.35);
+    for (const [x, w] of [
+      [-0.0085, 0.009],
+      [0.0035, 0.009],
+    ])
+      pon(bx(w, 0.011, 0.001), PAN, x, 0.0585, 0.1327, -0.35);
+    // Culata plegable
+    for (const y of [0.018, -0.022]) bloque(AC, 0, y, 0.215, 0.011, 0.011, 0.09, 0.0016);
+    bloque(AN, 0, -0.012, 0.262, 0.03, 0.098, 0.018, 0.004);
+    bloque(GO, 0, -0.014, 0.28, 0.033, 0.112, 0.022, 0.006, 0, 0);
+    for (let i = 0; i < 6; i++) pon(F.caja(0.034, 0.005, 0.0235, 0.0015), GO, 0, -0.056 + i * 0.017, 0.2805);
+    const geoL = F.cerrar(d, 'lanzador'),
+      luces = new Float32Array([0, 0, 0, 0, 0, 0, 2.2, 0]);
+    // Rótulos en los costados
+    const r = F.malla(),
+      uc = [];
+    for (const s of [1, -1])
+      for (const [[u, v, w, h], y, z, l] of [
+        [[0, 0, 440, 156], 0.043, 0.005, 0.05],
+        [[457, 5, 146, 146], 0.043, -0.065, 0.019],
+        [[600, 240, 400, 28], -0.0008, 0.06, 0.07],
+      ]) {
+        const a = l / 2,
+          b = (l * h) / w / 2,
+          x = s * (y > 0.04 ? 0.0233 : 0.0284);
+        F.red(
+          r,
+          [
+            [
+              [x, y + b, z + s * a],
+              [x, y - b, z + s * a],
+            ],
+            [
+              [x, y + b, z - s * a],
+              [x, y - b, z - s * a],
+            ],
+          ],
+          { f: { c: [1, 1, 1], a: [0.45, 0, 0, 0] }, n: () => [s, 0, 0], rev: false },
+        );
+        uc.push(u / 1024, v / 512, u / 1024, (v + h) / 512, (u + w) / 1024, v / 512, (u + w) / 1024, (v + h) / 512);
+      }
+    const geoR = F.cerrar(r, 'rotulos');
+    geoR.setAttribute('uvc', new T.Float32BufferAttribute(uc, 2));
+    return {
+      geoL,
+      geoR,
+      mL: matForja(NAVE.lz, { uso: true, rel: 0.16, luces }),
+      mR: matForja(NAVE.lz, { uso: true, rel: 0.1, calcas: NAVE.calcas, luces }),
+    };
+  })();
   const hacerLanzador = () => {
     const g = new T.Group(),
-      cuerpo = new T.Mesh(
-        geo([
-          [caja(0.03, 0.045, 0.165, 0.3), OSCURO],
-          [caja(0.026, 0.026, 0.2, 0.35), BLANCO, 0, 0.034, -0.09],
-          [caja(0.031, 0.008, 0.1, 0.4), NARANJA, 0, 0.012, 0.03],
-          [cy(0.015, 0.015, 0.26, 16), METAL, 0, 0.02, -0.4, Math.PI / 2],
-          [cy(0.025, 0.022, 0.075, 16), OSCURO, 0, 0.02, -0.515, Math.PI / 2],
-          [cy(0.024, 0.024, 0.24, 16), GRIS, 0, -0.03, -0.27, Math.PI / 2],
-          [cy(0.026, 0.026, 0.03, 16), OSCURO, 0, -0.03, -0.385, Math.PI / 2],
-          [caja(0.014, 0.014, 0.09, 0.4), GRIS, 0, 0.01, 0.2],
-          [caja(0.018, 0.055, 0.03, 0.35), OSCURO, 0, -0.012, 0.275],
-          [caja(0.015, 0.052, 0.021, 0.45), GOMA, 0, -0.085, 0.075, -0.3],
-          [caja(0.019, 0.03, 0.055, 0.45), GOMA, 0, -0.065, -0.2],
-          [cy(0.019, 0.019, 0.13, 16), OSCURO, 0, 0.092, -0.02, Math.PI / 2],
-          [caja(0.008, 0.016, 0.03, 0.3), GRIS, 0, 0.068, -0.02],
-          [cy(0.015, 0.015, 0.004, 16), '#3a7fd0', 0, 0.092, 0.047, Math.PI / 2],
-        ]),
-        new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.45 }),
-      ),
+      cuerpo = new T.Mesh(armas3.geoL, armas3.mL),
+      rotulos = new T.Mesh(armas3.geoR, armas3.mR),
       aros = luz(
-        geo([-0.31, -0.345, -0.38].map(z => [new T.TorusGeometry(0.02, 0.0055, 8, 20), '#fff', 0, 0.02, z])),
+        geo([-0.31, -0.345, -0.38].map(z => [new T.TorusGeometry(0.0185, 0.0045, 8, 24), '#fff', 0, 0.02, z])),
         '#ff5a3a',
         2.5,
       ),
@@ -488,7 +1065,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,polvoT*.8,clamp(su*.6,0.,.5));`,
       );
     fuego.visible = false;
     fuego.material.side = T.DoubleSide;
-    g.add(cuerpo, aros, fuego);
+    g.add(cuerpo, rotulos, aros, fuego);
     g.userData = { aros, fuego };
     return g;
   };
@@ -496,29 +1073,50 @@ diffuseColor.rgb=mix(diffuseColor.rgb,polvoT*.8,clamp(su*.6,0.,.5));`,
     lanzador1 = hacerLanzador();
   man.add(lanzador);
   scene.add(man);
-  const mTelaPrimera = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
-  // En primera persona solo se ven el lanzador y los antebrazos
-  const manga = (mano, codo) => {
-    const a = V(...mano),
-      d = V(...codo).sub(a),
-      l = d.length(),
-      m = new T.Matrix4().compose(a, new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), V(1, 1, 1)),
-      en = (g, y) => g.translate(0, y, 0).applyMatrix4(m);
-    return [
-      [en(caja(0.032, 0.05, 0.045, 0.55), 0), OSCURO],
-      [en(caja(0.022, 0.032, 0.049, 0.5), 0.012), GRIS],
-      [en(cy(0.047, 0.043, 0.05, 20), 0.06), OSCURO],
-      [en(tor(0.049, 0.011, 24), 0.09), METAL],
-      [en(cy(0.068, 0.048, l - 0.09, 20), 0.09 + (l - 0.09) / 2), BLANCO],
-      [en(tor(0.0535, 0.006, 24), 0.2), NARANJA],
-    ];
-  };
-  lanzador1.add(
-    new T.Mesh(
-      geo([...manga([0.005, -0.085, 0.085], [0.13, -0.36, 0.5]), ...manga([-0.015, -0.085, -0.2], [-0.3, -0.42, 0.22])]),
-      mTelaPrimera,
-    ),
-  );
+  // En primera persona solo se ven el lanzador, los guantes y los antebrazos, puestos como en tercera persona
+  {
+    const t1 = juntar(),
+      d1 = juntar();
+    for (const [s, mun, pal, codo] of [
+      [1, V(0.03, -0.1, 0.165), V(-0.01, -0.06, 0.04), V(0.15, -0.3, 0.46)],
+      [-1, V(-0.065, -0.14, -0.13), V(0.005, -0.045, -0.24), V(-0.3, -0.4, 0.16)],
+    ]) {
+      const y = mun.clone().sub(pal).normalize(),
+        x = V(1, s < 0 ? -0.9 : 0, 0);
+      x.addScaledVector(y, -x.dot(y)).normalize();
+      const M = new T.Matrix4().makeBasis(x, y, V().crossVectors(x, y)).setPosition(mun),
+        a = { v: d1.p.length / 3 };
+      guante(d1, s, 'antebrazoD', 'manoD', 0, 0);
+      FORJA.mover(d1, a, M);
+      const e = codo.clone().sub(mun),
+        l = e.length(),
+        b = { v: t1.p.length / 3 };
+      tubo(
+        t1,
+        l,
+        -0.012,
+        curva([
+          [l, 0.07, 0.075, 0, 0],
+          [l * 0.55, 0.063, 0.068, 0, 0],
+          [0.06, 0.05, 0.053, 0, 0],
+          [-0.012, 0.045, 0.047, 0, 0],
+        ]),
+        () => ['antebrazoD', 'antebrazoD', 0],
+        q => (q > 0.1 && q < 0.125 ? NARANJA : BLANCO),
+        (q, g) =>
+          0.0034 * cerca(q, 0.05, 0.05) * Math.sin(q * 150 + 1.5 * Math.sin(g * 2)) +
+          0.003 * cerca(q, l * 0.7, 0.09) * Math.sin(q * 110 + 2 * Math.sin(g + s)) +
+          0.0016 * Math.sin(q * 55 + g * 2),
+        28,
+        () => 0.06,
+      );
+      e.normalize();
+      const x2 = V(1, 0, 0).addScaledVector(e, -e.x).normalize();
+      FORJA.mover(t1, b, new T.Matrix4().makeBasis(x2, e, V().crossVectors(x2, e)).setPosition(mun));
+    }
+    for (let i = 2; i < d1.q.length; i += 3) d1.q[i] = 0.04;
+    lanzador1.add(cerrar(t1, mTela, 'manga1', true), cerrar(d1, mDuro, 'guante1', true));
+  }
   lanzador1.visible = false;
   lanzador1.traverse(o => (o.frustumCulled = false));
   scene.add(lanzador1);

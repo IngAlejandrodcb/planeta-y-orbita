@@ -124,15 +124,10 @@ const laser = () => {
     if (Math.random() < 0.4) humo(fin, a.clase == 'pie' ? 0.6 : 2.5, 0.6, BD[act_].polvo);
   }
 };
-const mallaMisil = geo([
-    [cy(0.09, 0.09, 0.9, 8), W, 0, 0, 0, Math.PI / 2],
-    [new T.ConeGeometry(0.09, 0.28, 8), O, 0, 0, -0.59, -Math.PI / 2],
-    [bx(0.5, 0.03, 0.2), O, 0, 0, 0.36],
-    [bx(0.03, 0.5, 0.2), O, 0, 0, 0.36],
-  ]),
+const mallaMisil = geoMisil,
   misiles = [];
 const soltarMisil = (a, k, o, punto, lado = V()) => {
-  const m = new T.Mesh(mallaMisil, mat),
+  const m = new T.Mesh(mallaMisil, matMisil),
     nave = a.clase == 'nave';
   m.scale.setScalar((nave ? 3.2 : 1) * (k.radio < 10 && nave ? 0.6 : 1));
   m.frustumCulled = false;
