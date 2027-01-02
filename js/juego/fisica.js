@@ -41,11 +41,14 @@ for (const k in GEOF) {
   q.setColorAt(0, new T.Color('#fff'));
 }
 const altoP = {};
-for (const t of PLANTA) {
-  mallaF('p' + t, veg[t].geometry, veg[t].material, 40);
-  veg[t].geometry.computeBoundingBox();
-  altoP[t] = veg[t].geometry.boundingBox.max.y / 2;
-}
+for (const t of PLANTA)
+  for (const e of FORMAS[t]) {
+    const { geometry, material } = mallaDe(t, e),
+      k = 'p' + t + '_' + e;
+    mallaF(k, geometry, material, 40);
+    geometry.computeBoundingBox();
+    altoP[k] = geometry.boundingBox.max.y / 2;
+  }
 // Material de cada tipo: densidad respecto al agua, rebote y rozamiento
 const MATF = {
   roca: [2.6, 0.5, 0.75],
@@ -392,9 +395,10 @@ const arrancar = (c, de, vel) => {
     });
   }
   if (!PLANTA.includes(t) || cuerpos.filter(o => o.planta?.[0] == t).length >= 40) return;
-  const alto = altoP[t] * e,
+  const k = 'p' + t + '_' + (c.e || 0),
+    alto = altoP[k] * e,
     b = soltar({
-      tipo: 'p' + t,
+      tipo: k,
       planta: [t, e],
       p: p.clone().addScaledVector(u, alto),
       v,

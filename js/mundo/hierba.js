@@ -63,16 +63,16 @@ return a*(.1+.5*o)+(a*sin(tm*3.3+q*2.1+r)+b*cos(tm*2.7+r*1.9))*.09*(.3+o);}
         `attribute vec4 pie;attribute vec2 azar;uniform float px;void main(){vec3 b=(modelMatrix*vec4(iA.xyz,1.)).xyz,u=normalize(iB.xyz*2.-1.);float t=length(b),k=quedaP(t)*smoothstep(nave.w-.6,nave.w,distance(b,nave.xyz));
 if(k<=.01){gl_Position=vec4(2.,2.,2.,1.);return;}
 float g=iB.w*6.283;vec3 X=normalize(cross(u,vec3(.31,.52,.79))),Z=cross(u,X),A=X*cos(g)+Z*sin(g),B=cross(u,A);
-vec3 s=A*cos(pie.z)+B*sin(pie.z),d=cross(u,s);float y=position.y,h=iA.w*azar.x*k;
+vec3 s=A*cos(pie.z)+B*sin(pie.z),d=cross(u,s);float y=position.y,h=iA.w*azar.x*k*.9;
 // La brizna se dobla por su peso y por el viento sin estirarse
 vec3 o=d*pie.w*.8+olaP(iA.xyz);b+=A*pie.x*iA.w*2.2+B*pie.y*iA.w*2.2;vec3 e=b-pisa;float w=length(e);o+=e/max(w,.01)*smoothstep(.55,.15,w)*1.5;
 float ca=max(.0035+.004*azar.y,px*t*.75);vec3 m=u*y+o*y*y*.75;b+=m*h/sqrt(1.+dot(o,o)*.5*y)+s*position.x*ca;vP=b;
-vec3 ta=normalize(u+o*y*1.5);vN=normalize(normalize(cross(s,ta))*sign(-dot(cross(s,ta),b))*.55+s*position.x*.35+u*.85);
+vec3 ta=normalize(u+o*y*1.5);vN=normalize(normalize(cross(s,ta))*sign(-dot(cross(s,ta),b))*.3+s*position.x*.25+u);
 float q=fract(iD.z+azar.y*.37);vec3 c=iC.rgb*iC.rgb,v=mix(c*vec3(.9,1.02,.85),mix(vec3(.05,.085,.02),vec3(.085,.11,.035),q),.5);v=mix(v,vec3(.27,.215,.11),clamp(iD.y*1.1-q*.5,0.,.85)*(.35+.65*y));
-vC=mix(v*(.75+.6*q),c,smoothstep(.45,1.,t/lej));vT=t;vE2=vec4(y,mix(.28,1.,smoothstep(0.,.8,y)),0.,0.);aireP(b);gl_Position=projectionMatrix*viewMatrix*vec4(b,1.);fondoP();}`,
+vC=mix(v*(.75+.6*q),c,smoothstep(.45,1.,t/lej));vT=t;vE2=vec4(y,mix(.42,1.,smoothstep(0.,.8,y)),0.,0.);aireP(b);gl_Position=projectionMatrix*viewMatrix*vec4(b,1.);fondoP();}`,
       fragmentShader:
         glPlantaF +
-        `varying vec3 vP,vN,vC;varying vec4 vE2;varying float vT;void main(){float t=length(vP);vec3 d=vP/t;gl_FragColor=salidaP(luzP(vC*(.7+.5*vE2.x),normalize(vN),d,arribaP(vP),t,vE2.y,sombraP(vP)*mix(.55,1.,vE2.x),.5*vE2.x,.35),t,1.);}`,
+        `varying vec3 vP,vN,vC;varying vec4 vE2;varying float vT;void main(){float t=length(vP);vec3 d=vP/t;gl_FragColor=salidaP(luzP(vC*(.7+.5*vE2.x),normalize(vN),d,arribaP(vP),t,vE2.y,sombraP(vP)*mix(.7,1.,vE2.x),.6*vE2.x,.2),t,1.);}`,
     }),
   matMatas = lejos =>
     new T.ShaderMaterial({
@@ -89,15 +89,15 @@ float g=iB.w*6.283;vec3 X=normalize(cross(u,vec3(.31,.52,.79))),Z=cross(u,X),A=X
 vec3 v=normalize(cross(u,b));A=normalize(mix(A,v*sign(dot(v,A)+1e-4),.45*smoothstep(8.,40.,t)));B=cross(u,A);
 b+=A*position.x*.5*m.x+(u*(y*k-.03)+B*(iD.z-.5)*.5*y+olaP(iA.xyz)*y*y*.55)*m.y;vP=b;
 vN=normalize(u+A*position.x*.25+B*(iD.z-.5)*.3);vG=B;vM=textureLod(hierba,(z.xy+z.zw)*.5,6.).rgb;vec3 s=iC.rgb*iC.rgb;vC=s;
-float K=float(c);bool flor=K>3.5&&K<6.5;vE2=vec4(y,mix(.3,1.,smoothstep(.0,.6,y)),flor||K>6.5?.25:.55,iD.w);vE2.z=mix(vE2.z,1.,smoothstep(.35,1.,t/lej));vT=smoothstep(.03,.22,abs(dot(B,b/max(t,.01))))*smoothstep(.5,1.4,t);
+float K=float(c);bool flor=K>3.5&&K<6.5;vE2=vec4(y,mix(.75,1.,smoothstep(.0,.5,y)),flor||K>6.5?.25:.55,iD.w);vE2.z=mix(vE2.z,1.,smoothstep(.35,1.,t/lej));vec3 o=b/max(t,.01);vT=smoothstep(.03,.22,abs(dot(B,o)))*smoothstep(.5,1.4,t)*smoothstep(.55,.25,-dot(o,u));
 aireP(b);gl_Position=projectionMatrix*viewMatrix*vec4(b,1.);fondoP();}`,
       fragmentShader:
         glPlantaF +
         `uniform sampler2D hierba;uniform vec4 hojaC;varying vec3 vP,vN,vC,vM,vG;varying vec4 vE2;varying vec2 vU;varying float vT;void main(){float t=length(vP);vec3 d=vP/t;vec4 h=texture2D(hierba,vU);
-vec2 tx=vec2(textureSize(hierba,0)),gx=dFdx(vU)*tx,gy=dFdy(vU)*tx;float l=max(0.,.5*log2(max(dot(gx,gx),dot(gy,gy)))),al=corteP(h.a*(1.+min(l,5.)*.3)*vT,.38);
+vec2 tx=vec2(textureSize(hierba,0)),gx=dFdx(vU)*tx,gy=dFdy(vU)*tx;float l=max(0.,.5*log2(max(dot(gx,gx),dot(gy,gy)))),al=corteP(h.a*(1.+min(l,5.)*.3),.38);al=min(al,vT+(ruidoP()-.5)/max(a2c,1.));if(al<(a2c>.5?.03:.5))discard;
 // La foto pone el dibujo y el suelo, parte del color
-vec3 L=vec3(.3,.6,.1),c=vC*clamp(dot(h.rgb,L)/max(dot(vM,L),.01),.35,2.2);c=mix(h.rgb*mix(vec3(1),vC/max(dot(vC,L),.01)*dot(vM,L)/max(vM,.01),.25),c,vE2.z);c*=.8+.45*vE2.w;c=mix(c,dot(c,vec3(.3,.6,.1))*hojaC.rgb*2.6,hojaC.w*.7);
-gl_FragColor=salidaP(luzP(c,normalize(vN),d,arribaP(vP),t,vE2.y,sombraP(vP)*mix(.6,1.,vE2.x),.42*vE2.x,.25),t,al);}`,
+vec3 L=vec3(.3,.6,.1),c=vC*clamp(dot(h.rgb,L)/max(dot(vM,L),.01),.55,2.);c=mix(h.rgb*mix(vec3(1),vC/max(dot(vC,L),.01)*dot(vM,L)/max(vM,.01),.25),c,mix(1.,vE2.z,smoothstep(.02,.4,vE2.x)));c*=.8+.45*vE2.w;c=mix(c,dot(c,vec3(.3,.6,.1))*hojaC.rgb*2.6,hojaC.w*.7);
+gl_FragColor=salidaP(luzP(c,normalize(vN),d,arribaP(vP),t,vE2.y,sombraP(vP)*mix(.85,1.,vE2.x),.42*vE2.x,.12),t,al);}`,
     }),
   lejBrizna = { value: 14 },
   lejMata = { value: 90 },
@@ -184,7 +184,7 @@ const mallaMatas = (A, B, n, g0, mat, r) => {
   g.boundingSphere = new T.Sphere(V(), r);
   const m = new T.Mesh(g, mat);
   m.renderOrder = 2;
-  m.matrixAutoUpdate = true;
+  m.matrixAutoUpdate = false; // son muchas: su matriz se actualiza a mano solo si se ven
   scene.add(m);
   return m;
 };
@@ -214,8 +214,10 @@ const tmpA = new Float32Array(4 * 4000),
 const pasto = (o, c) => {
   const b = BD[act_],
     sl = 1 - (o[3] * c.up.x + o[4] * c.up.y + o[5] * c.up.z);
+  // Sobre la nieve y la arena de playa no crece
   if (b.suelo == 'pradera')
     return (
+      (1 - ss(0.3, 0.42, o[8])) *
       ss(9, 20, c.alt) *
       (1 - ss(1300, 1800, c.alt + o[10] * 300)) *
       (1 - ss(0.07, 0.17, sl)) *
@@ -401,12 +403,24 @@ const cesped = () => {
       r.m.position.subVectors(r.c.cen, C);
       g.instanceCount = Math.ceil(n * Math.min(1, q * q * (1.4 - 0.4 * q) + 0.02));
       r.m.visible = q > 0;
+      r.m.updateMatrix();
     }
-    if (d < lb + 14 && !r.b && performance.now() - t0 < 5) r.b = sembrarBriznas(r, [0, 5, 9, 12][cal.detalle]);
+    if (r.b && d > lb + 60) {
+      for (const m of r.b) {
+        scene.remove(m);
+        m.geometry.dispose();
+      }
+      r.b = null;
+    }
+    if (d < lb + 14 && !r.b && performance.now() - t0 < 5) r.b = sembrarBriznas(r, [0, 7, 16, 22][cal.detalle]);
     if (r.b)
       for (const m of r.b) {
-        m.visible = m.cua.distanceToSquared(C) < (lb + 5) ** 2;
+        const q = Math.min(1, (lb - Math.max(0, m.cua.distanceTo(C) - 5)) / (lb * 0.8));
+        m.visible = q > 0;
+        if (q > 0)
+          m.geometry.instanceCount = Math.ceil(m.geometry.attributes.iA.count * Math.min(1, q * q * (1.4 - 0.4 * q) + 0.02));
         m.position.subVectors(r.c.cen, C);
+        if (m.visible) m.updateMatrix();
       }
   }
   if (piedrasSucias || puntoP.distanceToSquared(p) > 64) {
