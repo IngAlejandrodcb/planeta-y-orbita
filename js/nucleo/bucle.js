@@ -52,6 +52,8 @@ const prepararMateriales = () => {
 };
 const compilarTodo = () => {
   compilando = true;
+  // El número de luces también cambia los materiales: en calidad baja no hay focos de explosión
+  for (const q of focos) q.visible = grano() > 0;
   // Un suelo de cada clase, como se ve al llegar; de lejos los mundos se pintan con transparencia
   const suelos = new T.Group(),
     lejos = [];
