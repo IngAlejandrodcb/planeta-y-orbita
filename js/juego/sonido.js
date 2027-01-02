@@ -597,7 +597,8 @@ const aireSuena = () => Math.min(1, Math.pow(Math.max(0, BD[act_].air * Math.exp
   MAXV = 26;
 // Toca una grabación. vol volumen · ritmo velocidad · corte agudos máximos en Hz · pan -1 a 1 · tarda segundos · eco cuánto · por camino
 const tocar = (k, { vol = 0.3, ritmo = 1, corte = 0, pan = 0, tarda = 0, eco = 0, por = 'fuera', v } = {}) => {
-  if (!SO || !sound || vol < 0.004 || (SO.voces >= MAXV && vol < 0.3) || SO.voces > MAXV * 1.6) return;
+  // Con muchas explosiones a la vez se callan las flojas, nunca lo propio: disparos, pasos y golpes de la nave
+  if (!SO || !sound || vol < 0.004 || (por == 'fuera' && SO.voces >= MAXV && vol < 0.3) || SO.voces > MAXV * 1.6) return;
   const s = ac.createBufferSource(),
     g = ac.createGain();
   s.buffer = grabacion(k, v);

@@ -12,10 +12,13 @@ const mark = (e, p, t) => {
   let x = (v.x / Math.abs(v.z || 1)) * k,
     y = (-v.y / Math.abs(v.z || 1)) * k;
   const o = v.z > 0;
-  const mx = w / 2 - 70,
-    my = h / 2 - 70,
-    s = Math.max(Math.abs(x) / mx, Math.abs(y) / my);
-  edge = s > 1 || o;
+  let mx = w / 2 - 70;
+  const my = h / 2 - 70,
+    lejos = Math.max(Math.abs(x) / mx, Math.abs(y) / my);
+  edge = lejos > 1 || o;
+  // Lo que queda fuera de la pantalla se marca en el borde, sin meterse bajo la columna de la derecha
+  if (edge && x > 0 && w > 800 && !esTactil() && !enCabina()) mx -= 180 * (o ? 1 : Math.min(1, (lejos - 1) * 3));
+  const s = Math.max(Math.abs(x) / mx, Math.abs(y) / my);
   if (edge) {
     const q = s || 1;
     x /= q;
@@ -24,10 +27,8 @@ const mark = (e, p, t) => {
   // En la cabina las marcas se quedan en el cristal, sin tapar el tablero
   if (enCabina()) y = Math.min(y, Math.tan(0.2 + MIRADA + cabeza.pit) * k);
   e.hidden = false;
-  const fr = x > w / 2 - 215;
-  e.classList.toggle('r', fr);
-  e.style.transform = `translate(${w / 2 + x}px,${h / 2 + y}px)` + (fr ? ' translateX(-100%)' : '');
   e.textContent = (t && t + ' · ') + km(D);
+  puestas.push({ e, x: w / 2 + x, y: h / 2 + y, dcha: x > w / 2 - 215 }); // la coloca interfaz/marcas.js
 };
 const OB = ['Camina hasta la nave y {pulsa} {entrar}', 'Despega: {acelerar} o {subir}', 'Sube hasta el espacio, a 100 km'];
 const goalT = () => {
@@ -81,6 +82,8 @@ const ui = dt => {
   document.body.classList.toggle('vuela', !L && !S.land);
   document.body.classList.toggle('con-cintas', cin);
   $('obj').textContent = tx(goalT());
+  // La radio va debajo del objetivo, ocupe lo que ocupe
+  if (!$('radio').hidden) $('radio').style.top = $('obj').offsetTop + $('obj').offsetHeight + 4 + 'px';
   const p = L ? P.p : S.p,
     a = p.length() - R,
     g = gr0(up(p));

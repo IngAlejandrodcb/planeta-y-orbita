@@ -55,6 +55,7 @@ Sin compilación: `index.html` carga los archivos en orden y comparten variables
 | Forma de la nave | `js/modelos/modelos.js` |
 | Traje y lanzador del astronauta | `js/modelos/traje.js` |
 | Datos en pantalla | `js/interfaz/hud.js`, `css/estilo.css` |
+| Marcas de enemigos, baliza y mundos, para que no se pisen | `js/interfaz/marcas.js` |
 | Cámara | `js/nucleo/camara.js` |
 | Interior de la cabina | `js/modelos/cabina.js` |
 | Pantallas y visor de la cabina | `js/interfaz/instrumentos.js` |

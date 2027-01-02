@@ -113,6 +113,7 @@ const instrumentos = (() => {
     });
     D.piel += ((D.rho > 0.001 ? 15 - Math.min(70, D.alt / 155) : -120) + 1650 * heatV - D.piel) * k;
   };
+  const colorCasco = () => (S.hp < 0.35 ? ROJO : S.hp < 0.65 ? AMBAR : VERDE);
   const terreno = () => S.warn && !S.land;
   const peligroMisil = () => cohetes.some(c => !c.perdido && c.p.distanceTo(S.p) < 1100);
   // ---- Pantalla principal de vuelo ----
@@ -333,7 +334,7 @@ const instrumentos = (() => {
       txt(x, enFuria() ? 'FURIA' : 'SOBRECARGA', 304, 290, 19, APAG);
       barra(x, 304, 304, w - 316, 13, fu, enFuria() ? AMBAR : CIAN);
       raya(x, '#1f4a5a', 2, 8, 342, w - 8, 342);
-      const c = S.hp < 0.35 ? ROJO : S.hp < 0.65 ? AMBAR : VERDE;
+      const c = colorCasco();
       txt(x, 'CASCO', 14, 371, 22, APAG);
       barra(x, 84, 358, 300, 26, S.hp, c);
       txt(x, nf(S.hp * 100) + ' %', w - 12, 371, 31, c, 'right');
@@ -411,8 +412,8 @@ const instrumentos = (() => {
         barra(x, 292, 303, w - 304, 15, f, ROJO);
       } else txt(x, 'SIN FIJAR', 292, 284, 24, APAG);
       raya(x, '#1f4a5a', 2, 8, 342, w - 8, 342);
-      txt(x, 'DERRIBOS', 14, 371, 20, APAG);
-      txt(x, nf(derribos), 110, 371, 29, CLARO);
+      txt(x, 'CASCO', 14, 371, 20, APAG);
+      txt(x, nf(S.hp * 100) + ' %', 80, 371, 29, colorCasco());
       txt(x, 'CERCA', 190, 371, 20, APAG);
       txt(x, nf(drones.length), 258, 371, 29, drones.length ? ROJO : CLARO);
       txt(
@@ -714,7 +715,17 @@ const instrumentos = (() => {
           bal = open();
         txt(x, bal ? 'BALIZA' : BD[dest].n.toUpperCase(), 524, 40, 56, bal ? ROSA : CIAN, 'left', 460);
         txt(x, dist(bal ? beacon.distanceTo(S.p) : meta).join(' '), 524, 98, 42, CLARO);
-        txt(x, 'G ' + nf(D.g, 1), w - 16, 98, 42, D.g > 6 ? AMBAR : CLARO, 'right');
+        // La carga ya sale en el visor; aquí va lo que decide si se sigue vivo
+        txt(
+          x,
+          cfg.dios ? 'MODO DIOS' : 'CASCO ' + nf(S.hp * 100) + ' %',
+          w - 16,
+          98,
+          42,
+          cfg.dios ? APAG : colorCasco(),
+          'right',
+          250,
+        );
       },
       0,
     );
