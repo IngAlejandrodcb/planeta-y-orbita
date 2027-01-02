@@ -528,18 +528,39 @@ const chocarNave = dt => {
 };
 // ---- Agujero negro de bolsillo: atrae todo lo que pueda moverse y al final lo escupe ----
 let pozo = null;
-const mPozo = new T.Group(),
-  POZO = COMBATE.gravedad;
-{
-  const disco = new T.Mesh(new T.RingGeometry(1.35, 2.9, 64, 1).rotateX(-Math.PI / 2), brilla('#ff7a2a', 1.5)),
-    halo = new T.Mesh(new T.TorusGeometry(1.12, 0.06, 10, 64), brilla('#bfe0ff', 5));
-  disco.material.side = T.DoubleSide;
-  disco.material.opacity = 0.35;
-  mPozo.add(new T.Mesh(sp(1, 32, 24), new T.MeshBasicMaterial({ color: '#000', fog: false })), disco, halo);
-  mPozo.visible = false;
-  mPozo.traverse(o => (o.frustumCulled = false));
-  scene.add(mPozo);
-}
+const POZO = COMBATE.gravedad,
+  // La luz se curva al pasar cerca: por eso el disco de gas caliente se ve también por encima y por debajo del agujero
+  mPozo = new T.Mesh(
+    sp(5, 40, 30),
+    new T.ShaderMaterial({
+      uniforms: { ...uVol, tm: U.tm, M: { value: new T.Matrix4() } },
+      vertexShader:
+        ld +
+        `uniform mat4 M;varying vec3 q_;flat varying vec3 o_;varying vec3 w_;void main(){q_=position;o_=(M*vec4(0.,0.,0.,1.)).xyz;vec4 w=modelMatrix*vec4(position,1.);w_=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;
+#include <logdepthbuf_vertex>
+}`,
+      fragmentShader:
+        lf +
+        glBrasa +
+        `precision highp sampler3D;uniform sampler3D ruido;uniform float tm;varying vec3 q_,w_;flat varying vec3 o_;void main(){
+vec3 d=normalize(q_-o_),p=o_;float b=dot(p,d),h=b*b-dot(p,p)+25.;if(h<0.)discard;p+=d*max(-b-sqrt(h),0.);vec3 c=vec3(0);float al=0.,m=9.,L=dot(cross(p,d),cross(p,d));
+for(int i=0;i<64;i++){float r=length(p);m=min(m,r);if(r<1.){al=1.;break;}if(r>5.05&&dot(p,d)>0.)break;
+float s=.045+.13*(r-1.);vec3 n=p+d*s;
+if(p.y*n.y<0.){vec3 x=mix(p,n,p.y/(p.y-n.y));float e=length(x.xz);if(e>1.45&&e<4.2){float g=atan(x.z,x.x)+tm*7./pow(e,1.5),k=texture(ruido,vec3(cos(g)*e*.16,sin(g)*e*.16,e*1.3)).g*.6+texture(ruido,vec3(e*.9,g*.16,.3)).a*.7;
+float v=smoothstep(1.45,1.8,e)*smoothstep(4.2,2.,e),do_=1.+.55*dot(normalize(vec3(-x.z,0.,x.x)),-d)/sqrt(e),a=v*clamp(k*1.5-.25,0.,1.);
+c+=(1.-al)*a*brasa(.3+.5*v*k)*do_*do_*do_*.9;al+=(1.-al)*a*.75;}}
+d=normalize(d-1.5*L*p/pow(r,5.)*s);p=n;}
+c+=(1.-al)*vec3(.75,.85,1.)*exp(-abs(m-1.5)*26.)*1.6*step(1.,m);
+gl_FragDepth=log2(1.+length(w_)*clamp(length(o_)/length(q_-o_),0.,1.))*logDepthBufFC*.5;gl_FragColor=vec4(c,al);}`,
+      premultipliedAlpha: true,
+      transparent: true,
+      depthWrite: false,
+      side: T.BackSide,
+    }),
+  );
+mPozo.visible = mPozo.frustumCulled = false;
+mPozo.renderOrder = 6.55;
+scene.add(mPozo);
 const lanzarPozo = () => {
   if (pozo) return;
   const a = apuntar(),
@@ -699,8 +720,9 @@ modulo({
     mPozo.position.subVectors(pozo.p, C);
     mPozo.scale.setScalar(Math.max(0.01, pozo.r));
     mPozo.quaternion.setFromUnitVectors(V(0, 1, 0), up(pozo.p));
-    mPozo.children[1].rotation.set(0.35, t * 6, 0);
-    mPozo.children[2].quaternion.copy(mPozo.quaternion).invert().multiply(cq);
+    mPozo.rotateX(0.35);
+    mPozo.updateMatrixWorld();
+    mPozo.material.uniforms.M.value.copy(mPozo.matrixWorld).invert();
   },
   reiniciar: limpiarCuerpos,
 });

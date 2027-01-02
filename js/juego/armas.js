@@ -42,13 +42,8 @@ const fijar = (a, cono, max) => {
 };
 const TAM = [[3, 1.8], [3.6, 2], [0.3, 0.9], [1.4, 0.7], [1.2, 0.8], null, [0.6, 1]],
   golpes = new Map();
-const rayos = [...Array(16)].map(() => {
-  const m = new T.Mesh(cy(1, 1, 1, 6).translate(0, 0.5, 0), brilla('#ff5d4a', 5));
-  m.visible = false;
-  m.frustumCulled = false;
-  scene.add(m);
-  return { m, t: 9, a: V(), b: V(), g: 1 };
-});
+const rayos = [...Array(16)].map(() => ({ t: 9, a: V(), b: V(), g: 1 })),
+  rayasL = trazos(32, 'PAREJO');
 let espL = 0,
   espM = 0,
   espF = 0,
@@ -152,7 +147,7 @@ const soltarMisil = (a, k, o, punto, lado = V()) => {
     h: 0,
     o,
     punto,
-    e: estela('#ff9a4a', 2.2, nave ? 0.7 : 0.1, nave ? 0.9 : 0.6),
+    e: estela('#ff9a4a', 4, nave ? 0.7 : 0.1, 0.14, nave ? 4.5 : 2.6, 0.6),
   });
 };
 // Sin enemigo fijado van al punto que marca la mira
@@ -223,7 +218,8 @@ const moverMisiles = dt => {
       explotar(p, k.radio, k.dano, k.radio >= 7, false, m.o?.v);
     } else {
       seguir(m.e, m.p, dt, m.base);
-      if ((m.h -= dt) <= 0) {
+      // Sin estela de humo (calidad baja), nubes sueltas
+      if (!m.e.humo && (m.h -= dt) <= 0) {
         m.h = 0.09;
         humo(m.p, m.k.radio * 0.07, 0.7, '#cfc8c2', m.base.clone().multiplyScalar(0.8));
       }
@@ -320,15 +316,19 @@ modulo({
   dibujar(dt) {
     const ref = jugador().p;
     for (const r of rayos) {
-      r.t += dt;
-      r.m.visible = r.t < 0.07;
-      if (!r.m.visible) continue;
-      const d = r.b.clone().sub(r.a),
-        l = d.length();
-      r.m.position.copy(r.a).add(ref).sub(C);
-      r.m.quaternion.setFromUnitVectors(V(0, 1, 0), d.divideScalar(l));
-      r.m.scale.set(r.g, l, r.g);
+      if ((r.t += dt) >= 0.09) continue;
+      // Núcleo blanco y halo rojo que se apagan enseguida
+      const f = 1 - r.t / 0.09,
+        x = r.b.x + ref.x - C.x,
+        y = r.b.y + ref.y - C.y,
+        z = r.b.z + ref.z - C.z,
+        dx = r.a.x - r.b.x,
+        dy = r.a.y - r.b.y,
+        dz = r.a.z - r.b.z;
+      rayasL.pon(x, y, z, dx, dy, dz, r.g * 0.55, 12 * f, 6 * f, 5 * f);
+      rayasL.pon(x, y, z, dx, dy, dz, r.g * 2.6, 1.6 * f, 0.22 * f, 0.12 * f);
     }
+    rayasL.fin();
     for (const m of misiles) {
       m.m.position.subVectors(m.p, C);
       m.m.quaternion.setFromUnitVectors(V(0, 0, -1), m.v.clone().normalize());

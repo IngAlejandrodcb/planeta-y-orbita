@@ -31,6 +31,7 @@ ex=vec3(1);ins=q.y>0.&&ar*af>0.?scat(d,b,max(q.x,0.),min(t,q.y),10,ex):vec3(0);g
         lf +
         atm +
         glSombra +
+        glLuces +
         `precision highp sampler2DArray;uniform sampler2DArray tc,tf;uniform float cal;uniform vec4 capas;uniform vec4 sh[2];uniform float lamp,fa;centroid varying float vs_;centroid varying vec4 vc;centroid varying vec3 vn_,ex,ins;varying vec3 vp,vo;
 vec3 pX,pY,w3;
 // Textura proyectada por los tres ejes. g: color (rgb) y altura (a); o: inclinación
@@ -65,8 +66,8 @@ float hum=1.-smoothstep(0.,2.5,vc.a);a*=mix(1.,.5,hum);ru=mix(ru,.35,hum);
 vec3 hv=normalize(sun-d);float nl=max(dot(n,sun),0.),nh=max(dot(n,hv),0.),r2=ru*ru*ru*ru,dd=nh*nh*(r2-1.)+1.,sp_=min(r2/(3.14*dd*dd),8.)*(.03+.97*pow(1.-clamp(dot(hv,sun),0.,1.),5.))*.25;
 if(ar<.05)nl=mix(nl,pow(nl,.7),.6);
 vec3 reb=a*li*max(mu,0.)*.06*(1.-dot(n,up)*.5);
-vec3 c=(a*(li*nl*sd+am*ao*(.65+.35*dot(n,up))+vec3(1.,.93,.8)*lamp*9.*exp(-t/45.))+reb*a*3.)/3.14+li*sp_*nl*sd+am*hum*.04;gl_FragColor=vec4(dst(tone(c*ex+ins),t,fa),1.);}
-else gl_FragColor=vec4(dst(tone(agua(d,t,up,li,am,mu,sd,a,-vc.a)*ex+ins),t,fa),1.);}`,
+vec3 c=(a*(li*nl*sd+luzF(vp,n)+am*ao*(.65+.35*dot(n,up))+vec3(1.,.93,.8)*lamp*9.*exp(-t/45.))+reb*a*3.)/3.14+li*sp_*nl*sd+am*hum*.04;gl_FragColor=vec4(dst(tone(c*ex+ins),t,fa),1.);}
+else gl_FragColor=vec4(dst(tone((agua(d,t,up,li,am,mu,sd,a,-vc.a)+luzF(vp,up)*.06)*ex+ins),t,fa),1.);}`,
     }),
 );
 const M = N + 3,

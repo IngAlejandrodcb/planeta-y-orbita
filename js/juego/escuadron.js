@@ -34,7 +34,7 @@ const llamarEscuadron = () => {
       t: 0,
       esp: 0,
       fase: azar(0, 6),
-      est: [estela('#4a9cff', 1.3, 0.3, 0.9), estela('#4a9cff', 1.3, 0.3, 0.9)],
+      est: [0, 1].map(() => estela('#4a9cff', 1.6, 0.2, 0.3, 1.5, 1)),
     });
   }
 };

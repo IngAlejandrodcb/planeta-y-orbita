@@ -7,7 +7,7 @@ marcaF.hidden = true;
 $('marcas').append(marcaF);
 let mundoF = -1,
   bombas = [], // { p destino, t, k }
-  hongos = [], // { p, u, a, b, t, k escala, c números de la bomba, n nubes, dio si ya golpeó al jugador }
+  hongos = [], // { p, u, a, b, t, k escala, c números de la bomba, n hueco, dio si ya golpeó al jugador, sono si ya se ha oído, fr }
   lluvia = [], // meteoros en el aire: { p destino, o origen, d dirección, r radio, g si es grande, t, h, dur; si va a por un enemigo: e enemigo, off de dónde viene respecto a él }
   tormenta = null, // la lluvia en marcha: { c centro, quedan, h, e enemigo señalado }
   golpesM = [], // fogonazos de los meteoros pequeños: { p, r, t }
@@ -21,21 +21,19 @@ const oculto = m => {
   scene.add(m);
   return m;
 };
-const mBombas = [...Array(5)].map(() => {
-  const g = new T.Group();
-  g.add(new T.Mesh(mallaMisil, mat), cola(0.12, 2.4, '#ff8a3c', 4));
-  return oculto(g);
-});
+const mBombas = [...Array(5)].map(() => oculto(new T.Mesh(mallaMisil, mat)));
+// ---- Meteoros ----
+// Los pequeños son una cabeza de plasma y su rastro; los grandes, además, roca al rojo, llama y estela de humo
 const matMeteoro = new T.MeshStandardMaterial({
-    color: '#2a1c16',
-    emissive: '#ff4a12',
-    emissiveIntensity: 1.6,
+    color: '#1a1210',
+    emissive: '#ff5a1c',
+    emissiveIntensity: 3,
     roughness: 1,
     flatShading: true,
   }),
-  // Roca, llama ancha y llama clara: miles de meteoros en tres mallas
   MAXM = 2000,
   MAXG = 240,
+  GRANDES = 60,
   enjambreM = (g, m, n) => {
     const q = new T.InstancedMesh(g, m, n);
     q.frustumCulled = false;
@@ -43,37 +41,128 @@ const matMeteoro = new T.MeshStandardMaterial({
     scene.add(q);
     return q;
   },
-  colasM = [cola(1.25, 14, '#ff5a1a', 2.5), cola(0.7, 8, '#ffd9a0', 4)],
+  llamaM = cola(1.5, 15, '#ff7a30', 2.2),
   mMeteoros = [
-    enjambreM(new T.IcosahedronGeometry(1, 1), matMeteoro, 60),
-    ...colasM.map(c => enjambreM(c.geometry, c.material, 60)),
-    // Los pequeños son una sola punta de fuego de pocos triángulos: caben miles
-    enjambreM(new T.ConeGeometry(0.9, 9, 4, 1, true).rotateX(Math.PI / 2).translate(0, 0, 3.5), brilla('#ff8a3a', 3.2), MAXM),
+    enjambreM(new T.IcosahedronGeometry(1, 1), matMeteoro, GRANDES),
+    enjambreM(llamaM.geometry, llamaM.material, GRANDES),
   ],
-  mGolpes = enjambreM(new T.IcosahedronGeometry(1, 1), brilla('#ffffff', 1), MAXG);
-mGolpes.setColorAt(0, new T.Color());
-const mHaz = ['#ffffff', '#ff5a2a'].map((c, i) => {
-  const m = new T.Mesh(cy(1, 1, 1, 24).translate(0, 0.5, 0), brilla(c, i ? 1.6 : 5));
-  m.material.side = T.DoubleSide;
-  m.material.opacity = i ? 0.35 : 0.9;
-  return oculto(m);
-});
-// Hongo: columna (0), sombrero (1) y polvo a ras de suelo (2)
-const nubesH = [...Array(74 * 3)].map((_, j) =>
-  ((i, h) => ({
-    h,
-    m: oculto(new T.Sprite(new T.SpriteMaterial({ map: texHumo, transparent: true, depthWrite: false }))),
-    c: i < 20 ? 0 : i < 56 ? 1 : 2,
-    a: i * 2.4,
-    f: Math.random(),
-    g: Math.random(),
-  }))(j % 74, (j / 74) | 0),
+  rayasM = trazos(MAXM + 80, 'METEORO'),
+  rayasG = trazos(MAXG);
+mMeteoros[1].renderOrder = 6.6;
+// ---- Rayo orbital: columna de plasma que se ve igual desde cualquier lado ----
+const mHaz = oculto(
+  new T.Mesh(
+    fsq.clone(),
+    new T.ShaderMaterial({
+      uniforms: { ...uVol, tm: U.tm, p: { value: V() }, u: { value: V() }, r: { value: 1 }, f: { value: 0 } },
+      vertexShader:
+        ld +
+        `uniform vec3 p,u;uniform float r;varying vec3 v_;void main(){float y=position.y*.5+.5,h=y*y*14000.-6.;vec3 c=p+u*h,d=normalize(c),s=normalize(cross(u,d));float w=max(r,length(c)*.0014);v_=vec3(position.x*5.,h,r/w);gl_Position=projectionMatrix*viewMatrix*vec4(c+s*position.x*w*5.,1.);
+#include <logdepthbuf_vertex>
+}`,
+      fragmentShader:
+        lf +
+        `precision highp sampler3D;uniform sampler3D ruido;uniform float tm,f,r;varying vec3 v_;void main(){
+#include <logdepthbuf_fragment>
+float x=v_.x,n=texture(ruido,vec3(x*.12,v_.y*.0011/max(r*.08,.2)+tm*2.3,tm*.11)).g,q=x*x,a=1.-smoothstep(5000.,13500.,v_.y);
+vec3 c=vec3(1.,.93,.86)*exp(-q*16.)*(13.+7.*n)+vec3(1.,.42,.16)*exp(-q*3.2)*(1.2+3.6*n)+vec3(.75,.16,.3)*exp(-abs(x)*1.7)*.5*max(0.,1.-abs(x)*.2);
+gl_FragColor=vec4(c*a*f*min(1.,v_.z*2.),0.);}`,
+      premultipliedAlpha: true,
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+    }),
+  ),
 );
-const DURA = 20,
-  cFuego = new T.Color(3.2, 1.05, 0.2),
-  cHumo = new T.Color('#4b4440'),
-  cPolvo = new T.Color(),
-  cGolpe = new T.Color();
+mHaz.geometry.setAttribute('position', gSoplos.attributes.position);
+mHaz.geometry.setIndex(gSoplos.index);
+mHaz.renderOrder = 6.7;
+// ---- Hongo nuclear ----
+// Nube calculada rayo a rayo (ver fuego.js). Su forma son tres piezas que cambian con el tiempo: sombrero en anillo que gira sobre
+// sí mismo, tallo que aspira polvo y oleada a ras de suelo. El ruido les da los bultos y se mueve con el gas. Medidas en km.
+const DURA = 100,
+  CAMPOS_H = ['ro', 'M', 'so', 'f1', 'f2', 'f3', 'f4', 'pol', 'tie'],
+  mHongos = [0, 1, 2].map(() => {
+    const m = new T.Mesh(
+      bx(1, 1, 1),
+      new T.ShaderMaterial({
+        glslVersion: T.GLSL3,
+        uniforms: {
+          ...U,
+          ...uVol,
+          ...Object.fromEntries(
+            CAMPOS_H.map(k => [
+              k,
+              { value: k[0] == 'f' ? new T.Vector4() : k == 'M' ? new T.Matrix3() : k == 'tie' ? 0 : V() },
+            ]),
+          ),
+          pasos: { value: 48 },
+          luzN: { value: 4 },
+        },
+        vertexShader:
+          '#include <common>\nvarying vec3 w_;void main(){vec4 w=modelMatrix*vec4(position,1.);w_=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+        // f1: alto, radio y grosor del anillo, radio del tallo · f2: radio y alto de la oleada, calor, cuánto se ha deshecho
+        // f3: fase del giro, viento, radio y opacidad de la nube de condensación · f4: subida del tallo, semilla, fogonazo, velo sobre el sombrero
+        fragmentShader:
+          '#include <common>\n' +
+          atm +
+          glBrasa +
+          glLuzAire +
+          `precision highp sampler3D;layout(location=0) out vec4 c0;layout(location=1) out vec4 c1;
+uniform sampler3D ruido;uniform vec3 ro,so,pol;uniform mat3 M;uniform vec4 f1,f2,f3,f4;uniform float tie,pasos,luzN;varying vec3 w_;
+float sm(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+float mez(vec4 n){return n.r*.56+n.g*.29+n.b*.15;}
+// El gas del anillo sube por dentro y baja por fuera: el ruido gira con él en dos fases que se relevan
+vec3 rueda(vec3 p,float r,float g){vec2 q=vec2(r-f1.y,p.y);float s=sin(g),c=cos(g);vec2 k=vec2(c*q.x-s*q.y,s*q.x+c*q.y)-q;float m=max(r+k.x*smoothstep(0.,f1.y*.8+.05,r),0.)/max(r,1e-3);return vec3(p.x*m,p.y+k.y,p.z*m);}
+// Devuelve cuánto se está dentro de la nube (negativo: distancia a ella). N bulto en ese punto · q pieza: 0 sombrero, 1 tallo, 2 oleada
+float nube(vec3 p,bool fino,out float N,out float q){p.x-=f3.y*pow(max(p.y,0.)*.33,1.4);float r=length(p.xz),b=f1.z;
+vec2 e=vec2(r-f1.y,(p.y-f1.x)*mix(1.,1.18,smoothstep(.1,.5,f1.y)));float s=length(e)-b,k=length(vec3(p.x,(p.y-f1.x-.3*b)*1.55,p.z))-(f1.y+.4*b);s=sm(s,k,.4*b);
+float h=clamp(p.y/f1.x,0.,1.),w=f1.w*(.8+2.6*exp(-h*9.)+.5*exp(-h*3.)+1.5*smoothstep(.5,1.,h)*smoothstep(.5,1.,h)),c=max(r-w,p.y-f1.x);float g=(r-f2.x)/(.22*f2.x+.06),a=f2.y*(.16+.84*exp(-g*g))*(1.-smoothstep(f2.x,f2.x*1.3,r));if(p.y<f2.y*2.2)a*=.35+1.5*texture(ruido,vec3(p.xz/(f2.x*2.6),f4.y)).a;float o=(p.y-a)*.8;
+N=.6;q=s<c&&s<o?0.:c<o?1.:2.;float am=q<.5?.44*b:q<1.5?.8*w:.85*a+.02,d=min(s,min(c,o));if(d>am)return am*.55-d;
+vec3 v=vec3(f4.y,0.,f4.y*1.7);
+if(q<.5){vec3 u=(p-vec3(0.,f1.x,0.))/b;float R_=f3.x,i=fract(R_),j=fract(R_+.5);vec3 z=vec3(p.x,p.y-f1.x,p.z);
+vec4 n1=texture(ruido,rueda(z,r,(i-.5)*1.5)/b*.34+v+floor(R_)*.37),n2=texture(ruido,rueda(z,r,(j-.5)*1.5)/b*.34+v+floor(R_+.5)*.61+.5);float m=abs(i-.5)*2.;N=mix(mez(n1),mez(n2),m);N=(N-.6)*(1.+.35*(1.-abs(m*2.-1.)))+.6;}
+else if(q<1.5){vec3 u=vec3(p.x,(p.y-f4.x)*.42,p.z)/f1.w*.15;N=mez(texture(ruido,u+v));}
+else N=mez(texture(ruido,vec3(p.x/f2.x*.9,p.y*1.4-f2.x*.3,p.z/f2.x*.9)*1.15+v));
+if(fino)N+=(mez(texture(ruido,(p-vec3(0.,q<.5?f1.x:q<1.5?f4.x:0.,0.))*(q<.5?1.35/b:q<1.5?.5/f1.w:3.4)+v.zxy))-.6)*.42;
+return am*(N-.62)*2.1+am*.06-d-f2.w*(.7*am+.1*b);}
+void main(){vec3 dw=normalize(w_),d=dw*M;float al=0.,dz=0.,pz=0.;vec3 col=vec3(0);
+vec3 sol,cie;luzAire((w_)*.0005,sol,cie);
+// Nube de condensación: la cáscara blanca que sigue a la onda expansiva
+float wa[2];float wt[2];wa[0]=wa[1]=0.;wt[0]=wt[1]=0.;if(f3.w>0.){float b=dot(ro,d),c=dot(ro,ro)-f3.z*f3.z,h=b*b-c;if(h>0.){h=sqrt(h);for(int i=0;i<2;i++){float t=i<1?-b-h:-b+h;if(t<0.)continue;vec3 n=(ro+d*t)/f3.z;if(n.y<0.)continue;
+vec4 z=texture(ruido,vec3(n.x*.9,n.y*2.6,n.z*.9)*.8+f4.y),y=texture(ruido,n*2.2+f4.y);float q=smoothstep(.3,.62,z.a*.7+y.g*.25+.06);wt[i]=t;wa[i]=min(f3.w*q*(.3/(.16+abs(dot(n,d))))*smoothstep(0.,.1,n.y)*(1.-.6*n.y),.93);}}}
+vec3 cw=(sol*(.34+.5*pow(max(dot(d,so),0.),4.))+cie*1.1)*.318*.42;
+if(wa[0]>0.){al=wa[0];col=cw*al;dz=wt[0]*al;pz=al;}
+// Tramo del rayo que cruza la nube: cilindro del sombrero y losa de la oleada
+float t0=1e9,t1=-1e9;vec3 i_=1./d;float sg=-ro.y*i_.y,tope=d.y<0.?sg:1e9;
+for(int i=0;i<2;i++){float rr=i<1?f1.y+f1.z*1.5+f3.y*1.6:f2.x*1.35,hh=i<1?f1.x+f1.z*1.5:f2.y*1.7,a=dot(d.xz,d.xz),b=dot(ro.xz,d.xz),c=dot(ro.xz,ro.xz)-rr*rr,h=b*b-a*c;if(h<0.)continue;h=sqrt(h);float y0=(-.06-ro.y)*i_.y,y1=(hh-ro.y)*i_.y,A=max(max((-b-h)/a,min(y0,y1)),0.),B=min(min((-b+h)/a,max(y0,y1)),tope);if(B>A){t0=min(t0,A);t1=max(t1,B);}}
+float az=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),t=t0,N,q;t+=az*.03*(1.+t*.1);
+if(t1>t0){vec3 ca=vec3(f3.y*pow(f1.x*.33,1.4),f1.x,0.);
+for(float n=0.;n<pasos;n++){if(t>t1||al>.985)break;vec3 p=ro+d*t;bool ce=t<7.;float f=nube(p,ce,N,q);if(f<0.){t+=max(-f*.8,.014+t*.0025);continue;}
+float b=q<.5?f1.z:q<1.5?f1.w*1.3:f2.y,ds=(q<.5?.085*b:.13*b)*(.8+.06*t)+f*.12,de=clamp(f/(b*(q<1.5?.13:.5)),0.,1.)*(1.-.75*f2.w),x=1.-exp(-de*ds*(q<.5?26.:q<1.5?24.:13.));
+// Sombra propia hacia el sol
+float ta=0.,l=b*.16,N2,q2;for(float j=0.;j<luzN;j++){float g=nube(p+so*l*(.8+.4*az),false,N2,q2);ta+=clamp(g/(b*.2),0.,1.)*l;l*=2.1;}ta/=b;
+float s=.82*exp(-ta*4.6)+.18*exp(-ta*.8),hu=smoothstep(.38,.8,N),ar_=clamp(.5+.5*(p.y-f1.x)/(f1.z*1.3),0.,1.),cap=q<.5?1.:0.;
+vec3 alb=mix(pol,mix(vec3(.19,.13,.095),vec3(.37,.335,.305),clamp(tie*.85+.35*(ar_-.5),0.,1.)),max(cap,q<1.5?.45*smoothstep(.2,.9,p.y/f1.x):0.));
+float pr=length(p-ca);vec3 lu=alb*(sol*s*(.55+.55*hu)+cie*(.35+.75*(q<.5?ar_:.5))*(.4+.7*hu));
+lu+=alb*vec3(1.,.46,.17)*f2.z*f2.z*(q<.5?0.:26.)*(.4+.6*hu)*f1.z*f1.z/(pr*pr+.25*f1.z*f1.z);lu*=.318*.42;
+float ho=q<.5?1.:q<1.5?smoothstep(.45,1.,p.y/f1.x)*.85:0.,e=(f2.z*(.62+1.1*clamp(f/(.4*f1.z),0.,1.))-(N-.34)*mix(1.15,.25,smoothstep(.8,1.6,f2.z)))*ho;
+lu+=brasa(clamp(e,0.,1.5))*(1.+f4.z);
+float w=(1.-al)*x;col+=lu*w;al+=w;dz+=t*w;pz+=w;t+=ds;}}
+if(wa[1]>0.){float w=(1.-al)*wa[1];col+=cw*w;al+=w;dz+=wt[1]*w;pz+=w;}
+if(al<.003){c0=c1=vec4(0);return;}
+float tt=dz/max(pz,1e-4);vec3 ex,in_=velo(dw*tt,5,ex);c0=vec4(col*ex+in_*al,al);c1=vec4(tt*1000.*al,al,0.,al);}`,
+        side: T.BackSide,
+        transparent: true,
+        premultipliedAlpha: true,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    m.frustumCulled = m.visible = false;
+    esVol.add(m);
+    return m;
+  });
 // ---- Disparo ----
 const alPiso = p => {
   const u = up(p);
@@ -140,12 +229,29 @@ const detonar = (p, k) => {
     d = jugador().p.distanceTo(p),
     e = k.radio / 90,
     n = [0, 1, 2].find(i => !hongos.some(h => h.n == i)) ?? hongos.shift().n;
-  hongos.push({ p, u, a, b: V().crossVectors(u, a), t: 0, k: e, c: k, n, dio: false });
+  const agua = gh(u) < 0,
+    polvo = new T.Color(agua ? '#e8eef2' : BD[act_].polvo).multiplyScalar(agua ? 0.8 : 0.42);
+  hongos.push({
+    p,
+    u,
+    a,
+    b: V().crossVectors(u, a),
+    t: 0,
+    k: e,
+    c: k,
+    n,
+    dio: false,
+    sono: false,
+    fr: 0,
+    sem: Math.random() * 9,
+    pol: polvo.toArray(),
+    col: polvo,
+  });
   destello = Math.max(destello, Math.min(1, (3000 * e) / (d + 1)));
-  explotar(p.clone().addScaledVector(u, 2), k.radio, k.dano, true);
-  estallido(p.clone().addScaledVector(u, k.radio * 0.6), k.radio * 0.8);
-  onda(p, k.onda, k.onda / k.velOnda);
-  barrido('sine', 75 / Math.sqrt(e), 22, 5 * Math.sqrt(e), 0.35);
+  danar(p.clone().addScaledVector(u, 2), k.radio, k.dano, true);
+  // Un fogonazo que alumbra todo el paisaje, baja un instante y se apaga mientras la bola sube
+  const l = luzDe(p.clone().addScaledVector(u, k.radio), k.radio, 30, 1, '#ffd9b0', u.clone().multiplyScalar(85));
+  l.pulso = calm ? t => 3 * Math.exp(-t / 6) : t => 55 * Math.exp(-t * 3) + 9 * Math.exp(-t / 2.4) + 3 * Math.exp(-t / 8);
 };
 // ---- Simulación ----
 // Enemigo al que mandar el siguiente meteoro: el señalado y, cuando ya le caen bastantes, los que tenga cerca
@@ -161,6 +267,8 @@ const presaMeteoro = k => {
   const falta = o => lluvia.filter(m => m.e == o).length * k.dano < o.hp;
   return [q.e, ...l.filter(o => o != q.e && o.p.distanceTo(q.pos) < k.salta)].find(falta) || null;
 };
+const sitioM = V(),
+  CHOQUES = [0, 40, 100, 200]; // explosiones pequeñas por segundo según la calidad
 const moverMeteoros = dt => {
   const k = COMBATE.finales.meteoros;
   ruidoM -= dt;
@@ -225,8 +333,8 @@ const moverMeteoros = dt => {
     }
     if ((m.t += dt) >= m.dur) caen.push(m);
     else if (m.g && (m.h -= dt) <= 0) {
-      m.h = 0.1;
-      humo(m.o.clone().lerp(m.p, m.t / m.dur), m.r * 0.5, 1.1, '#5a4a42');
+      m.h = 0.05;
+      seguir((m.e_ ||= estela('#ffa050', 3, m.r * 0.3, 0.25, 6.5, 0.3)), sitioM.lerpVectors(m.o, m.p, m.t / m.dur), 0.05);
     }
     return m.t < m.dur;
   });
@@ -256,6 +364,14 @@ const moverMeteoros = dt => {
     if (ruidoM <= 0) {
       ruidoM = 0.13;
       ruidoExplosion(d, m.r);
+    }
+    if (Math.random() < CHOQUES[grano()] / k.tasa) {
+      const s = soplo(F_SUELO, p, m.r * 1.1, m.r * 1.5, 1.5 + Math.random() * 0.8);
+      s.base = 1;
+      s.h = 0;
+      s.cal = 0.9;
+      s.muere = 0.3;
+      s.c.set(BD[act_].polvo).multiplyScalar(0.3);
     }
     // El polvo y las chispas, solo en unos 80 golpes por segundo
     if (Math.random() > 80 / k.tasa) continue;
@@ -302,8 +418,39 @@ const moverFinales = dt => {
           S.v.addScaledVector(S.p.clone().sub(h.p).normalize().addScaledVector(up(S.p), 0.4), 260 * (1 - d / k.onda));
       }
     }
-    if (h.t < 4) shake = Math.max(shake, 0.5 * (1 - h.t / 4) * Math.min(1, (1500 * h.k) / (jugador().p.distanceTo(h.p) + 1)));
-    if (h.t > DURA * Math.sqrt(h.k)) hongos.splice(hongos.indexOf(h), 1);
+    const lejos = jugador().p.distanceTo(h.p),
+      cerca = Math.min(1, (1500 * h.k) / (lejos + 1));
+    // Primero tiembla el suelo; el estruendo llega después, con la onda
+    if (h.t < 3) shake = Math.max(shake, 0.18 * (1 - h.t / 3) * cerca);
+    if (!h.sono && radio > lejos) {
+      h.sono = true;
+      if (cerca > 0.1) {
+        shake = Math.max(shake, cerca);
+        ruidoExplosion(lejos * 0.2, k.radio);
+        barrido('sine', 62, 18, 7, 0.38 * cerca);
+        barrido('triangle', 120, 24, 2.2, 0.16 * cerca);
+      }
+    }
+    if (h.sono && radio > lejos && h.t - lejos / k.velOnda < 4)
+      shake = Math.max(shake, 0.45 * cerca * (1 - (h.t - lejos / k.velOnda) / 4));
+    // El frente levanta una cortina de polvo
+    if (radio < k.onda * 1.15 && BD[act_].air > 0.05 && (h.fr -= dt) <= 0) {
+      h.fr = 0.2;
+      for (let i = 0; i < [0, 2, 4, 6][grano()]; i++) {
+        const g = Math.random() * 6.283,
+          dir = h.a.clone().multiplyScalar(Math.cos(g)).addScaledVector(h.b, Math.sin(g)),
+          q = alPiso(h.p.clone().addScaledVector(dir, radio)),
+          s = soplo(F_HUMO, q, 60, 190 + Math.random() * 90, 7 + Math.random() * 3, dir.multiplyScalar(k.velOnda * 0.35));
+        s.p.addScaledVector(h.u, 25);
+        s.h = 25;
+        s.fre = 1.1;
+        s.a = 0.5 * (1 - radio / k.onda / 1.5);
+        s.muere = 0.15;
+        s.g = Math.random() * 6.28;
+        s.c.copy(h.col);
+      }
+    }
+    if (h.t > DURA) hongos.splice(hongos.indexOf(h), 1);
   }
   moverMeteoros(dt);
   if (haz) {
@@ -328,128 +475,149 @@ const moverFinales = dt => {
         for (const o of objetivos()) if (eje(o.p) < k.radio * 1.3 + o.r) o.herir(k.dano);
         const j = jugador();
         if (eje(j.p) < k.radio * 0.8 + j.r) herirJugador(0.12);
-        esquirlas(haz.p, 7, 16, 0.5, '#ffb35c');
-        humo(haz.p, k.radio * 0.8, 1.4, '#5a504a', u.clone().multiplyScalar(14));
+        esquirlas(haz.p, 9, 22, 0.5, '#ffb35c');
+        // Roca fundida que salta y una columna de humo negro
+        const s = soplo(F_SUELO, haz.p, k.radio * (1.1 + Math.random() * 0.5), k.radio * 2, 0.9);
+        s.base = s.cal = 1;
+        s.h = 0;
+        s.f0 = 3;
+        s.c.setScalar(0.05);
+        const h = soplo(F_HUMO, haz.p, k.radio * 0.9, k.radio * (3.4 + Math.random()), grano() ? 5.5 : 2.5, u.clone().multiplyScalar(26));
+        h.sube = 9;
+        h.vi = 1;
+        h.fre = 0.5;
+        h.a = 0.75;
+        h.muere = 0.2;
+        h.nace = 0.1;
+        h.g = Math.random() * 6.28;
+        h.c.setScalar(0.05);
+        luzDe(haz.p.clone().addScaledVector(u, k.radio * 1.5), k.radio, 0.3, 4, '#ff9a5a');
       }
       if ((haz.cr -= dt) <= 0 && !(haz.ult && haz.ult.distanceTo(haz.p) < k.radio * 0.7)) {
         haz.cr = 0.35;
         haz.ult = haz.p.clone();
         estallido(haz.p, k.radio * 0.6);
         crater(haz.p, k.radio);
+        if (gh(u) > 0) huella(haz.p, k.radio * 2);
       }
     }
   }
 };
 // ---- Dibujo ----
-const dibujarHongo = i => {
-  const h = hongos.find(q => q.n == i),
-    nubes = nubesH.filter(n => n.h == i);
-  if (!h) {
-    for (const n of nubes) n.m.visible = false;
-    return;
-  }
-  const t = h.t / Math.sqrt(h.k),
-    alto = 30 + 300 * (1 - Math.exp(-t / 3.5)),
-    ancho = 22 + 95 * (1 - Math.exp(-t / 4)),
-    fin = 1 - ss(DURA * 0.6, DURA, t),
-    luz = 1 - U.lamp.value * 0.8;
-  cPolvo.set(BD[act_].polvo);
-  for (const n of nubes) {
-    let y, r, s, op, calor;
-    if (n.c == 0) {
-      y = n.f * alto;
-      r = 8 + 14 * n.g + 18 * (1 - n.f) ** 3;
-      s = 44 + 20 * n.g;
-      op = 0.8;
-      calor = 1 - ss(0.5, 6, t + (1 - n.f) * 2);
-    } else if (n.c == 1) {
-      // El sombrero gira sobre sí mismo como un anillo de humo
-      const g = n.f * 6.28 - t * 0.9 * Math.exp(-t / 9);
-      r = ancho * (0.62 + 0.38 * Math.cos(g)) * (0.5 + 0.5 * Math.sqrt(n.g));
-      y = alto + ancho * 0.36 * Math.sin(g);
-      s = 50 + ancho * 0.42;
-      op = 0.85;
-      calor = 1 - ss(1, 8, t + 1.5 * Math.sin(g));
-    } else {
-      r = 40 + 330 * (1 - Math.exp(-t / 2.5)) * (0.75 + 0.25 * n.g);
-      y = 10;
-      s = 50 + 70 * (1 - Math.exp(-t / 3));
-      op = 0.55 * (1 - ss(4, 11, t));
-      calor = 0;
-    }
-    n.m.visible = true;
-    n.m.position
-      .copy(h.p)
-      .addScaledVector(h.u, y * h.k)
-      .addScaledVector(h.a, Math.cos(n.a) * r * h.k)
-      .addScaledVector(h.b, Math.sin(n.a) * r * h.k)
-      .sub(C);
-    n.m.scale.setScalar(s * h.k);
-    n.m.material.color
-      .copy(n.c == 2 ? cPolvo : cHumo)
-      .multiplyScalar(luz)
-      .lerp(cFuego, calor);
-    n.m.material.opacity = op * fin * Math.min(1, t * 3);
-  }
-};
+const tender = (a, b, t, tau) => a + (b - a) * (1 - Math.exp(-Math.max(0, t) / tau)), // se acerca de a a b
+  ade = V(0, 0, -1),
+  pM = V(),
+  baseH = new T.Matrix4(),
+  ejeH = V(),
+  solH = V(),
+  dibujarHongo = i => {
+    const m = mHongos[i],
+      h = hongos.find(q => q.n == i),
+      d = h ? h.p.distanceTo(C) : 0;
+    m.visible = !!h && d < 3e5;
+    if (!m.visible) return;
+    const t = h.t,
+      q = m.material.uniforms,
+      e = (h.k / 4.64) * 1.3,
+      aire = Math.min(1, BD[act_].air * 1.5),
+      g = 1 - Math.exp(-t / 0.28),
+      // El anillo crece y sube cada vez más despacio
+      b = (0.1 + 0.3 * g + 0.2 * (1 - Math.exp(-Math.max(0, t - 1) / 17))) * e,
+      a = tender(0.02, 0.86, t - 1.6, 23) * e,
+      y = (0.12 + 0.24 * g) * e + tender(0, 2.55, t - 0.8, 24) * e * (0.25 + 0.75 * aire),
+      rb = tender(0.3, 2.35, t - 0.4, 15) * e,
+      hb = tender(0.03, 0.27, t - 0.3, 9) * e,
+      vida = ss(DURA * 0.66, DURA, t),
+      calor = Math.max(1.55 * Math.exp(-((t / 11) ** 1.3)), 0.82 * Math.exp(-t / 17)),
+      rw = (h.c.velOnda * t) / 1000,
+      cond = aire * ss(0.9, 1.9, t) * (1 - ss(3.2, 6.6, t)),
+      viento = (0.008 * t * aire * (1 + 2 * WX.g)) ** 1.1,
+      R_ = Math.max((a + b * 1.5) * 1 + viento * 1.7, rb * 1.36, cond > 0 ? rw : 0),
+      H_ = Math.max(y + b * 1.6, cond > 0 ? rw : 0);
+    ejeH.crossVectors(h.a, h.u);
+    baseH.makeBasis(h.a, h.u, ejeH);
+    q.M.value.setFromMatrix4(baseH);
+    m.quaternion.setFromRotationMatrix(baseH);
+    m.position
+      .subVectors(h.p, C)
+      .addScaledVector(h.u, H_ * 500);
+    m.scale.set(R_ * 2000, H_ * 1000 + 160, R_ * 2000);
+    const r = solH.subVectors(C, h.p).multiplyScalar(0.001);
+    q.ro.value.set(r.dot(h.a), r.dot(h.u), r.dot(ejeH));
+    q.so.value.set(sun.dot(h.a), sun.dot(h.u), sun.dot(ejeH));
+    q.f1.value.set(y, a, b, (0.07 + tender(0, 0.13, t, 7)) * e);
+    q.f2.value.set(rb, hb, calor, Math.max(vida, 0));
+    q.f3.value.set(1.4 * Math.log(1 + t * 0.55), viento, rw, cond);
+    q.f4.value.set(tender(0, 3.4, t, 26) * e, h.sem, 7 * Math.exp(-t * 2.4), 0);
+    q.pol.value.set(...h.pol);
+    q.tie.value = ss(5, 45, t);
+    const n = Math.min(3, hongos.length);
+    q.pasos.value = [26, 38, 56, 84][grano()] / (1 + 0.25 * (n - 1));
+    q.luzN.value = [2, 3, 4, 5][grano()];
+  };
 modulo({
   simular: moverFinales,
   dibujar(dt, t) {
-    const ade = V(0, 0, -1),
-      k = COMBATE.finales;
+    const k = COMBATE.finales;
     mBombas.forEach((m, i) => {
       const b = bombas[i];
       m.visible = !!b;
       if (!b) return;
-      const u = up(b.p);
+      const u = up(b.p),
+        e = b.k.radio / 90;
       m.position
         .copy(b.p)
-        .addScaledVector(u, 1400 * Math.sqrt(b.k.radio / 90) * (1 - b.t / b.k.caida))
+        .addScaledVector(u, 1400 * Math.sqrt(e) * (1 - b.t / b.k.caida))
         .sub(C);
-      m.scale.setScalar(11 * (b.k.radio / 90));
-      m.quaternion.setFromUnitVectors(ade, u.negate());
+      m.scale.setScalar(6 * e);
+      m.quaternion.setFromUnitVectors(ade, pM.copy(u).negate());
+      // Cae envuelta en plasma
+      const { x, y, z } = m.position;
+      rayasM.pon(x, y, z, u.x * 420, u.y * 420, u.z * 420, 5 * e, 5, 2.6, 1.1);
     });
-    const m4 = new T.Matrix4(),
-      q4 = new T.Quaternion(),
-      e3 = V();
-    const nM = [0, 0];
-    lluvia.forEach(m => {
-      m4.compose(
-        m.o
-          .clone()
-          .lerp(m.p, m.t / m.dur)
-          .sub(C),
-        q4.setFromUnitVectors(ade, m.d),
-        e3.setScalar(m.r * 0.4),
-      );
-      const i = nM[+m.g]++;
-      if (!m.g) mMeteoros[3].setMatrixAt(i, m4);
-      else if (i < 60) for (const q of mMeteoros.slice(0, 3)) q.setMatrixAt(i, m4);
-    });
-    mMeteoros.forEach((q, i) => {
-      q.count = i == 3 ? nM[0] : Math.min(60, nM[1]);
-      q.visible = q.count > 0;
-      if (q.visible) q.instanceMatrix.needsUpdate = true;
-    });
-    golpesM = golpesM.filter(g => (g.t += play ? dt : 0) < 0.45);
-    golpesM.forEach((g, i) => {
-      const f = g.t / 0.45;
-      mGolpes.setMatrixAt(i, m4.compose(g.p.clone().sub(C), q4.identity(), e3.setScalar(g.r * (0.3 + 0.8 * Math.sqrt(f)))));
-      mGolpes.setColorAt(i, cGolpe.setRGB(5, 1.9, 0.4).multiplyScalar((1 - f) ** 2));
-    });
-    mGolpes.count = golpesM.length;
-    mGolpes.instanceMatrix.needsUpdate = mGolpes.instanceColor.needsUpdate = true;
-    mHaz.forEach((m, i) => {
-      m.visible = !!haz;
-      if (!haz) return;
+    let nG = 0;
+    for (const m of lluvia) {
+      pM.lerpVectors(m.o, m.p, m.t / m.dur).sub(C);
+      // Se encienden al entrar en el aire denso, cada uno a su altura
+      const az = (m.r * 7.13) % 1,
+        f = m.e ? 1 : Math.min(1, Math.max(0, m.t - az * 0.75) * 2.6),
+        l = -(m.g ? 9 * m.r : 150 + m.r * 9 * (0.6 + az)) * f,
+        b = (0.9 + 1.7 * ((az * 9) % 1)) * f;
+      if (f <= 0) continue;
+      rayasM.pon(pM.x, pM.y, pM.z, m.d.x * l, m.d.y * l, m.d.z * l, m.r * (m.g ? 0.42 : 0.2), b, b * 0.5, b * 0.2);
+      if (!m.g || nG >= GRANDES) continue;
+      mE.compose(pM, qE.setFromUnitVectors(ade, m.d), vE.setScalar(m.r * 0.4));
+      for (const q of mMeteoros) q.setMatrixAt(nG, mE);
+      nG++;
+    }
+    rayasM.fin();
+    for (const q of mMeteoros) {
+      q.count = nG;
+      q.visible = nG > 0;
+      if (nG) q.instanceMatrix.needsUpdate = true;
+    }
+    let nF = 0;
+    for (const g of golpesM) {
+      if ((g.t += play ? dt : 0) >= 0.45) continue;
+      golpesM[nF++] = g;
+      const f = (1 - g.t / 0.45) ** 3 * 9;
+      pM.subVectors(g.p, C);
+      rayasG.pon(pM.x, pM.y, pM.z, 0, 0, 0, g.r * (0.35 + g.t * 1.2), f, f * 0.55, f * 0.22);
+    }
+    golpesM.length = nF;
+    rayasG.fin();
+    mHaz.visible = !!haz;
+    if (haz) {
       // Primero un hilo de luz que marca el sitio y después toda la potencia
-      const f = ss(0.5, 0.9, haz.t) * (1 - haz.fin / 0.4),
-        r = (0.4 + k.orbital.radio * (i ? 0.95 : 0.4) * f) * (1 + (calm ? 0 : 0.08 * Math.sin(t * 45 + i)));
-      m.position.copy(haz.p).addScaledVector(up(haz.p), -4).sub(C);
-      m.quaternion.setFromUnitVectors(V(0, 1, 0), up(haz.p));
-      m.scale.set(r, 12000, r);
-    });
+      const q = mHaz.material.uniforms,
+        f = ss(0.5, 0.9, haz.t) * (1 - haz.fin / 0.4);
+      q.p.value.subVectors(haz.p, C);
+      q.u.value.copy(up(haz.p));
+      q.r.value = 0.5 + k.orbital.radio * 0.75 * f * (1 + (calm ? 0 : 0.06 * Math.sin(t * 45)));
+      q.f.value = 0.25 + 0.75 * f;
+    }
     for (const i of [0, 1, 2]) dibujarHongo(i);
+    pintarVolumenes();
     if (play) destello = Math.max(0, destello - dt * 0.7);
     $('destello').style.opacity = calm ? destello * 0.25 : destello;
     const b = bombas[0];
