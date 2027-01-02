@@ -594,7 +594,7 @@ modulo({
         l = -(m.g ? 9 * m.r : 150 + m.r * 9 * (0.6 + az)) * f,
         b = (0.9 + 1.7 * ((az * 9) % 1)) * f;
       if (f <= 0) continue;
-      rayasM.pon(pM.x, pM.y, pM.z, m.d.x * l, m.d.y * l, m.d.z * l, m.r * (m.g ? 0.42 : 0.2), b, b * 0.5, b * 0.2);
+      rayasM.pon(pM.x, pM.y, pM.z, m.d.x * l, m.d.y * l, m.d.z * l, m.r * (m.g ? 0.42 : 0.2), b, b * 0.45, b * 0.12);
       if (!m.g || nG >= GRANDES) continue;
       mE.compose(pM, qE.setFromUnitVectors(ade, m.d), vE.setScalar(m.r * 0.4));
       for (const q of mMeteoros) q.setMatrixAt(nG, mE);

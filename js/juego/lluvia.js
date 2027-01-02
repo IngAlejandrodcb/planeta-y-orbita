@@ -16,6 +16,7 @@ const TORM = {
   b: 0, // mundo en el que está
   llueve: 0,
   gris: 0,
+  tapa: 0, // cuánto cubren el cielo los nubarrones: ahí debajo no se ven las nubes normales (mundo/nubes.js)
   destello: 0,
   rayoT: 4,
   truenos: [], // [segundos que faltan, distancia en metros]
@@ -56,6 +57,7 @@ const tiempoTorm = dt => {
     lejos = (u.distanceTo(TORM.c) * R) / TORM.radio,
     k = TORM.f * (1 - ss(0.55, 1, lejos)) * (TORM.b == act_ ? 1 : 0);
   TORM.gris = TORM.m * ss(0.05, 0.75, k) * (1 - ss(TORM.base - 200, TORM.base + 500, h));
+  TORM.tapa = ss(0.2, 0.65, k) * (1 - ss(TORM.base - 300, TORM.base + 100, h));
   TORM.llueve = TORM.m * ss(0.35, 1, k) * (1 - ss(TORM.base - 500, TORM.base + 100, h));
   // Viento suave, a rachas
   if (TORM.gris > 0.01) {
@@ -191,10 +193,11 @@ const tormU = {
   toC: { value: new T.Vector4(0, 0, 0, 1) }, // centro (km, desde la cámara) y radio
   toR: { value: new T.Vector4() }, // luz del rayo: dónde (km) y cuánta
   toF: { value: new T.Vector2() }, // cuánto cubren y altura en km
+  toT: { value: 0 }, // TORM.tapa
   toL: { value: V() }, // gris de la nube vista desde abajo
 };
 const nubarron = full(
-  `uniform highp sampler2D marT;uniform vec3 mE1,mE2;uniform vec4 mG[6];uniform vec4 toC,toR;uniform vec2 toF;uniform vec3 toL;uniform float tor;
+  `uniform highp sampler2D marT;uniform vec3 mE1,mE2;uniform vec4 mG[6];uniform vec4 toC,toR;uniform vec2 toF;uniform vec3 toL;uniform float tor,toT;
 vec2 tUv(vec4 g,vec2 v){return vec2(dot(v,g.xy),dot(v,vec2(-g.y,g.x)))+g.zw;}
 // Relieve de la nube: bultos grandes y blandos, con algo de hilacha encima
 float tN(vec2 x,vec3 w,float t){float l=log2(1.+t*.55),g=vn(w*.13+40.,0.)*.34+vn(w*.42+20.,0.)*.38+vn(w*1.15+vec3(3.,tm*.004,9.),0.)*.28;vec2 v=vec2(g,1.-g)*.19;// Por encima, el dibujo fino se pierde antes para que no se vean filas
@@ -203,13 +206,15 @@ void main(){${ray}float Z=toF.y,t=1e9,al=0.,ve=0.,tc=0.;vec3 col=vec3(0),e;vec2 
 // Vista desde fuera: cortina de lluvia bajo la tormenta, como un cilindro a lo lejos
 if(H<Z&&tor<.4){vec3 ch=toC.xyz-Up*dot(toC.xyz,Up),dh=d-Up*dot(d,Up);float A=max(dot(dh,dh),1e-4),B=dot(dh,ch),rc=toC.w*.58,D=B*B-A*(dot(ch,ch)-rc*rc);if(D>0.){tc=(B-sqrt(D))/A;if(tc>0.){float a=altAt(b,H*(2.*R+H),tc);vec3 q=d*tc-toC.xyz;vec2 g=vec2(dot(q,mE1),dot(q,mE2))/rc;
 ve=toF.x*(1.-smoothstep(Z*.94,Z*1.02,a))*(.25+.7*smoothstep(.25,.75,textureLod(marT,g*1.1+a*.02,3.5).b)*smoothstep(-.1,.6,a))*smoothstep(0.,.5,sqrt(D/A)/rc)*(1.-tor*2.5);}}}
-k.x=H>Z?k.x:k.y;if(k.x>0.&&k.x<1e7){t=k.x;vec3 q=d*t;float r=length(q-toC.xyz)/toC.w,co=max(toF.x*(1.-smoothstep(.55,1.,r)),H<Z?tor:0.);if(co>.004){
+k.x=H>Z?k.x:k.y;if(k.x>0.&&k.x<1e7){t=k.x;vec3 q=d*t;float r=length(q-toC.xyz)/toC.w,co=max(toF.x*(1.-smoothstep(.55,1.,r)),H<Z?max(tor,toT):0.);if(co>.004){
 vec3 u=(cp+q)/(R+Z),p=u*R;vec2 x=vec2(dot(q,mE1),dot(q,mE2))*1000.;float n=tN(x,p,t),mu=dot(u,sun),c=dot(d,Up);al=smoothstep(0.,.5,co*1.8-(1.-n)*.95);
 if(H<Z){float fo=exp(-t*t/170.)*tor+1.-tor;col=toL*mix(1.,(.5+1.05*smoothstep(.28,.72,n))*mix(1.,.82,c),fo);
 // Cortinas de lluvia en el horizonte
 float az=textureLod(marT,vec2(dot(d,mE1),dot(d,mE2))*.8+c*vec2(.35,.2),2.).b;col=mix(col,toL*(.66+.6*az),smoothstep(.15,.01,c)*.85*tor);
 vec3 z=q-toR.xyz;col+=vec3(.55,.62,1.)*toR.w*exp(-dot(z,z)/5.)*(.3+1.2*n);
 if(tor<.9){vec3 i=scat(d,b,0.,t,6,e);col=mix(tone(col/.42*e+i),col,tor);}
+// La misma niebla que el suelo: en el horizonte los dos acaban en el mismo gris
+col=dst(col,t*350.,1.);
 }else{vec3 li=lightT(Z,mu)*20.*smoothstep(-.08,.1,mu);vec2 su=vec2(dot(sun,mE1),dot(sun,mE2));float so=clamp(.5+(n-tN(x+su*300.,p+sun*.3,t))*4.5,0.,1.);
 col=(li*max(mu+.12,0.)*(.3+.7*so)+vec3(.4,.55,.8)*max(mu,0.)+.01)/3.6;vec3 i=scat(d,b,max(w.x,0.),t,8,e);col=tone(col*e+i);}al*=smoothstep(0.,.12,abs(H-Z));}}
 if(ve>.004){vec3 i=scat(d,b,0.,tc,6,e),v=tone(toL*.85/.42*e+i);float o=ve*(tc<t?1.:1.-al);col=mix(col*al,v,o);al=al+o-al*o;col/=max(al,.001);t=min(t,tc);}
@@ -395,7 +400,8 @@ const pintarLluvia = (dt, t) => {
         .toArray(),
       TORM.radio / 1000,
     );
-    tormU.toF.value.set(ss(0, 0.8, TORM.f) * Math.min(1, TORM.m * 1.15), TORM.base / 1000);
+    tormU.toF.value.set(ss(0, 0.8, TORM.f) * Math.min(1, 0.55 + TORM.m * 0.6), TORM.base / 1000);
+    tormU.toT.value = TORM.tapa;
     const p = RAYO.p
       .clone()
       .setLength(R + TORM.base)

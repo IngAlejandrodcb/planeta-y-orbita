@@ -350,7 +350,7 @@ void main(){
 #include <logdepthbuf_fragment>
 float t=length(vp);vec3 d=vp/t,up=normalize(vp*.001+Up*(R+H)),n0=normalize(vn_),n=n0,a=vec3(.1);float mu=dot(up,sun),ao=1.,ru=.9,agu=0.;
 vo=vl+off;alt=vc.w;vt=va.xy;dX=dFdx(vt);dY=dFdy(vt);dA=vec2(dFdx(alt),dFdy(alt));vec3 gx=dFdx(vl),gy=dFdy(vl);float la=max(length(gx),1e-5),lb=max(length(gy),1e-5);fp=pow(max(la,lb),.6)*pow(min(la,lb),.4);
-vec3 li=lightT(max(alt*.001,0.),mu)*20.*smoothstep(-.05,.06,mu),am=vec3(.35,.5,.8)*1.5*smoothstep(-.2,.3,mu)*mix(.04,1.,min(ar*1.3,1.))*mix(vec3(1),solc,.5)+vec3(.026,.034,.056)+vec3(.02,.1,.06)*au+vec3(.5,.62,1.)*moj.y;
+vec3 li=lightT(max(alt*.001,0.),mu)*20.*smoothstep(-.05,.06,mu),am=vec3(.35,.5,.8)*1.5*luzSombra(mu)*mix(.04,1.,min(ar*1.3,1.))*mix(vec3(1),solc,.5)+vec3(.026,.034,.056)+vec3(.02,.1,.06)*au+vec3(.5,.62,1.)*moj.y;
 float sd=vs_.x;if(son>.5)sd*=sombra(vp,n);else for(int i=0;i<2;i++){vec3 q=sh[i].xyz-vp;float al=dot(q,sun);if(al>-.5&&al<60.)sd*=1.-.8*smoothstep(sh[i].w,sh[i].w*.55,length(q-sun*al));}
 sd*=nubeS(vp*.001);
 vec3 c=vec3(0);
@@ -371,7 +371,7 @@ float nv=max(dot(n,-d),.001),nl=max(dot(n,sun),0.),nu=dot(n,up);vec3 hv=normaliz
 if(ar<.15){float ls=2.*nl/(nl+nv+.02),fa_=acos(clamp(dot(-d,sun),-1.,1.));nl=mix(nl,min(ls,1.6)*.5*(.74+.5*exp(-fa_*2.4)),.8)*smoothstep(0.,.03,nl);sp_=0.;}
 // Luz del cielo por arriba y rebote del suelo soleado por abajo
 vec3 cie=am*(ar<.15?1.:2.1)*ao*(.55+.45*nu)*mix(.75,1.,sd),reb=li*max(mu,0.)*.11*(1.15-nu)*ao*mix(vec3(.16,.14,.11),a,.5)*2.2;
-c=(a*(li*nl*sd+luzF(vp,n)+cie+reb+vec3(1.,.93,.8)*lamp*9.*exp(-t/45.)))/3.14+li*sp_*nl*sd+am*hum*.04;
+c=(a*(li*nl*sd+luzF(vp,n)+luzLuna(n,up)*ao+cie+reb+vec3(1.,.93,.8)*lamp*9.*exp(-t/45.)))/3.14+li*sp_*nl*sd+am*hum*.04;
 if(w>.01){vec3 re=reflect(d,n);c=mix(c,mix(cielo(re,up),ds.rgb,min(tor*1.2,1.)),(.02+.98*pow(1.-nv,5.))*w*mix(.1*smoothstep(.1,.5,dot(re,up)),1.,cha));}}
 if(alt<=0.||agu>.01){if(alt<=0.)a=vec3(.3,.26,.18);vec3 w=agua(d,t,up,li,am,mu,sd,alt<=0.?a:a*.6,alt<=0.?-alt:10.+hon*4.)+luzF(vp,up)*.06;c=alt<=0.?w:mix(c,w,agu);}
 gl_FragColor=vec4(dst(tone(c*ex+ins),t,fa),1.);}`,

@@ -6,7 +6,7 @@ const atm = /* glsl */ `
 uniform vec4 ds;uniform float sk,au,tm;
 uniform float H,R,ar,af;uniform vec3 Up,sun,bR,wat,solc,cp;
 uniform sampler2D mapaN;uniform vec4 nub,lugN;
-const vec3 OZ=vec3(.00065,.00188,.000085),BLANCO=vec3(.96,1.,1.09),NOCHE=vec3(.009,.0135,.021);
+const vec3 OZ=vec3(.00065,.00188,.000085),BLANCO=vec3(.96,1.,1.09),NOCHE=vec3(.0115,.0175,.028);
 const mat3 GIR=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6);
 float altAt(float b,float c,float t){float q=c+2.*b*t+t*t;return q/(sqrt(max(q+R*R,0.))+R);}
 vec2 shell(float b,float s,float a){float c=(H-a)*(2.*R+H+a),r=R+a;float d=H>100.?(r-s)*(r+s):b*b-c;if(d<0.)return vec2(1e9,-1e9);d=sqrt(d);float t1,t2;if(b<0.){t2=-b+d;t1=c/t2;}else{t1=-b-d;t2=c/t1;}return vec2(t1,t2);}
@@ -21,11 +21,15 @@ float adapta(){return ar>0.?exp(clamp((.03-dot(Up,sun))*36.,0.,4.2)*exp(-H/60.))
 // Luz que ya ha rebotado antes en el aire y en el suelo
 vec3 rebote(float a,float mu){float m=mu+.0011*min(a,30.);return solc*BLANCO*(.042+.035*(1.-exp(-bR*25.5*ar)))*(.5*(m+sqrt(m*m+.0256))*smoothstep(-.12,.1,m));}
 // Luz media de todo el cielo, para iluminar lo que está a la sombra
-vec3 luzCielo(float mu){return 26.*adapta()*mix(vec3(1.7,1.05,.62),vec3(1),smoothstep(-.06,.18,mu))*rebote(0.,mu)*(1.-exp(-ar*(bR*30.+.006)))+NOCHE*min(ar,1.);}
+vec3 luzCielo(float mu){return 26.*adapta()*mix(vec3(1.7,1.05,.62),vec3(1),smoothstep(-.06,.18,mu))*rebote(0.,mu)*(1.-exp(-ar*(bR*30.+.006)))+NOCHE*min(ar,1.)*(1.+4.5*smoothstep(0.,-.15,mu));}
+// Cuánta luz da el cielo a lo que está a la sombra, según el sol. Con el sol bajo la vista se acostumbra y se ve más
+float luzSombra(float mu){return smoothstep(-.2,.3,mu)*(1.+1.1*smoothstep(.25,.02,mu));}
+// Luz de la luna llena, siempre enfrente del sol, sobre una cara n. Da relieve a la noche
+vec3 luzLuna(vec3 n,vec3 up){float m=dot(up,sun);return vec3(.62,.8,1.12)*min(ar*1.5,1.)*smoothstep(.02,-.14,m)*(.3+.7*max(dot(n,normalize(up*.7-sun)),0.));}
 vec3 scat(vec3 d,float b,float a,float e,int n,out vec3 ext){vec3 od=vec3(0),S=vec3(0),M=vec3(0),D=vec3(0);float pt=a,c=H*(2.*R+H),ve=af*ar*mix(1.,.64,smoothstep(30.,500.,H)),ho=ozono()*af,ab=altAt(b,c,e),q=clamp(H/15.,0.,1.);if(e>a)for(int i=0;i<n;i++){float x=float(i+1)/float(n),y=2.*x-1.,
 nt=a+(e-a)*(H>60.?(ab<30.?1.-(1.-x)*(1.-x):.5+.5*y*sqrt(abs(y))):ab<H?mix(x*x,1.-(1.-x)*(1.-x),q):mix(x*x,x,q)),t=.5*(pt+nt),dt=nt-pt;pt=nt;float al=max(altAt(b,c,t),0.);
 vec3 up=normalize(d*t+Up*(R+H));float dr=ve*exp(-al/8.5),dm=ve*exp(-al/1.2);vec3 x1=bR*dr*dt;float x2=.004*dm*dt;vec3 xt=x1+x2*1.1+OZ*ho*max(0.,1.-abs(al-25.)/15.)*dt,st=exp(-od-.5*xt);od+=xt;float mu=dot(up,sun);vec3 l=lightT(al,mu);S+=st*l*x1;M+=st*l*x2;D+=st*(x1+x2)*rebote(al,mu);}
-ext=exp(-od);float m=dot(d,sun),g=.76,pr=.0597*(1.+m*m),pm=.1194*((1.-g*g)*(1.+m*m))/((2.+g*g)*pow(1.+g*g-2.*g*m,1.5));return 20.*adapta()*(S*pr+M*pm+D);}
+ext=exp(-od);float m=dot(d,sun),g=.76,pr=.0597*(1.+m*m),pm=.1194*((1.-g*g)*(1.+m*m))/((2.+g*g)*pow(1.+g*g-2.*g*m,1.5));return 20.*adapta()*(S*pr+M*pm+D)+NOCHE*1.2*min(ar,1.)*exp(-H/120.)*(1.-ext);}
 vec3 tone(vec3 c){return c*.42;}
 vec3 dst(vec3 c,float t,float fa){float q=ds.w*t;return mix(c,ds.rgb*fa,1.-exp(-min(q*q,40.)));}
 float h3(vec3 p){uvec3 q=uvec3(ivec3(p));uint n=q.x*374761393u+q.y*668265263u+q.z*1440662683u;n=(n^(n>>13))*1274126177u;n^=n>>16;return float(n&65535u)/65535.;}

@@ -110,7 +110,7 @@ scene.add(contacto);
 const medir = pasada(
     `uniform sampler2D a,b;uniform float k;void main(){float s=0.,t=.06;for(int y=0;y<12;y++)for(int x=0;x<20;x++){vec2 u=(vec2(x,y)+.5)/vec2(20.,12.);
 float l=dot(min(texture2D(a,u).rgb,vec3(6.)),vec3(.2126,.7152,.0722));if(!(l>0.))l=0.;float w=smoothstep(.002,.04,l)*(1.-.6*dot(u-.5,u-.5)*4.)/240.;s+=w*log2(max(l,1e-4)/.17);t+=max(w,0.);}
-float e=clamp(exp2(-.34*s/t),.74,1.4),v=texture2D(b,vec2(.5)).r;gl_FragColor=vec4(k>=1.||!(v>0.)?e:mix(v,e,k),0.,0.,1.);}`,
+float e=clamp(exp2(-.34*s/t),.74,1.9),v=texture2D(b,vec2(.5)).r;gl_FragColor=vec4(k>=1.||!(v>0.)?e:mix(v,e,k),0.,0.,1.);}`,
     { a: tex(), b: tex(), k: { value: 1 } },
   ),
   expo_ = tex();
@@ -157,9 +157,9 @@ vec3 luz(vec2 u){vec3 c=texture2D(a,u).rgb;if(br>0.)c=c*ev+texture2D(b,u).rgb*br
 #ifdef LENTE
 // Estrella del diafragma y reflejos entre los cristales del objetivo, sobre la línea que une el sol con el centro
 vec3 lente(vec2 u){vec2 e=vec2(as,1.),p=(u-solP.xy)*e;float r=length(p)+1e-4,an=atan(p.y,p.x),s=0.;
-s+=pow(abs(cos(an*4.+.35)),40.)*.16+pow(abs(cos(an*4.+.35)),500.)*.22;
-float fi=sin(an*23.)*sin(an*37.+1.)*sin(an*61.+2.);s+=max(fi,0.)*.28;
-vec3 o=fv.rgb*(s*.0035/(r*r+.012)*exp(-r*6.)+.0016/(r*r+.012)*exp(-r*3.));
+s+=pow(abs(cos(an*4.+.35)),40.)*.1+pow(abs(cos(an*4.+.35)),500.)*.14;
+float fi=sin(an*23.)*sin(an*37.+1.)*sin(an*61.+2.);s+=max(fi,0.)*.12;
+vec3 o=fv.rgb*(s*.0035/(r*r+.012)*exp(-r*8.)+.0016/(r*r+.012)*exp(-r*3.));
 vec2 l=(.5-solP.xy);for(int i=0;i<6;i++){float f=float(i),k=f<1.?.55:f<2.?.95:f<3.?1.28:f<4.?1.62:f<5.?1.9:2.35,t=f<1.?.022:f<2.?.05:f<3.?.018:f<4.?.085:f<5.?.035:.15;
 vec2 q=(u-solP.xy-l*k)*e;float g=atan(q.y,q.x),h=length(q)*(1.+.035*cos(g*8.+.35))/t;
 vec3 m=vec3(smoothstep(1.02,.97,h),smoothstep(1.,.95,h),smoothstep(.98,.93,h))*(.35+.65*h*h);o+=fv.rgb*m*(f<1.?vec3(.5,.8,1.):f<2.?vec3(.25,.6,.35):f<3.?vec3(1.,.6,.3):f<4.?vec3(.35,.3,.6):f<5.?vec3(.9,.5,.25):vec3(.2,.35,.5))*(.012/(1.+t*30.));}
@@ -318,7 +318,7 @@ contacto.onBeforeRender = () => {
   u.px.value.set(1 / oa.width, 1 / oa.height);
   // Cuánto pesa el sol frente al cielo y a qué distancia el aire tapa el detalle
   u.ba.value = Math.min(1, dl.intensity / 3);
-  u.lu.value = (BD[act_].air * Math.exp(-U.H.value / 8.5)) / 9000;
+  u.lu.value = (BD[act_].air * Math.exp(-U.H.value / 8.5)) / 9000 + U.ds.value.w;
   u.ms.value.multiplyMatrices(dl.shadow.matrix, cam.matrixWorld);
   pasar(ocluir, oa);
   alisar.u.a.value = oa.texture;
@@ -382,7 +382,11 @@ const pintarImagen = t => {
   const s = solP.value,
     fuera = Math.max(0, Math.abs(s.x - 0.5) - 0.5, Math.abs(s.y - 0.5) - 0.5),
     al = U.Up.value.dot(sun),
-    den = Math.min(1, BD[act_].air * Math.exp(-U.H.value / 3)) * ss(-0.08, 0.02, al) * (0.35 + 0.65 * ss(0.5, 0.08, al));
+    den =
+      Math.min(1, BD[act_].air * Math.exp(-U.H.value / 3)) *
+      ss(-0.08, 0.02, al) *
+      (0.35 + 0.65 * ss(0.5, 0.08, al)) *
+      (1 - Math.min(1, U.sk.value));
   u.kr.value = s.z && lienzos.ra ? 0.34 * den * Math.max(0, 1 - fuera / 0.35) : 0;
   if (u.kr.value > 0.01) {
     const r = rayar.u;

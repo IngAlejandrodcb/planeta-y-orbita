@@ -82,7 +82,7 @@ gl_Position=projectionMatrix*viewMatrix*vec4(p+l*position.y*q,1.);
 float y=v_.y*v_.y,k=clamp(1.-e_.x/h_.x,0.,1.),g=exp(-y*6.)*k*k*(1.-y)*e_.z*min(l_*2.,1.);vec3 o=c_*g+dot(c_,vec3(.3))*exp(-y*22.)*k*k*k*k;float al=0.;
 if(h_.y>0.){vec4 n=texture(ruido,vec3(v_.x*.011+h_.z,v_.y*.17+h_.z*3.,e_.x*.03+h_.z));float q=(n.r*.5+n.g*.35+n.b*.15),u=smoothstep(.12+.5*e_.y,1.15,(1.-y)*(1.-y*.4)*(.55+q*.95));
 al=u*(1.-e_.y)*(1.-e_.y)*smoothstep(0.,.12,e_.x)*.85*e_.z*l_;vec3 b=mix(vec3(.13,.12,.115),vec3(.78),h_.w);o+=b*(so*(.55+.7*n.g)+am)*.318*.42*al;o=o*ex+ins*al;}
-if(al<.002&&o.r+o.g+o.b<.002)discard;gl_FragColor=vec4(o,al);}`,
+if(al<.002&&o.r+o.g+o.b<.002)discard;gl_FragColor=vec4(o,max(al,min(.7,dot(c_,vec3(.25))*g)));}`,
       premultipliedAlpha: true,
       transparent: true,
       depthWrite: false,

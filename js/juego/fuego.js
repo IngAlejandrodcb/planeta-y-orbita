@@ -7,7 +7,7 @@ const glBrasa = `vec3 brasa(float e){e=max(e,0.);return 11.*pow(e,1.7)*vec3(1.,.
 `,
   // Luz del sol y del cielo en un punto, igual que en el terreno. k: posición en km respecto a la cámara
   glLuzAire = `void luzAire(vec3 k,out vec3 so,out vec3 am){vec3 u=normalize(k+Up*(R+H));float mu=dot(u,sun),al=max(H+dot(k,Up),0.);so=lightT(al,mu)*20.*smoothstep(-.05,.06,mu)*nubeS(k);
-am=vec3(.35,.5,.8)*1.5*smoothstep(-.2,.3,mu)*mix(.04,1.,min(ar*1.3,1.))*mix(vec3(1),solc,.5)+vec3(.012,.016,.028)+vec3(.02,.1,.06)*au;}
+am=vec3(.35,.5,.8)*1.5*luzSombra(mu)*mix(.04,1.,min(ar*1.3,1.))*mix(vec3(1),solc,.5)+vec3(.03,.04,.065)+vec3(.02,.1,.06)*au;}
 vec3 velo(vec3 k,int n,out vec3 ex){float t=length(k);vec3 d=k/max(t,1e-6);float b=(R+H)*dot(d,Up),s=(R+H)*length(d-Up*dot(d,Up));vec2 q=shell(b,s,90.);ex=vec3(1);return t>.02&&q.y>0.&&ar*af>0.?tone(scat(d,b,max(q.x,0.),min(t,q.y),n,ex)):vec3(0);}
 `;
 // ---- Ruido en tres dimensiones, para deshacer bordes y dar relieve a las nubes ----
@@ -358,13 +358,15 @@ float L=max(vC.w,1e-3),u=clamp(q_.x/L,0.,1.)*smoothstep(.3,3.,L),x=q_.x<0.?q_.x:
 #ifdef METEORO
 float w=mix(.9,.5,smoothstep(0.,.3,u)),y=q_.y/w,h=exp(-dot(q_,q_)*1.3),c=exp(-y*y*1.1-x*x)*pow(1.-u,1.3);
 vec3 k=vC.rgb*mix(vec3(1.),vec3(1.,.55,.35),u)*(c*mix(2.6,.8,smoothstep(0.,.45,u)))+vec3(1.,.74,.48)*min(1.,dot(vC.rgb,vec3(.4)))*(h*4.5+c*2.6*exp(-u*9.))+vec3(.12,.9,.5)*exp(-q_.y*q_.y*.8)*(1.-abs(q_.y)*.45)*exp(-u*5.)*.22*step(0.,q_.x);
+// El gas ardiente tapa un poco lo que hay detrás: si solo sumara luz, sobre el cielo azul se vería rosa
+float al=min(.8,dot(vC.rgb,vec3(.5))*c);
 #else
 #ifdef PAREJO
 u=0.;
 #endif
-float c=exp(-(q_.y*q_.y+x*x)*1.4)*(1.-.85*u);vec3 k=vC.rgb*c+dot(vC.rgb,vec3(.33))*c*c*.9;
+float c=exp(-(q_.y*q_.y+x*x)*1.4)*(1.-.85*u);vec3 k=vC.rgb*c+dot(vC.rgb,vec3(.33))*c*c*.9;float al=min(.6,dot(vC.rgb,vec3(.3))*c);
 #endif
-gl_FragColor=vec4(k,0.);}`,
+gl_FragColor=vec4(k,al);}`,
         premultipliedAlpha: true,
         transparent: true,
         depthWrite: false,
@@ -424,13 +426,18 @@ void main(){
 #include <logdepthbuf_fragment>
 float r=rl.x,l=rl.y,g=r*2.;vec3 d=normalize(q_-ca);float a=max(dot(d.xy,d.xy),1e-6),b=dot(ca.xy,d.xy),c=dot(ca.xy,ca.xy)-g*g,h=b*b-a*c;if(h<0.)discard;h=sqrt(h);
 float z0=-ca.z/d.z,z1=(l-ca.z)/d.z,t0=max(max((-b-h)/a,min(z0,z1)),0.),t1=min((-b+h)/a,max(z0,z1));if(t1<=t0)discard;
-float n=6.+8.*fino,dt=(t1-t0)/n,j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 o=vec3(0),bl=vec3(dot(co,vec3(.4)));
-for(float i=0.;i<n;i++){vec3 p=ca+d*(t0+(i+j)*dt);float z=p.z/l,s=length(p.xy)/r,f=p.z/r;if(z<0.||z>1.)continue;
-vec4 q=texture(ruido,vec3(p.xy/r*.11+se,f*.05-tm*1.7));float w=(.72+.55*sqrt(z))*(1.+(q.g+q.a-1.05)*.9*smoothstep(0.,.5,z)),v=s/w,y=1.-z;
-float nu=exp(-v*v*4.5)*y*y*y,en=exp(-v*v*1.9)*y*y*(.55+.9*q.b),di=pow(.5+.5*cos(6.2832*(f/1.9-.32)),9.)*exp(-f*.3)*exp(-s*s*8.);
-o+=co*en*.55+mix(co,bl,.75)*nu*1.1+(bl*vec3(1.5,1.15,1.1)+co*.3)*di*2.6+vec3(1.,.38,.2)*en*.16*z*dot(co,vec3(.33));}
+// Muestras en el centro de cada paso: el gas es suave y así no aparece una trama de puntos
+float n=6.+8.*fino,dt=(t1-t0)/n;vec3 o=vec3(0),bl=vec3(dot(co,vec3(.4)));
+for(float i=0.;i<n;i++){vec3 p=ca+d*(t0+(i+.5)*dt);float z=p.z/l,s=length(p.xy)/r,f=p.z/r;
+vec4 q=texture(ruido,vec3(p.xy/r*.11+se,f*.05-tm*1.7));float w=(.72+.55*sqrt(max(z,0.)))*(1.+(q.g+q.a-1.05)*.9*smoothstep(0.,.5,z)),v=s/w,y=1.-clamp(z,0.,1.);
+float nu=exp(-v*v*4.5)*y*y*y,en=exp(-v*v*2.3)*smoothstep(2.,1.2,s)*y*y*(.55+.9*q.b);
+o+=co*en*.5+mix(co,bl,.75)*nu*1.1+vec3(1.,.38,.2)*en*.16*z*dot(co,vec3(.33));}
+// Diamantes de choque: son finos, así que se suman con una fórmula (una campana por el eje), sin pasos. Vistos a lo largo se funden
+{float si=r*.25/sqrt(a),tc=clamp(-b/a,t0,t1),f=(ca.z+d.z*tc)/r,x=6.2832*(f/1.9-.32),q=3.307*si*d.z/r;q=exp(-.5*min(q*q,40.));
+float di=.1855+.3339*q*cos(x)+.2428*pow(q,4.)*cos(2.*x)+.1416*pow(q,9.)*cos(3.*x),m=max(dot(ca.xy,ca.xy)-b*b/a,0.);
+di*=exp(-f*.3-8.*m/(r*r))*si*1.2533*(tanh((t1+b/a)/si*.85)-tanh((t0+b/a)/si*.85))*smoothstep(l,l*.5,f*r);o+=(bl*vec3(1.5,1.15,1.1)+co*.3)*max(di,0.)*1.6/dt;}
 o*=dt/r*.55;if(d.z<0.){vec2 e=(ca+d*z0).xy/r;float s=dot(e,e);if(s<1.&&z0>0.)o+=(vec3(1.9,.55,.16)*smoothstep(.15,.95,s)*.6+bl*exp(-s*5.)*.9)*(1.-smoothstep(.85,1.,s));}
-gl_FragColor=vec4(o,0.);}`,
+gl_FragColor=vec4(o,min(.6,dot(o,vec3(.16))));}`,
     premultipliedAlpha: true,
     transparent: true,
     depthWrite: false,
@@ -451,7 +458,7 @@ const hechas = {},
 // Los motores de la nave del jugador. dibujo.js los estira según la potencia
 for (const g of fl) {
   g.clear();
-  g.add(cola(0.5, 7.5, '#3a5cff', 2.6));
+  g.add(cola(0.5, 6, '#4468ff', 2.4));
 }
 // El fogonazo del lanzador que se lleva en la mano
 for (const o of [lanzador, lanzador1]) {
@@ -511,7 +518,15 @@ const esVol = new T.Scene(),
   pegar = new T.Mesh(
     fsq,
     new T.ShaderMaterial({
-      uniforms: { a: { value: lienzoV.texture[0] }, b: { value: lienzoV.texture[1] }, cz: U.cz, ip: U.ip },
+      // n0 y n1: las nubes del cielo (mundo/nubes.js) · hn: si las hay
+      uniforms: {
+        ...U,
+        a: { value: lienzoV.texture[0] },
+        b: { value: lienzoV.texture[1] },
+        n0: uNubes.n0,
+        n1: uNubes.n1,
+        hn: { value: 0 },
+      },
       vertexShader:
         ld +
         `varying vec2 v_;void main(){v_=position.xy;gl_Position=vec4(position.xy,0.,1.);
@@ -519,9 +534,13 @@ const esVol = new T.Scene(),
 }`,
       fragmentShader:
         lf +
-        `uniform sampler2D a,b;uniform vec3 cz;uniform mat4 ip;varying vec2 v_;vec4 s(sampler2D t){vec2 u=v_*.5+.5,x=.5/vec2(textureSize(t,0));return .25*(texture(t,u+x)+texture(t,u-x)+texture(t,u+vec2(x.x,-x.y))+texture(t,u+vec2(-x.x,x.y)));}
-void main(){vec4 c=s(a);vec2 d=s(b).xy;if(d.y<.002&&c.r+c.g<.001)discard;vec4 w=ip*vec4(v_,1.,1.);
-gl_FragDepth=log2(1.+max(d.x/max(d.y,1e-4)*.97,.05)*dot(normalize(w.xyz),cz))*logDepthBufFC*.5;gl_FragColor=c;}`,
+        atm +
+        `uniform sampler2D a,b,n0,n1;uniform float hn;uniform vec3 cz;uniform mat4 ip;varying vec2 v_;vec4 s(sampler2D t){vec2 u=v_*.5+.5,x=.5/vec2(textureSize(t,0));return .25*(texture(t,u+x)+texture(t,u-x)+texture(t,u+vec2(x.x,-x.y))+texture(t,u+vec2(-x.x,x.y)));}
+void main(){vec4 c=s(a);vec2 d=s(b).xy;if(d.y<.002&&c.r+c.g<.001)discard;vec4 w=ip*vec4(v_,1.,1.);vec3 r=normalize(w.xyz);float l=d.x/max(d.y,1e-4);
+// Las nubes que quedan delante la velan poco a poco, sin cortes. Su distancia se guarda como en mundo/nubes.js
+if(hn>.5){vec2 u=v_*.5+.5,g=texture(n1,u).rg;float m=dot(r,Up),z=g.r/max(g.g,1e-3);if(H>=20.){float q=shell((R+H)*m,(R+H)*length(r-Up*m),9.5).x;if(q>0.&&q<1e8)z+=q;}
+float k=l*.001-z,e=.35+.06*z;c*=mix(1.,texture(n0,u).a,smoothstep(-e,e,k));}
+gl_FragDepth=log2(1.+max(l*.97,.05)*dot(r,cz))*logDepthBufFC*.5;gl_FragColor=c;}`,
       premultipliedAlpha: true,
       transparent: true,
       depthWrite: false,
@@ -562,9 +581,10 @@ modulo({
     }
     moverLuces(d);
     moverSoplos(d);
-    // Debajo de las nubes del cielo se dibuja después que ellas; por encima, antes
+    // El hongo va entre las nubes y su tapa, que lo cortaría en seco; con tormenta, delante de los nubarrones
     const o = C.length() - R < 9000 ? 6.2 : 3.5;
-    pegar.renderOrder = o;
+    pegar.material.uniforms.hn.value = tapaNubes.visible ? 1 : 0;
+    pegar.renderOrder = nubarron.visible ? o : -4.5;
     mallaSoplos.renderOrder = o + 0.2;
   },
 });

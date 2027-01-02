@@ -150,7 +150,7 @@ gl_FragColor=vec4(smoothstep(-.02,1.02,e),clamp(pow(abs(s),8.)*.9,0.,1.),smooths
   marCielo = `uniform vec3 mE1,mE2;uniform float tor;void main(){vec2 q=uv_*2.-1.;float m=dot(q,q);if(m>1.){q/=sqrt(m);m=1.;}vec3 d=normalize(mE1*q.x*2.+mE2*q.y*2.+Up*(1.-m)),e;float c=max(dot(d,Up),.012);d=normalize(d+Up*(c-dot(d,Up)));
 float b=(R+H)*dot(d,Up),s=(R+H)*length(d-Up*dot(d,Up)),mu=dot(Up,sun);vec2 k=shell(b,s,90.);vec3 o=ar*af>0.&&k.y>0.?scat(d,b,max(k.x,0.),k.y,9,e):vec3(0);
 if(mu>-.05&&H<3.){float l=min(3./c,60.),f=min((1.-nubeS(d*l-sun*min(3./max(mu,.08),20.)))*1.16,1.)*exp(-l*.03);o=mix(o,(lightT(3.,mu)*20.*smoothstep(-.05,.06,mu)*.22+vec3(.35,.5,.8)*.3*smoothstep(-.2,.3,mu)),f*.75);}
-o=mix(o*(1.-.84*tor),ds.rgb/.42,clamp(sk*(1.-.3*c),0.,1.))+vec3(.02,.1,.06)*.6*au+vec3(.002,.0026,.0045);gl_FragColor=vec4(o,1.);}`;
+o=mix(o*(1.-.84*tor),ds.rgb/.42,clamp(sk*(1.-.3*c),0.,1.))+vec3(.02,.1,.06)*.6*au+NOCHE*min(ar,1.);gl_FragColor=vec4(o,1.);}`;
 
 let marP = null, // pasadas y texturas del oleaje
   marN = 0,
