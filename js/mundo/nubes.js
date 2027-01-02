@@ -153,7 +153,7 @@ float e=exp(-de*mix(24.,44.,h)*dt),k=T*(1.-e);L+=luzNube(li,ci,f1,f2,ms,tl*25.,d
 if(de<=0.&&fino&&++va>3)fino=false;
 t+=dt;}
 o=1.-max((T-.012)/.988,0.);if(zw>0.)z=zs/zw;}
-${glJunta}gl_FragColor=vec4(L,1.-o);prof=vec4(z-desde(b,s),0.,0.,1.);}`,
+${glJunta}gl_FragColor=vec4(L,1.-o);prof=vec4((z-desde(b,s))*o,o,0.,1.);}`,
   {
     ...U,
     pa: { value: 0.002 },
@@ -162,17 +162,18 @@ ${glJunta}gl_FragColor=vec4(L,1.-o);prof=vec4(z-desde(b,s),0.,0.,1.);}`,
     cal: { value: new T.Vector4(64, 5, 1, 0.02) },
   },
 );
-// Mezcla con lo anterior, con más resolución: busca dónde estaba cada punto de nube en el fotograma pasado
+// Mezcla con lo anterior, con más resolución: busca dónde estaba cada punto de nube en el fotograma pasado.
+// La distancia se guarda multiplicada por la opacidad, para que los bordes no se mezclen con los huecos
 const pMezcla = lienzoN(
   atm +
     glAltas +
     `uniform sampler2D a0,a1,h0,h1;uniform mat4 ip,vpA;uniform vec3 dlt;uniform vec2 tam,jit;uniform float k,esc;layout(location=1) out highp vec4 prof;
-void main(){vec2 u=xy*.5+.5,r=u-jit*.5,g=r*tam,o=fract(g)-.5;vec4 bi=texture2D(a0,r),m1=bi,m2=bi*bi;float zc=texture2D(a1,r).r,z=zc;
-for(int j=0;j<9;j++){if(j==4)continue;vec2 e=r+vec2(j%3-1,j/3-1)/tam;vec4 x=texture2D(a0,e);m1+=x;m2+=x*x;if(j%2==1)z=min(z,texture2D(a1,e).r);}
-m1/=9.;vec4 sd=sqrt(max(m2/9.-m1*m1,0.))*1.6+.0005,w=ip*vec4(xy,1.,1.);vec3 d=normalize(w.xyz);float c0=(R+H)*dot(d,Up);vec4 q=vpA*vec4(d*(z+desde(c0,(R+H)*length(d-Up*dot(d,Up))))+dlt,1.);vec2 v=q.xy/q.w*.5+.5;
-if(k>=1.||q.w<=0.||v!=clamp(v,0.,1.)){gl_FragColor=bi;prof=vec4(zc,0.,0.,1.);return;}
+void main(){vec2 u=xy*.5+.5,r=u-jit*.5,g=r*tam,o=fract(g)-.5;vec4 bi=texture2D(a0,r),m1=bi,m2=bi*bi;vec2 zc=texture2D(a1,r).rg,zs=zc;
+for(int j=0;j<9;j++){if(j==4)continue;vec2 e=r+vec2(j%3-1,j/3-1)/tam;vec4 x=texture2D(a0,e);m1+=x;m2+=x*x;if(j%2==1)zs+=texture2D(a1,e).rg;}
+m1/=9.;vec4 sd=sqrt(max(m2/9.-m1*m1,0.))*1.6+.0005,w=ip*vec4(xy,1.,1.);vec3 d=normalize(w.xyz);float c0=(R+H)*dot(d,Up);vec4 q=vpA*vec4(d*((zs.g>.001?zs.r/zs.g:50.)+desde(c0,(R+H)*length(d-Up*dot(d,Up))))+dlt,1.);vec2 v=q.xy/q.w*.5+.5;
+if(k>=1.||q.w<=0.||v!=clamp(v,0.,1.)){gl_FragColor=bi;prof=vec4(zc,0.,1.);return;}
 // Cada píxel hace más caso a la muestra de este fotograma cuanto más cerca le cae
-float f=exp(-dot(o,o)*esc*esc*.6),a=min(k*(.5+f),1.);vec4 c=mix(bi,texelFetch(a0,clamp(ivec2(floor(g)),ivec2(0),ivec2(tam)-1),0),f);gl_FragColor=mix(clamp(texture2D(h0,v),m1-sd,m1+sd),c,a);prof=vec4(mix(texture2D(h1,v).r,zc,a),0.,0.,1.);}`,
+float f=exp(-dot(o,o)*esc*esc*.6),a=min(k*(.5+f),1.);vec4 c=mix(bi,texelFetch(a0,clamp(ivec2(floor(g)),ivec2(0),ivec2(tam)-1),0),f);gl_FragColor=mix(clamp(texture2D(h0,v),m1-sd,m1+sd),c,a);prof=vec4(mix(texture2D(h1,v).rg,zc,a),0.,1.);}`,
   {
     a0: { value: null },
     a1: { value: null },
@@ -199,7 +200,7 @@ const glLejos = 'gl_FragDepth=log2(1.+z*1000.*max(dot(d,cz),.001))*logDepthBufFC
       depthWrite: false,
       premultipliedAlpha: true,
     }),
-  glLee = `uniform sampler2D n0,n1;void main(){vec2 u=xy*.5+.5;vec4 c=texture2D(n0,u);if(c.a>MAX)discard;vec4 w=ip*vec4(xy,1.,1.);vec3 d=normalize(w.xyz);float m=dot(d,Up),z=texture2D(n1,u).r+desde((R+H)*m,(R+H)*length(d-Up*m));
+  glLee = `uniform sampler2D n0,n1;void main(){vec2 u=xy*.5+.5;vec4 c=texture2D(n0,u);if(c.a>MAX)discard;vec4 w=ip*vec4(xy,1.,1.);vec3 d=normalize(w.xyz);vec2 g=texture2D(n1,u).rg;float m=dot(d,Up),z=g.r/max(g.g,1e-3)+desde((R+H)*m,(R+H)*length(d-Up*m));
 gl_FragColor=vec4(c.rgb,1.-c.a);${glLejos}}`,
   matVolumen = matNubes(glRayoN + glLee.replace('MAX', '.998')),
   // Calidad baja: una sola muestra de la capa, con relieve por la luz
