@@ -129,7 +129,8 @@ addEventListener('keydown', ev => {
   };
   if (ev.code == 'Escape') return stop();
   if (!play) return;
-  if (!e.code || e.ctrlKey || e.metaKey) return;
+  // Windows manda Alt Gr (mirar alrededor en la cabina) como Ctrl + Alt
+  if (!e.code || (e.ctrlKey && !cabeza.libre) || e.metaKey) return;
   e.preventDefault();
   if (!e.repeat) act(e.code);
   key[e.code] = true;

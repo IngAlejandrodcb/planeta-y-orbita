@@ -761,7 +761,9 @@ const alarmas = (dt, j) => {
       : canon
         ? `¡Cañón principal! Esquiva en ${nf(Math.max(0, nodriza.canon), 1)} s`
         : cerca < 1100
-          ? '¡Misil! Doble toque a {izquierda}'
+          ? esTactil()
+            ? '¡Misil! Toca {esquivar}'
+            : '¡Misil! Doble toque a {izquierda}'
           : detras
             ? '¡En tu cola! Esquiva o frena: {frenar}'
             : '';

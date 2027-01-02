@@ -48,13 +48,15 @@ const moverCabeza = dt => {
   }
   cq.copy(cabQ).multiply(new T.Quaternion().setFromEuler(new T.Euler(MIRADA + h.pit, h.yaw, h.giro, 'YXZ')));
 };
+// Sirven las dos teclas Alt: con las flechas en la mano derecha, la que queda cerca es Alt Gr
+const esAlt = c => c == 'AltLeft' || c == 'AltRight';
 addEventListener('keydown', e => {
-  if (e.code != 'AltLeft' || mp(e.code) || !play || mode != 'nave' || !first) return;
+  if (!esAlt(e.code) || mp(e.code) || !play || mode != 'nave' || !first) return;
   e.preventDefault();
   cabeza.libre = true;
 });
 addEventListener('keyup', e => {
-  if (e.code != 'AltLeft' || !cabeza.libre) return;
+  if (!esAlt(e.code) || !cabeza.libre) return;
   e.preventDefault(); // si no, el navegador abre su menú
   cabeza.libre = false;
 });

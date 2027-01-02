@@ -109,7 +109,7 @@ const nuevaOleada = () => {
   else {
     const n = Math.min(COMBATE.oleada.dronesMax, 1 + Math.ceil(oleada.n / 2));
     for (let i = 0; i < n; i++) crearDron(i, n);
-    toast('¡Drones enemigos! {Fuego}: disparar. {cambiar}: cambiar de arma', 4);
+    toast('¡Drones enemigos! Fuego: {fuego}. Otra arma: {cambiar}', 4);
   }
   beep(220, 0.5);
 };
@@ -229,7 +229,20 @@ const armarPuesto = () => {
         .addScaledVector(b, (Math.sin(k) * s) / R)
         .normalize(),
       h = gh(u),
-      q = nrm(u).dot(u) * 100 - (h < 6 ? 1000 : 0) - Math.abs(h - gh(o)) * 0.05;
+      nx = tang(u, V(0.3, 0.8, 0.5)),
+      nz = V().crossVectors(u, nx);
+    let q = -(h < 6 ? 1000 : 0) - Math.abs(h - gh(o)) * 0.05;
+    // Cuenta la peor pieza, no solo el centro: ninguna debe quedar en una pared ni muy por debajo de las demás
+    let peor = nrm(u).dot(u) * 100;
+    for (const k of COMBATE.puesto) {
+      const v = u
+        .clone()
+        .addScaledVector(nx, k.x / R)
+        .addScaledVector(nz, k.z / R)
+        .normalize();
+      peor = Math.min(peor, nrm(v).dot(v) * 100 - Math.abs(gh(v) - h) * 0.5);
+    }
+    q += peor;
     if (q > mq) {
       mq = q;
       mejor = u;
