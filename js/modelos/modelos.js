@@ -641,13 +641,13 @@ const FORJA = (() => {
       const s = atob(TEXMETAL.ao[nombre] || '');
       return s.length == g.attributes.position.count ? Uint8Array.from(s, q => q.charCodeAt(0)) : null;
     };
-  // Deja en la geometría la lista completa y apunta la ligera. nivel: detalle gráfico hasta el que se usa la ligera
-  const aligera = (g, ix, i2, nivel) => {
+  // Deja en la geometría la lista completa y apunta la ligera, que se usa con detalle gráfico 0 y 1
+  const aligera = (g, ix, i2) => {
     const q = [ix, i2].map(a => new T.BufferAttribute(a.some(v => v > 65535) ? new Uint32Array(a) : new Uint16Array(a), 1));
     g.setIndex(q[0]);
-    ligeras.push({ g, completa: q[0], ligera: q[1], nivel });
+    ligeras.push({ g, completa: q[0], ligera: q[1] });
   };
-  const cerrar = (d, nombre, nivel = 0) => {
+  const cerrar = (d, nombre) => {
     const g = new T.BufferGeometry(),
       n = cuantos(d),
       b8 = v => {
@@ -661,7 +661,7 @@ const FORJA = (() => {
     g.setAttribute('tinte', b8(d.t));
     g.setAttribute('acab', b8(d.a));
     g.setAttribute('pieza', new T.Float32BufferAttribute(d.z, 1));
-    aligera(g, d.ix, d.i2, nivel);
+    aligera(g, d.ix, d.i2);
     const a = ocluye(g, nombre),
       t = g.attributes.tinte.array;
     if (a) for (let i = 0; i < n; i++) t[i * 4 + 3] = a[i];
@@ -1145,7 +1145,7 @@ modulo({
       m.clearcoat = n > 1 ? m.userData.barniz : 0;
       m.needsUpdate = true;
     }
-    for (const q of FORJA.ligeras) q.g.setIndex(n > q.nivel ? q.completa : q.ligera);
+    for (const q of FORJA.ligeras) q.g.setIndex(n > 1 ? q.completa : q.ligera);
   },
 });
 // Carenado en forma de gota: redondo delante y afilado detrás. mitad: -1 solo la parte de delante, 1 solo la de detrás
@@ -2511,7 +2511,7 @@ const { ship, gear, fl, moverNave, NAVE } = (() => {
     poner(d, sp(0.085, 20, 14), ac(['#0b1a22', 0.06, 0.6]), 0, 0.04, 0);
   });
   // Tiras luminosas de formación en los costados del morro
-  enPiel(-4.35, 0.44, 2, () => poner(d, caja(0.07, 0.006, 0.55, 0.002), ac(['#8d977c', 0.35, 0], { luz: LUZ.tira })));
+  enPiel(-4.35, 0.44, 2, () => poner(d, caja(0.07, 0.012, 0.5, 0.003), ac(['#8d977c', 0.35, 0], { luz: LUZ.tira }), 0, 0.01));
 
   // ---- Cabina ----
   const techo = (z, a, sale = 0) => {

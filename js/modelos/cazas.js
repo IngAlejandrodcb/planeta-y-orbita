@@ -339,7 +339,7 @@ const { geoCaza, geoAs, geoBomba, geoNodriza, geoLuces, geoMisil, matCaza, matAs
           'laton',
           { y: -0.16 },
         );
-      return [F.cerrar(d, as ? 'as' : 'caza', 1), casco];
+      return [F.cerrar(d, as ? 'as' : 'caza'), casco];
     };
     const [geoCaza, cascoCaza] = hacerCaza(false),
       [geoAs] = hacerCaza(true);
@@ -551,7 +551,7 @@ const { geoCaza, geoAs, geoBomba, geoNodriza, geoLuces, geoMisil, matCaza, matAs
           F.mover(db, k, new T.Matrix4().makeRotationY(s > 0 ? 0 : Math.PI).setPosition(x, 0.42, s * 0.8));
         }
       });
-    const geoBomba = F.cerrar(db, 'bomba', 1);
+    const geoBomba = F.cerrar(db, 'bomba');
 
     // ---- Misil: el de los enemigos y el del jugador ----
     const dm = F.malla();
@@ -619,7 +619,7 @@ const { geoCaza, geoAs, geoBomba, geoNodriza, geoLuces, geoMisil, matCaza, matAs
         );
         poner(dm, caja(0.012, 0.012, 0.5, 0.003), 'gris', 0.09 * 0.72, 0.09 * 0.72, 0.02);
       });
-    const geoMisil = F.cerrar(dm, 'misil', 1);
+    const geoMisil = F.cerrar(dm, 'misil');
 
     // ---- Nodriza: casco escalonado, hangares, torretas y cientos de piezas pequeñas que dan la escala ----
     const az = azarFijo(7),
@@ -987,7 +987,7 @@ const { geoCaza, geoAs, geoBomba, geoNodriza, geoLuces, geoMisil, matCaza, matAs
     for (const s of [1, -1])
       for (let i = 0; i < 6; i++)
         ventanas.push([bx(1, 0.16, 0.1), '#fff', s * (20.6 + i * 1.72), -0.2, 1 + i * 1.29, 0, s * -0.643]);
-    const geoNodriza = F.cerrar(dn, 'nodriza', 1),
+    const geoNodriza = F.cerrar(dn, 'nodriza'),
       geoLuces = geo(ventanas);
 
     // ---- Pintura de los cazas y del bombardero ----

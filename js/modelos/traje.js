@@ -113,7 +113,7 @@ const { man, jet, huesos, HUESOS, lanzador, lanzador1, manchaTraje } = (() => {
       ...(fija ? [] : [['skinWeight', d.sw, 4]]),
     ])
       g.setAttribute(k, new T.Float32BufferAttribute(v, t));
-    FORJA.aligera(g, d.ix, d.i2, 0);
+    FORJA.aligera(g, d.ix, d.i2);
     const ao = FORJA.ocluye(g, nombre) || new Uint8Array(d.p.length / 3).fill(255);
     g.setAttribute('oclu', new T.BufferAttribute(ao, 1, true));
     if (fija) return new T.Mesh(g, m);
