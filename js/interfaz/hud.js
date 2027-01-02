@@ -21,6 +21,8 @@ const mark = (e, p, t) => {
     x /= q;
     y /= q;
   }
+  // En la cabina las marcas se quedan en el cristal, sin tapar el tablero
+  if (enCabina()) y = Math.min(y, Math.tan(0.2 + MIRADA + cabeza.pit) * k);
   e.hidden = false;
   const fr = x > w / 2 - 215;
   e.classList.toggle('r', fr);
