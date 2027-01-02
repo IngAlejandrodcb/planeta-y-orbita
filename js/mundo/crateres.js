@@ -7,7 +7,7 @@ const rehacer = (b, h) => {
   const r0 = BD[b].R,
     u = V(h[0], h[1], h[2]),
     ver = n => {
-      if (n.d.distanceTo(u) * r0 > n.size * 0.75 + h[3] * 1.7) return;
+      if (n.d.distanceTo(u) * r0 > n.size * 0.75 + h[3] * 2.5) return;
       if ((n.mesh || n.wait) && n.size / N < h[3] && !sucios.includes(n)) sucios.push(n);
       n.kids?.forEach(ver);
     };

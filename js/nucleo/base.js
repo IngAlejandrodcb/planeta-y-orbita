@@ -18,7 +18,7 @@ const MODULOS = [],
     for (const m of MODULOS) m[gancho]?.(...x);
   };
 const BD = MUNDOS,
-  { setHoyos, colorSuelo, setB, N, hei, dirOf, build, pn, ss, hash } = crearRelieve(MUNDOS);
+  { setHoyos, colorSuelo, setB, N, hei, dirOf, build, pn, ss, hash, PALETA, habitat } = crearRelieve(MUNDOS);
 let R = BD[0].R;
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
