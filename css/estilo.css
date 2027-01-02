@@ -1257,6 +1257,13 @@ body:not(.touch) #armas {
 }
 /* Ventanas medianas: cintas más pequeñas, por encima del inventario nuclear */
 @media (max-width: 1180px), (max-height: 660px) {
+  .con-cintas #radio {
+    padding: 2px 8px;
+    margin: 0 0 0 -8px;
+    border-radius: 5px;
+    background: #0a101ab0; /* pasa por encima de la cinta de velocidad */
+    z-index: 1;
+  }
   #cintas #cinV,
   #cintas #cinA {
     top: calc(50% - 200px);

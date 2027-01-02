@@ -20,7 +20,10 @@ const mayus = t => t[0].toUpperCase() + t.slice(1),
   nombreVarias = l => {
     const c = l.map(a => teclasDe()[a][0]);
     if (c.length == 4 && c.every(x => x?.startsWith('Arrow'))) return 'flechas';
-    return c.map(nombreTecla).join(c.every(x => /^Key/.test(x)) && c.length > 2 ? ' ' : ' / ');
+    return c
+      .map(nombreTecla)
+      .join(c.every(x => /^Key/.test(x)) && c.length > 2 ? ' ' : ' / ')
+      .replace(/ del teclado numérico(?= \/)/g, '');
   },
   nombreAccion = k => {
     // El botón de fuego lleva el nombre del arma elegida
