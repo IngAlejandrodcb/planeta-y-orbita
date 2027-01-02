@@ -54,7 +54,7 @@ const MATF = {
   planta: [0.6, 0.18, 0.8],
   resto: [0.8, 0.45, 0.35],
 };
-const tope = () => FIS.cuerpos[['alta', 'media', 'baja'].find(k => CALIDAD[k] == calidad())];
+const tope = () => FIS.cuerpos[['ultra', 'alta', 'media', 'baja'].find(k => CALIDAD[k] == calidad())];
 // op: tipo, p, v, h medio tamaño [x, y, z], y opcionales w giro, q orientación, c color, dura, planta [tipo, escala], m objeto propio
 const soltar = op => {
   while (cuerpos.length >= tope()) quitarCuerpo(cuerpos.find(c => !c.m) || cuerpos[0]);

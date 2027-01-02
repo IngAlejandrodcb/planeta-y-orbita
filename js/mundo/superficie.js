@@ -41,12 +41,15 @@ EJE(w3.y,xz,vec3(m.x,0.,m.y))
 EJE(w3.z,xy,vec3(m,0.))
 }
 vec3 cielo(vec3 r,vec3 up){float c=max(dot(r,up),.02);vec3 q=normalize(r+up*(c-dot(r,up))),e;float b=(R+H)*dot(q,Up),s=(R+H)*length(q-Up*dot(q,Up));vec2 k=shell(b,s,90.);return ar*af>0.&&k.y>0.?scat(q,b,max(k.x,0.),k.y,5,e):vec3(0);}
-void main(){
+` +
+        glAgua +
+        `void main(){
 #include <logdepthbuf_fragment>
 float t=length(vp);vec3 d=vp/t,up=normalize(vp*.001+Up*(R+H)),n=normalize(vn_);vec3 a=vc.rgb;float mu=dot(up,sun),ao=1.,ru=.9;
 pX=dFdx(vo);pY=dFdy(vo);
 vec3 li=lightT(max(vc.a*.001,0.),mu)*20.*smoothstep(-.05,.06,mu),am=vec3(.35,.5,.8)*1.5*smoothstep(-.2,.3,mu)*mix(.04,1.,min(ar*1.3,1.))*mix(vec3(1),solc,.5)+vec3(.012,.016,.028)+vec3(.02,.1,.06)*au;
 float sd=vs_;if(son>.5)sd*=sombra(vp,n);else for(int i=0;i<2;i++){vec3 q=sh[i].xyz-vp;float al=dot(q,sun);if(al>-.5&&al<60.)sd*=1.-.8*smoothstep(sh[i].w,sh[i].w*.55,length(q-sun*al));}
+sd*=nubeS(vp*.001);
 if(vc.a>0.){
 if(t<(cal>.5?80000.:110.)){float kl=cal*smoothstep(150.,900.,t)*(1.-smoothstep(3e4,8e4,t)),km=cal*(1.-smoothstep(900.,4000.,t)),kn=1.-smoothstep(25.,110.,t);w3=pow(abs(n),vec3(5.));w3/=w3.x+w3.y+w3.z;
 float az=vn(vo/8.,128.)-.5,az2=vn(vo,1024.)-.5,sl=1.-dot(n,up),L=capas.x;
@@ -63,13 +66,7 @@ vec3 hv=normalize(sun-d);float nl=max(dot(n,sun),0.),nh=max(dot(n,hv),0.),r2=ru*
 if(ar<.05)nl=mix(nl,pow(nl,.7),.6);
 vec3 reb=a*li*max(mu,0.)*.06*(1.-dot(n,up)*.5);
 vec3 c=(a*(li*nl*sd+am*ao*(.65+.35*dot(n,up))+vec3(1.,.93,.8)*lamp*9.*exp(-t/45.))+reb*a*3.)/3.14+li*sp_*nl*sd+am*hum*.04;gl_FragColor=vec4(dst(tone(c*ex+ins),t,fa),1.);}
-else{float f=1.-smoothstep(300.,9000.,t),f2=1.-smoothstep(30.,250.,t);vec3 o=vec3(0);float e=.12,am_=1.;for(int i=0;i<4;i++){if(i>1&&f2<=0.)break;vec3 q=vo*e+float(i)*7.3+vec3(tm*.5,tm*.37,-tm*.43)*(.6+e);float p_=i<1?0.:0.;
-vec2 h=vec2(.35,0.);float c0=vn(q,p_);o+=am_*(i>1?f2:f)*(vec3(vn(q+h.xyy,p_),vn(q+h.yxy,p_),vn(q+h.yyx,p_))-c0);e*=2.7;am_*=.62;}
-n=normalize(up-(o-up*dot(o,up))*.55);float nv=clamp(dot(-d,n),.02,1.),fr=.02+.98*pow(1.-nv,5.);vec3 r=reflect(d,n);
-float pr=-vc.a;vec3 w=mix(mix(vec3(.10,.30,.28),a*.5,.35),wat*.65,1.-exp(-pr/9.));
-vec3 rf=t<40000.&&cal>.5?cielo(r,up):am*.6;float hh=max(dot(n,normalize(sun-d)),0.),gl=pow(hh,mix(260.,900.,f))*mix(4.,26.,f);
-float es=smoothstep(1.6,0.,pr+(vn(vo*.35+tm*.15,0.)-.5)*2.2)*smoothstep(.35,.75,vn(vo*1.7-tm*.2,0.)+.25*f2)*f;
-vec3 c=mix(w*(li*max(mu,0.)*sd+am)/3.14,rf,fr)+li*gl*fr*sd*smoothstep(0.,.05,mu);c=mix(c,(li*max(mu,0.)*sd+am)*.75/3.14,es*.8);gl_FragColor=vec4(dst(tone(c*ex+ins),t,fa),1.);}}`,
+else gl_FragColor=vec4(dst(tone(agua(d,t,up,li,am,mu,sd,a,-vc.a)*ex+ins),t,fa),1.);}`,
     }),
 );
 const M = N + 3,

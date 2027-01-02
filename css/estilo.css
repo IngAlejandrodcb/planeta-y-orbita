@@ -525,6 +525,46 @@ body:not(.pie) #tb .p {
   text-shadow: 0 1px 3px #000c;
   pointer-events: none;
 }
+/* Inventario nuclear, aparte de las armas */
+#arsenal {
+  position: fixed;
+  right: 16px;
+  bottom: 206px;
+  padding: 5px 0 5px 8px;
+  border-right: 3px solid #0000;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: right;
+  text-shadow: 0 1px 3px #000c;
+  pointer-events: none;
+}
+#arsenal span {
+  padding-right: 6px;
+  color: #ffd24a;
+  font-size: 11px;
+}
+#arsenal ul {
+  margin: 0;
+  padding: 0 6px 0 0;
+  list-style: none;
+  opacity: 0.7;
+}
+#arsenal b {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 6px;
+}
+#arsenal.armada {
+  border-color: #ffd24a;
+  background: linear-gradient(90deg, #0000, #ffd24a30);
+}
+#arsenal.armada ul {
+  opacity: 1;
+  font-weight: 700;
+}
+.touch #arsenal {
+  display: none;
+}
 #armas li {
   padding: 0 6px;
   border-right: 3px solid #0000;

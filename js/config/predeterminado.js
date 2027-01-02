@@ -9,7 +9,7 @@ const PREDETERMINADO = {
   arc: true, // vuelo arcade ágil
   dios: true, // modo dios
   enem: true, // enemigos
-  graf: 'auto', // gráficos: auto, alta, media o baja (ver config/graficos.js)
+  graf: 'auto', // gráficos: auto, ultra, alta, media o baja (ver config/graficos.js)
   arma: 'misil', // arma elegida al empezar (ver ARMAS en config/combate.js)
   teclas: {
     // Flechas con la mano derecha, ratón con la izquierda
@@ -47,9 +47,7 @@ const PREDETERMINADO = {
       arma4: ['Numpad4'],
       arma5: ['Numpad5'],
       arma6: ['Numpad6'],
-      arma7: ['Numpad7'],
-      arma8: ['Numpad8'],
-      arma9: ['Numpad9'],
+      bomba: ['Numpad9'],
       dios: ['KeyG'],
       taller: ['KeyU'],
       mapa: ['KeyM'],
@@ -90,9 +88,7 @@ const PREDETERMINADO = {
       arma4: ['Numpad4'],
       arma5: ['Numpad5'],
       arma6: ['Numpad6'],
-      arma7: ['Numpad7'],
-      arma8: ['Numpad8'],
-      arma9: ['Numpad9'],
+      bomba: ['Numpad9'],
       dios: ['KeyG'],
       taller: ['KeyU'],
       mapa: ['KeyM'],

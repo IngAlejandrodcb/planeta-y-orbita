@@ -1,4 +1,4 @@
-// ARMAS APOCALÍPTICAS: bombas atómicas (×10, ×100 y ×10000), lluvia de meteoros y rayo orbital. Sus números están en config/combate.js.
+// ARMAS APOCALÍPTICAS: bomba atómica ×100, lluvia de meteoros y rayo orbital. Sus números están en config/combate.js.
 // Todas caen del cielo sobre el punto del suelo al que se apunta. Los meteoros, si se apunta a un enemigo, lo persiguen.
 // No se recargan: se puede lanzar otra mientras la anterior sigue en marcha.
 const marcaF = document.createElement('div');
@@ -145,19 +145,6 @@ const detonar = (p, k) => {
   explotar(p.clone().addScaledVector(u, 2), k.radio, k.dano, true);
   estallido(p.clone().addScaledVector(u, k.radio * 0.6), k.radio * 0.8);
   onda(p, k.onda, k.onda / k.velOnda);
-  if (e > 10) {
-    // La más grande: fogonazo largo, segunda onda y un anillo de explosiones
-    if (destello > 0.5) destello = 2;
-    onda(p, k.onda * 0.4, (k.onda * 0.6) / k.velOnda);
-    for (let i = 0; i < 8; i++) {
-      const g = (i / 8) * 2 * Math.PI,
-        q = p
-          .clone()
-          .addScaledVector(a, Math.cos(g) * k.radio * 1.1)
-          .addScaledVector(V().crossVectors(u, a), Math.sin(g) * k.radio * 1.1);
-      estallido(alPiso(q), k.radio * (0.35 + Math.random() * 0.25));
-    }
-  }
   barrido('sine', 75 / Math.sqrt(e), 22, 5 * Math.sqrt(e), 0.35);
 };
 // ---- Simulación ----

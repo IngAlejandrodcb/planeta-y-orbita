@@ -34,9 +34,7 @@ const ACCION = {
   arma4: 'Arma4',
   arma5: 'Arma5',
   arma6: 'Arma6',
-  arma7: 'Arma7',
-  arma8: 'Arma8',
-  arma9: 'Arma9',
+  bomba: 'Bomba',
   dios: 'KeyG',
   ir: 'KeyH',
   gusano: 'KeyB',
@@ -65,12 +63,10 @@ const GRUPOS = {
     arma1: 'Elegir láser',
     arma2: 'Elegir misil',
     arma3: 'Elegir enjambre',
-    arma4: 'Elegir bomba atómica ×10',
-    arma5: 'Elegir bomba atómica ×100',
-    arma6: 'Elegir bomba atómica ×10000',
-    arma7: 'Elegir lluvia de meteoros',
-    arma8: 'Elegir rayo orbital',
-    arma9: 'Elegir agujero negro',
+    arma4: 'Elegir lluvia de meteoros',
+    arma5: 'Elegir rayo orbital',
+    arma6: 'Elegir agujero negro',
+    bomba: 'Armar o guardar la bomba atómica',
     dios: 'Modo dios',
   },
   Nave: {
@@ -98,7 +94,8 @@ const GRUPOS = {
 const AYUDA = {
   'A pie': [
     [['fuego'], 'disparar el arma elegida'],
-    [['arma1', 'arma9'], 'elegir arma, de la primera a la última'],
+    [['arma1', 'arma6'], 'elegir arma, de la primera a la última'],
+    [['bomba'], 'armar o guardar la bomba atómica'],
     [['cambiar'], 'arma siguiente'],
     [['disparar'], 'láser directo'],
     [['meteoros', 'orbital'], 'meteoros, rayo orbital'],
@@ -115,7 +112,8 @@ const AYUDA = {
   ],
   'En la nave': [
     [['fuego'], 'disparar el arma elegida'],
-    [['arma1', 'arma9'], 'elegir arma, de la primera a la última'],
+    [['arma1', 'arma6'], 'elegir arma, de la primera a la última'],
+    [['bomba'], 'armar o guardar la bomba atómica'],
     [['cambiar'], 'arma siguiente'],
     [['disparar'], 'láser directo'],
     [['meteoros', 'orbital'], 'meteoros, rayo orbital'],
@@ -152,6 +150,7 @@ const TACTIL = {
   Fuego: 'Disparar',
   fuego: 'toca Disparar',
   cambiar: 'Cambiar arma',
+  bomba: 'Bomba',
   mover: 'la palanca',
 };
 // Nombres de las teclas que no son una letra o un número

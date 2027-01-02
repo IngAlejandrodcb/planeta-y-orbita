@@ -232,25 +232,43 @@ const moverMisiles = dt => {
 };
 const puedeDisparar = () => mode == 'pie' || (!S.land && !cru && !gus);
 // ---- Selección ----
-const elegida = () => cfg.arma,
+// La bomba del inventario nuclear se arma con su tecla; al elegir otra arma se guarda sola
+let armada = false;
+const elegida = () => (armada ? ARSENAL[0][0] : cfg.arma),
   esFinal = k => !!COMBATE.finales[k],
-  nombreArma = k => ARMAS.find(a => a[0] == k)[1];
+  nombreArma = k => [...ARMAS, ...ARSENAL].find(a => a[0] == k)[1];
 // Mientras se mantiene pulsado el disparo con esa arma elegida
 const sostiene = k => key[ACCION.fuego] && elegida() == k;
+const filaArma = ([k, n], a) => {
+  const c = teclasDe()[a][0];
+  return `<li class="${k == elegida() ? 'sel' : ''}">${n}<b>${/^(Numpad|Digit)\d$/.test(c || '') ? c.slice(-1) : c ? mayus(nombreTecla(c)) : ''}</b></li>`;
+};
 const pintarArmas = () => {
-  $('armas').innerHTML = ARMAS.map(([k, n], i) => {
-    const c = teclasDe()['arma' + (i + 1)][0];
-    return `<li class="${k == elegida() ? 'sel' : ''}">${n}<b>${/^(Numpad|Digit)\d$/.test(c || '') ? c.slice(-1) : c ? mayus(nombreTecla(c)) : ''}</b></li>`;
-  }).join('');
+  $('armas').innerHTML = ARMAS.map((a, i) => filaArma(a, 'arma' + (i + 1))).join('');
+  $('arsenal').classList.toggle('armada', armada);
+  $('arsl').innerHTML = filaArma(ARSENAL[0], 'bomba');
   $('tfue').textContent = nombreArma(elegida());
 };
 const elegir = k => {
   cfg.arma = k;
+  armada = false;
   espF = Math.min(espF, 0.1);
   guardarCfg();
   pintarArmas();
   toast(nombreArma(k) + ': {fuego}', 1.5);
   beep(620, 0.08);
+};
+const armarBomba = () => {
+  armada = !armada;
+  espF = Math.min(espF, 0.1);
+  pintarArmas();
+  toast(
+    armada
+      ? nombreArma(elegida()) + ' armada. Lanzar: {fuego}. Guardar: {bomba}'
+      : 'Bomba guardada. ' + nombreArma(elegida()) + ': {fuego}',
+    3,
+  );
+  beep(armada ? 330 : 520, 0.2);
 };
 // Dispara el arma elegida y devuelve cuánto falta para el siguiente disparo
 const disparar = () => {
@@ -325,7 +343,8 @@ modulo({
   accion(c) {
     const i = ARMAS.findIndex((_, i) => ACCION['arma' + (i + 1)] == c);
     if (i >= 0) elegir(ARMAS[i][0]);
-    if (c == ACCION.cambiar) elegir(ARMAS[(ARMAS.findIndex(a => a[0] == elegida()) + 1) % ARMAS.length][0]);
+    if (c == ACCION.bomba) armarBomba();
+    if (c == ACCION.cambiar) elegir(ARMAS[(ARMAS.findIndex(a => a[0] == cfg.arma) + 1) % ARMAS.length][0]);
     if (c != ACCION.fuego) return;
     if (puedeDisparar()) pedido = true;
     else toast(cru || gus ? 'No se puede disparar durante el viaje' : 'Despega para usar las armas de la nave');
@@ -333,5 +352,7 @@ modulo({
   reiniciar() {
     while (misiles.length) quitarMisil(0);
     golpes.clear();
+    armada = false;
+    pintarArmas();
   },
 });

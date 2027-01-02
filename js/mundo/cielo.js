@@ -11,7 +11,7 @@ const full = (fs, o) => {
         `varying vec2 xy;void main(){xy=position.xy;gl_Position=vec4(position.xy,0.,1.);
 #include <logdepthbuf_vertex>
 }`,
-      fragmentShader: lf + atm + 'varying vec2 xy;uniform mat4 ip;uniform vec3 cp,cz;' + fs,
+      fragmentShader: lf + atm + 'varying vec2 xy;uniform mat4 ip;uniform vec3 cz;' + fs,
       ...o,
     }),
   );
