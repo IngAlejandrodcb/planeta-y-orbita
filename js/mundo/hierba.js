@@ -60,7 +60,7 @@ return a*(.1+.5*o)+(a*sin(tm*3.3+q*2.1+r)+b*cos(tm*2.7+r*1.9))*.09*(.3+o);}
       side: T.DoubleSide,
       vertexShader:
         glHierba +
-        `attribute vec4 pie;attribute vec2 azar;uniform float px;void main(){vec3 b=(modelMatrix*vec4(iA.xyz,1.)).xyz,u=normalize(iB.xyz*2.-1.);float t=length(b),k=quedaP(t)*smoothstep(nave.w-.6,nave.w,distance(b,nave.xyz));
+        `attribute vec4 pie;attribute vec2 azar;uniform float px;uniform vec4 hojaC;void main(){vec3 b=(modelMatrix*vec4(iA.xyz,1.)).xyz,u=normalize(iB.xyz*2.-1.);float t=length(b),k=quedaP(t)*smoothstep(nave.w-.6,nave.w,distance(b,nave.xyz));
 if(k<=.01){gl_Position=vec4(2.,2.,2.,1.);return;}
 float g=iB.w*6.283;vec3 X=normalize(cross(u,vec3(.31,.52,.79))),Z=cross(u,X),A=X*cos(g)+Z*sin(g),B=cross(u,A);
 vec3 s=A*cos(pie.z)+B*sin(pie.z),d=cross(u,s);float y=position.y,h=iA.w*azar.x*k*.9;
@@ -69,7 +69,7 @@ vec3 o=d*pie.w*.8+olaP(iA.xyz);b+=A*pie.x*iA.w*2.2+B*pie.y*iA.w*2.2;vec3 e=b-pis
 float ca=max(.0035+.004*azar.y,px*t*.75);vec3 m=u*y+o*y*y*.75;b+=m*h/sqrt(1.+dot(o,o)*.5*y)+s*position.x*ca;vP=b;
 vec3 ta=normalize(u+o*y*1.5);vN=normalize(normalize(cross(s,ta))*sign(-dot(cross(s,ta),b))*.3+s*position.x*.25+u);
 float q=fract(iD.z+azar.y*.37);vec3 c=iC.rgb*iC.rgb,v=mix(c*vec3(.9,1.02,.85),mix(vec3(.05,.085,.02),vec3(.085,.11,.035),q),.5);v=mix(v,vec3(.27,.215,.11),clamp(iD.y*1.1-q*.5,0.,.85)*(.35+.65*y));
-vC=mix(v*(.75+.6*q),c,smoothstep(.45,1.,t/lej));vT=t;vE2=vec4(y,mix(.42,1.,smoothstep(0.,.8,y)),0.,0.);aireP(b);gl_Position=projectionMatrix*viewMatrix*vec4(b,1.);fondoP();}`,
+v=mix(v,dot(v,vec3(.3,.6,.1))*hojaC.rgb*2.6,hojaC.w*.7);vC=mix(v*(.75+.6*q),c,smoothstep(.45,1.,t/lej));vT=t;vE2=vec4(y,mix(.42,1.,smoothstep(0.,.8,y)),0.,0.);aireP(b);gl_Position=projectionMatrix*viewMatrix*vec4(b,1.);fondoP();}`,
       fragmentShader:
         glPlantaF +
         `varying vec3 vP,vN,vC;varying vec4 vE2;varying float vT;void main(){float t=length(vP);vec3 d=vP/t;gl_FragColor=salidaP(luzP(vC*(.7+.5*vE2.x),normalize(vN),d,arribaP(vP),t,vE2.y,sombraP(vP)*mix(.7,1.,vE2.x),.6*vE2.x,.2),t,1.);}`,
@@ -223,7 +223,7 @@ const pasto = (o, c) => {
   if (b.suelo == 'pradera')
     return (
       (1 - ss(0.3, 0.42, o[8])) *
-      ss(9, 20, c.alt) *
+      ss(6.5, 9, c.alt) *
       (1 - ss(1300, 1800, c.alt + o[10] * 300)) *
       (1 - ss(0.07, 0.17, sl)) *
       Math.min(1, 0.72 + o[9] * 0.9 + o[10] * 0.5)
@@ -399,7 +399,7 @@ const cesped = () => {
   }
   const lb = lejBrizna.value;
   for (const r of sembradas.values()) {
-    const d = Math.hypot(r.i + 0.5 - x, r.j + 0.5 - y) * 19.1;
+    const d = r.c.cen.distanceTo(p);
     if (r.m) {
       // El número de matas baja con la distancia igual que en el shader
       const q = Math.max(0, Math.min(1, (lejMata.value - Math.max(0, d - 14)) / (lejMata.value * 0.8))),

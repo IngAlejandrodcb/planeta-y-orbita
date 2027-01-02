@@ -428,7 +428,9 @@ function crearRelieve(BD) {
         w *= 0.5;
       }
     }
-    return h;
+    // La orilla: el terreno es casi llano junto al mar, así que los primeros metros suben (y bajan) más deprisa.
+    // La costa no se mueve: solo cambia la cuesta de la playa.
+    return h > 0 ? h + 6.5 * (1 - Math.exp(-h / 0.4)) : h - 4 * (1 - Math.exp(h / 0.5));
   }
   function fb(x, y, z, w, k, n, minW, g) {
     let s = 0,
@@ -608,10 +610,10 @@ function crearRelieve(BD) {
   // Colores del suelo (cuánta luz devuelve cada uno, en rojo, verde y azul). Los usan el shader del terreno y lo que crece encima.
   const PALETA = {
     pastoV: [0.058, 0.07, 0.026], // hierba fresca
-    pastoS: [0.164, 0.147, 0.063], // hierba seca
+    pastoS: [0.133, 0.138, 0.052], // hierba seca
     bosque: [0.021, 0.032, 0.0105], // copas de los árboles
     hojas: [0.075, 0.052, 0.03], // suelo del bosque
-    tierra: [0.142, 0.107, 0.066],
+    tierra: [0.126, 0.112, 0.063],
     playa: [0.4, 0.33, 0.225],
     canchal: [0.17, 0.155, 0.135],
     rocaA: [0.166, 0.157, 0.144], // capas claras y oscuras de la roca
@@ -621,20 +623,58 @@ function crearRelieve(BD) {
     duna: [0.47, 0.265, 0.125],
     dunaR: [0.33, 0.145, 0.066],
     costra: [0.43, 0.31, 0.2], // barro seco
+    paramo: [0.31, 0.275, 0.165], // desierto de los mundos con pradera
     estratoA: [0.45, 0.235, 0.125],
     estratoB: [0.2, 0.075, 0.04],
     mar: [0.07, 0.069, 0.071], // mares de lava de las lunas
     alta: [0.215, 0.207, 0.196],
   };
   const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  // Clima a gran escala de los mundos con pradera: humedad (0 a 1) y temperatura a nivel del mar (grados).
+  // Cambia tan despacio que basta calcularlo cada 256 metros: así lo pueden consultar los árboles uno a uno.
+  let cliK = '',
+    cliX = NaN,
+    cliY = 0,
+    cliZ = 0,
+    cliH = 0,
+    cliT = 0;
+  function clima(x, y, z) {
+    x = Math.round(x / 256);
+    y = Math.round(y / 256);
+    z = Math.round(z / 256);
+    if (x == cliX && y == cliY && z == cliZ && cliK == bi) return;
+    cliK = bi;
+    cliX = x;
+    cliY = y;
+    cliZ = z;
+    x *= 256;
+    y *= 256;
+    z *= 256;
+    const L = (Math.asin(Math.min(1, Math.abs(y / R))) * 2) / Math.PI;
+    cliH =
+      0.64 +
+      Math.exp(-((L / 0.11) ** 2)) * 0.2 -
+      Math.exp(-(((L - 0.29) / 0.1) ** 2)) * 0.2 +
+      0.7 * pn(x / 21e5, y / 21e5, z / 21e5, 80) +
+      0.45 * pn(x / 31e4, y / 31e4, z / 31e4, 81);
+    cliT = 33 - 44 * L ** 3.2 + 7 * pn(x / 26e5, y / 26e5, z / 26e5, 82);
+  }
+  // Cuánto bosque hay en un punto a altura a: [fertilidad, de 0 a 1]. Masas grandes con claros, más en lo húmedo y en las riberas,
+  // nada en el hielo. r: metros a la orilla. El shader del suelo (superficie.js) hace la misma cuenta para pintar las copas lejanas.
+  function arbolado(x, y, z, a, r = 9e3) {
+    const w = pn(x / 420, y / 420, z / 420, 501) * 1.4 + pn(x / 2600, y / 2600, z / 2600, 502);
+    clima(x, y, z);
+    const s = (cliH + 0.3 * (1 - ss(10, 670, r)) - 0.58) * 1.3,
+      m = w + Math.max(-0.45, Math.min(0.2, s)) + pn(x / 110, y / 110, z / 110, 504) * 0.45;
+    return [w, ss(-0.1, 0.28, m) * ss(7, 16, a) * (1 - ss(1250, 1750, a + w * 250)) * ss(-12, -5, cliT - 0.0122 * a)];
+  }
   // Qué hay en cada punto: tres números por mundo. sp: separación entre vértices, h altura, d dirección, w* posición en metros
   const AMBIENTE = {
     // humedad (0 a 1), temperatura (en cuarentavos: 1 = 40 grados), fertilidad del bosque (la misma que usa js/mundo/flora.js)
     pradera(d, h, sp, wx, wy, wz, o) {
-      const L = (Math.asin(Math.min(1, Math.abs(d[1]))) * 2) / Math.PI,
-        e = Math.exp(-((L / 0.11) ** 2)) * 0.2 - Math.exp(-(((L - 0.29) / 0.1) ** 2)) * 0.2;
-      o[0] = 0.64 + e + 0.7 * pn(wx / 21e5, wy / 21e5, wz / 21e5, 80) + 0.45 * pn(wx / 31e4, wy / 31e4, wz / 31e4, 81);
-      o[1] = (33 - 44 * L ** 3.2 + 7 * pn(wx / 26e5, wy / 26e5, wz / 26e5, 82) - 0.0122 * Math.max(0, h)) / 40;
+      clima(wx, wy, wz);
+      o[0] = cliH;
+      o[1] = (cliT - 0.0122 * Math.max(0, h)) / 40;
       o[2] =
         (sp < 210 ? 1.4 * ss(210, 90, sp) * pn(wx / 420, wy / 420, wz / 420, 501) : 0) +
         (sp < 1300 ? ss(1300, 600, sp) * pn(wx / 2600, wy / 2600, wz / 2600, 502) : 0);
@@ -666,7 +706,7 @@ function crearRelieve(BD) {
       let q = mix3(PALETA.pastoS, PALETA.pastoV, ss(0.26, 0.58, hu));
       q = mix3(q, PALETA.tierra, ss(0.3, 0.14, hu) * 0.8);
       q = mix3(q, PALETA.rocaA, ss(0.14, 0.26, sl));
-      q = mix3(PALETA.playa, q, ss(4, 12, h + v * 9));
+      q = mix3(PALETA.playa, q, ss(4.5, 7.5, h + v * 4));
       return mix3(q, PALETA.nieve, ss(1.5, -2.5, o[1] * 40 + v * 8) * (1 - ss(0.22, 0.42, sl)));
     },
     arena: (o, h, sl, v) =>
@@ -821,5 +861,5 @@ function crearRelieve(BD) {
       }
     return { pos, nor, col, aux, som };
   }
-  return { setHoyos, colorSuelo, setB, N, hei, dirOf, build, pn, ss, hash, PALETA, habitat, ribera };
+  return { setHoyos, colorSuelo, setB, N, hei, dirOf, build, pn, ss, hash, PALETA, habitat, ribera, arbolado };
 }

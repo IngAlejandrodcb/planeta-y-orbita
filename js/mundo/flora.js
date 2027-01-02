@@ -5,16 +5,10 @@
 
 // ---- Reparto: qué crece en cada celda ----
 // Va dentro de una función porque se ejecuta igual en la página y en el worker: aquí dentro no se usa nada de otros archivos.
-function crearFlora({ pn, ss, hash, hei, dirOf, colorSuelo, ribera }, BD) {
+function crearFlora({ pn, ss, hash, hei, dirOf, colorSuelo, ribera, arbolado }, BD) {
   // Especies: 0 abeto, 1 abeto joven, 2 pino, 3 roble, 4 abedul, 5 arbusto · en rocas y cactus, la forma
   const CELDA = BD.map(b => Math.round((2 ** 19 * b.R) / 6371000)),
     PLANTAS = 7; // como mucho, plantas por celda (la 0 es la principal)
-  // Cuánto bosque hay en un sitio, de 0 a 1: masas grandes con claros
-  const arbolado = (x, y, z, a) => {
-    const w = pn(x / 420, y / 420, z / 420, 501) * 1.4 + pn(x / 2600, y / 2600, z / 2600, 502),
-      m = w + pn(x / 110, y / 110, z / 110, 504) * 0.45;
-    return [w, ss(-0.1, 0.28, m) * ss(7, 24, a) * (1 - ss(1250, 1750, a + w * 250))];
-  };
   // ¿Está nevado el suelo en los mundos con pradera?
   const nevado = (b, d, a) => BD[b].suelo == 'pradera' && colorSuelo(d[0], d[1], d[2], a, 0)[2] > 0.42;
   const tam = q => 0.75 + 1.15 * q ** 1.4;
@@ -77,10 +71,11 @@ function crearFlora({ pn, ss, hash, hei, dirOf, colorSuelo, ribera }, BD) {
       }
     const regla = BD[b].flora;
     // Casi todo lo que no es la planta principal solo sale en el bosque
-    if (n && regla == 'bosque' && q(7) > 0.03 && q(16) < 0.96 && arbolado(x, y, z, 100)[1] < 0.02) return null;
+    if (n && regla == 'bosque' && q(7) > 0.03 && q(16) < 0.96 && arbolado(x, y, z, 100, 0)[1] < 0.02) return null;
     const a = hei(d[0], d[1], d[2], 0);
-    if (a <= 6 || ribera(a) < 2) return null; // ni en el mar ni en los ríos
-    const [w, m] = arbolado(x, y, z, a);
+    const orilla = ribera(a);
+    if (a <= 6 || orilla < 2) return null; // ni en el mar ni en los ríos
+    const [w, m] = arbolado(x, y, z, a, orilla);
     const l = Math.hypot(d[1], d[0]) || 1,
       e = 4 / R,
       k = [d[0] + (d[1] / l) * e, d[1] - (d[0] / l) * e, d[2]],
@@ -144,34 +139,40 @@ function crearFlora({ pn, ss, hash, hei, dirOf, colorSuelo, ribera }, BD) {
           v = (y + 0.2 + 0.6 * q(8)) * paso,
           d = dir(u, v),
           a = hei(...d, 0);
-        if (a <= 6 || ribera(a) < 4) continue;
+        const orilla = ribera(a);
+        if (a <= 6 || orilla < 4) continue;
         const X = d.map(t => t * R),
-          [, m] = arbolado(...X, a);
+          [, m] = arbolado(...X, a, orilla);
         if (q(16) > m * 1.05) continue;
-        const conif = q(20) < ss(-0.3, 0.3, pn(X[0] / 1100, X[1] / 1100, X[2] / 1100, 505) * 1.5 + a / 1300 - 0.12);
-        pon(
-          d,
-          a - 1.5,
-          (1 - 0.45 * ss(900, 1700, a)) * (0.85 + 0.35 * q(24)),
-          conif ? 6 : 7,
-          q(13),
-          paso / 2,
-          q(4),
-          normal(u, v),
-          nevado(b, d, a),
-        );
+        const conif = q(20) < ss(-0.3, 0.3, pn(X[0] / 1100, X[1] / 1100, X[2] / 1100, 505) * 1.5 + a / 1300 - 0.12),
+          alto = 1 - 0.45 * ss(900, 1700, a),
+          n = normal(u, v),
+          nv = nevado(b, d, a);
+        // En el borde del bosque, árboles sueltos: así la linde queda deshilachada
+        if (m < 0.5 && paso < 4) {
+          for (let k = 0; k < 3; k++) {
+            const t = ((h >>> (k * 7)) & 127) / 127,
+              o = ((h >>> (k * 7 + 9)) & 127) / 127,
+              e = dir(u + (t - 0.5) * paso * 1.3, v + (o - 0.5) * paso * 1.3),
+              z = hei(...e, 0);
+            if (z <= 6 || ribera(z) < 2) continue;
+            pon(e, z - 0.2, tam(0.2 + 0.7 * t) * alto * 1.1, conif ? (o < 0.5 ? 0 : 2) : o < 0.7 ? 3 : 4, t, 1, o, n, nv);
+          }
+          continue;
+        }
+        // Grupos de tamaños muy distintos y a alturas algo distintas, para que no parezcan escamas
+        pon(d, a - 2.5 + 4 * q(6), alto * (0.72 + 0.62 * q(24)), conif ? 6 : 7, q(13), paso / 2, q(4), n, nv);
       }
     return { c: cen, n: P.length / 4, P: new Float32Array(P), Q: new Uint8Array(Q) };
   };
-  return { CELDA, PLANTAS, planta, trozo, arbolado };
+  return { CELDA, PLANTAS, planta, trozo };
 }
 const {
   CELDA: CELLS,
   PLANTAS: NPL,
   planta: plantaDe,
   trozo: trozoDe,
-  arbolado: arboladoDe,
-} = crearFlora({ pn, ss, hash, hei, dirOf, colorSuelo, ribera }, BD);
+} = crearFlora({ pn, ss, hash, hei, dirOf, colorSuelo, ribera, arbolado: arboladoDe }, BD);
 
 // ---- Fotos ----
 let faltanFotos = 0;
@@ -725,7 +726,7 @@ const ELEV = [0, 25, 50, 80], // grados de cada altura; los shaders llevan los m
     }
     return new T.Vector2(h, r);
   });
-MEDL.push(new T.Vector2(15, 21), new T.Vector2(13, 22));
+MEDL.push(new T.Vector2(15, 25), new T.Vector2(14, 26));
 const lienzoFl = lado =>
   new T.WebGLRenderTarget(lado, lado, {
     minFilter: T.LinearMipmapLinearFilter,
@@ -738,13 +739,16 @@ let lamC = lienzoFl(8),
   lamLado = 0;
 Object.assign(uPl, { lamC: { value: null }, lamN: { value: null }, med: { value: MEDL }, hayL: { value: 0 } });
 const matHorno = new T.ShaderMaterial({
-    uniforms: { ...uPl, modo: { value: 0 } },
+    uniforms: { ...uPl, modo: { value: 0 }, grupo: { value: 0 } }, // grupo: alto de los grupos de árboles, o 0
     side: T.DoubleSide,
-    vertexShader: `attribute vec4 dat;attribute vec3 cara;varying vec2 vU;varying vec3 vN,vO,vM;varying vec4 vD;void main(){vU=uv;vD=dat;vO=position;vM=normal;vN=mat3(modelViewMatrix)*normal;vec3 c=normalize(mat3(modelViewMatrix)*cara);vD.w=dat.y>.5?1.:smoothstep(.05,.3,abs(c.z));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `precision highp sampler2DArray;uniform sampler2D hojas;uniform sampler2DArray cort;uniform float modo;varying vec2 vU;varying vec3 vN,vO,vM;varying vec4 vD;
+    vertexShader: `attribute vec4 dat;attribute vec3 cara;uniform float grupo;varying vec2 vU;varying vec3 vN,vO,vM;varying vec4 vD;varying vec2 vG;void main(){vU=uv;vD=dat;vO=position;vM=normal;vN=normalize(mat3(modelViewMatrix)*normal);
+// En los grupos, cada árbol con su tono y menos luz cuanto más abajo, entre las copas
+vG=vec2(1.);if(grupo>.5){vG.x=.62+.56*fract(modelMatrix[3].x*7.31+modelMatrix[3].z*3.7);vG.y=mix(.3,1.,smoothstep(.2,.8,(modelMatrix*vec4(position,1.)).y/grupo));}
+vec3 c=normalize(mat3(modelViewMatrix)*cara);vD.w=dat.y>.5?1.:smoothstep(.05,.3,abs(c.z));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `precision highp sampler2DArray;uniform sampler2D hojas;uniform sampler2DArray cort;uniform float modo;varying vec2 vU,vG;varying vec3 vN,vO,vM;varying vec4 vD;
 void main(){vec3 a;if(vD.y>.5){vec4 c=textureLod(cort,vec3(vO.zy*vec2(.9,.55),floor(vD.y+.5)-1.),3.);a=c.rgb*c.rgb*.85*(.45+.7*c.a);}else{vec4 h=texture2D(hojas,vU);vec2 tx=vec2(textureSize(hojas,0)),gx=dFdx(vU)*tx,gy=dFdy(vU)*tx;
 if(h.a*(1.+min(max(0.,.5*log2(max(dot(gx,gx),dot(gy,gy)))),5.)*.22)*vD.w<.4)discard;a=h.rgb;}
-vec3 n=normalize(vN);n.z=max(n.z,.05);n=normalize(n);gl_FragColor=modo<.5?vec4(sqrt(a),1.):vec4(n.xy*.5+.5,vD.x,1.);}`,
+vec3 n=normalize(vN);n.z=max(n.z,.05);n=normalize(n);gl_FragColor=modo<.5?vec4(sqrt(a*vG.x*mix(.7,1.,vG.y)),1.):vec4(n.xy*.5+.5,vD.x*vG.y,1.);}`,
   }),
   // Reduce cada vista a su casilla; lo transparente toma el color medio para que los bordes no se oscurezcan
   copiaFl = pasada(
@@ -755,7 +759,7 @@ vec3 n=normalize(vN);n.z=max(n.z,.05);n=normalize(n);gl_FragColor=modo<.5?vec4(s
 const filaHorno = fila => {
   const s = new T.Scene(),
     pon = (e, x, z, k, g) => {
-      const m = new T.Mesh(GEOF_[e], matHorno);
+      const m = new T.Mesh((fila < 6 ? GEOF_ : GEOFB)[e], matHorno);
       m.position.set(x, 0, z);
       m.scale.setScalar(k);
       m.rotation.y = g;
@@ -764,15 +768,16 @@ const filaHorno = fila => {
     };
   if (fila < 6) pon(fila, 0, 0, 1, 0);
   else
-    for (let i = 0; i < 14; i++) {
+    // Grupo de contorno irregular con copas de tamaños muy distintos
+    for (let i = 0; i < 32; i++) {
       const a = i * 2.4 + fila,
-        r = i ? 3.5 + 13.5 * Math.sqrt(i / 14) : 0,
-        q = ((i * 0.618) % 1) * 0.5;
+        r = 20.5 * Math.sqrt((i + 0.3) / 32) * (0.8 + 0.26 * Math.sin(a * 2 + 1) + 0.16 * Math.sin(a * 3 + fila)),
+        q = ((i * 0.618 + 0.3) % 1) ** 1.6;
       pon(
         fila == 6 ? [0, 1, 0, 2, 0, 0, 2][i % 7] : [3, 4, 3, 3, 4, 3, 3][i % 7],
         Math.cos(a) * r,
         Math.sin(a) * r,
-        1.15 + q,
+        0.75 + 0.95 * q,
         a * 3,
       );
     }
@@ -797,6 +802,7 @@ const hornearLaminas = () => {
   for (let f = 0; f < 8; f++) {
     const s = filaHorno(f),
       { x: h, y: w } = MEDL[f];
+    matHorno.uniforms.grupo.value = f > 5 ? h : 0;
     for (let az = 0; az < 2; az++)
       for (let k = 0; k < 4; k++) {
         const e = (ELEV[k] * Math.PI) / 180,
@@ -843,9 +849,9 @@ attribute vec4 iP,iQ,iN;uniform vec2 med[8],pasoL;uniform vec3 nCen;uniform floa
 vec3 laminaP(vec3 v,out vec3 X,out vec3 Y,out vec3 c){vec3 p=(modelMatrix*vec4(iP.xyz,1.)).xyz,u=normalize(p*.001+Up*(R+H));float f=floor(iQ.x*255.+.5),s=iP.w,an=iQ.z*255./32.;vec2 m=med[int(f)];
 c=p+u*m.x*.5*s;if(v==vec3(0))v=normalize(c);float sE=clamp(-dot(v,u),0.,.985),cE=sqrt(1.-sE*sE),e=degrees(asin(sE));X=normalize(cross(v,u));Y=normalize(u-v*dot(u,v));
 float hh=m.x*.5*cE+m.y*sE*an,k=e<25.?e/25.:e<50.?e/25.:2.+min((e-50.)/30.,1.);float k0=min(floor(k),2.);vK=k-k0;
-vec2 q=position.xy*.475+.5;float col=floor(iQ.w*1.99)*4.+k0;vA0=(vec2(col,f)+q)/8.;vA1=(vec2(col+1.,f)+q)/8.;
+vec2 q=position.xy*.475+.5;float col=floor(iQ.w*1.99)*4.+k0,es=fract(iQ.w*3.98)<.5?-1.:1.;q.x=.5+(q.x-.5)*es;vA0=(vec2(col,f)+q)/8.;vA1=(vec2(col+1.,f)+q)/8.;
 float t=length(p);vF=smoothstep(pasoL.x,mix(pasoL.x,pasoL.y,.6),t);if(zona>.5&&distance(p,nCen)<nRad||hayL<.5)vF=0.;
-return c+(X*position.x*m.y*an+Y*position.y*hh)*s;}
+vec3 o=c+(X*position.x*m.y*an+Y*position.y*hh)*s;X*=es;return o;} // la mitad de las láminas, en espejo
 `,
   matLam = zona =>
     new T.ShaderMaterial({
@@ -899,7 +905,8 @@ uniform sampler2D lamC;varying vec2 vA0,vA1;varying float vK,vF;void main(){if(m
         glLamina +
         `varying float vS;uniform float alcS;void main(){vec3 X,Y,c;vec3 w=laminaP(-sun,X,Y,c),p=(modelMatrix*vec4(iP.xyz,1.)).xyz,n=normalize(iN.xyz*2.-1.);float l=dot(n,sun),t=length(p);
 vS=smoothstep(alcS*.95,alcS*1.25,t)*step(.5,vF)*smoothstep(.04,.14,l)*(1.-smoothstep(2200.,3200.,t));if(vS<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
-w-=sun*clamp(dot(w-p,n)/max(l,.05),-5.,90.);w+=n*.25;aireP(p);float D=dot(vL,vec3(.33)),A=dot(vA,vec3(.33));vS*=D/(D+A*.8+1e-4)*.92*dot(vE,vec3(.33));
+w-=sun*clamp(dot(w-p,n)/max(l,.05),-5.,90.);w+=n*.25;aireP(p);float D=dot(vL,vec3(.33)),A=dot(vA,vec3(.33));vS*=D/(D+A*.8+1e-4)*(iQ.x*255.>5.5?.62:.92)*dot(vE,vec3(.33)); // entre las copas de un grupo llega luz de otros lados
+
 gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);float e=gl_Position.w;gl_Position.z=(log2(max(1e-6,1.+e*.985-.4))*logDepthBufFC-1.)*e;}`,
       fragmentShader: `uniform sampler2D lamC;varying vec2 vA0,vA1;varying float vK,vS;void main(){float a=mix(texture2D(lamC,vA0).a,texture2D(lamC,vA1).a,vK);if(a*vS<.01)discard;gl_FragColor=vec4(0,0,0,smoothstep(.1,.75,a)*vS);}`,
     }),
@@ -1064,14 +1071,24 @@ const DETF = [
     [45, 92],
   ],
   listaCerca = () => {
-    const { l, p } = obra,
-      lim = CELLS[act_] && calidad().flora * 19.1;
+    const { l, p, f, i, j } = obra,
+      r = calidad().flora,
+      dir = V();
+    // Hasta dónde llega de verdad el círculo de celdas: miden 19 m en el centro de cada cara del cubo y menos hacia las esquinas
+    let lim = r * 19.1;
+    for (let g = 0; g < 16; g++) {
+      const u = ((i + 0.5 + r * Math.cos(g * 0.3927)) / CELLS[act_]) * 2 - 1,
+        v = ((j + 0.5 + r * Math.sin(g * 0.3927)) / CELLS[act_]) * 2 - 1;
+      dir.set(...dirOf(f, u, v)).multiplyScalar(p.length());
+      lim = Math.min(lim, dir.distanceTo(p) - 12);
+    }
     anchor.copy(p);
     plantas = [];
     adornos = [];
     caps = [];
     vetas = [];
-    let n = 0;
+    let n = 0,
+      llega = lim; // en un bosque muy denso la lista se llena antes: desde ahí siguen los trozos lejanos
     for (const c of l) {
       const t = c[0];
       if (rotas.has(c.k)) continue;
@@ -1097,14 +1114,14 @@ const DETF = [
             n * 8,
           );
           n++;
-        }
+        } else llega = Math.min(llega, d);
       } else adornos.push(c);
       // Las plantas acompañantes, solo de cerca: cada disparo recorre la lista entera
       if (!c.n_ || d < 150) plantas.push(c);
     }
     mLam.geometry.instanceCount = n;
     mLam.geometry.attributes.iP.needsUpdate = mLam.geometry.attributes.iQ.data.needsUpdate = true;
-    uPl.nRad.value = lim;
+    uPl.nRad.value = llega;
     puntoC.x = 1e9;
   },
   mFl = new T.Matrix4(),
@@ -1282,7 +1299,15 @@ const llegaTrozo = (o, r) => {
   o.listo = true;
   if (!r.n) return;
   const m = mallaLam(r.P, r.Q, r.n, true);
-  m.geometry.boundingSphere = new T.Sphere(V(0, 15, 0), o.lado * 0.8 + 60);
+  // Esfera que lo encierra, con la altura del terreno: si no, en lo alto desaparecían trozos a la vista
+  const a = V(1e9, 1e9, 1e9),
+    z = V(-1e9, -1e9, -1e9),
+    q = V();
+  for (let i = 0; i < r.n * 4; i += 4) {
+    a.min(q.set(r.P[i], r.P[i + 1], r.P[i + 2]));
+    z.max(q);
+  }
+  m.geometry.boundingSphere = new T.Sphere(a.clone().add(z).multiplyScalar(0.5), a.distanceTo(z) / 2 + 45);
   m.cen = V(...r.c);
   m.visible = false;
   scene.add(m);
@@ -1369,12 +1394,14 @@ const bosqueLejano = (p, h) => {
         o.dist = Math.hypot(dx, dy, h);
         return o;
       },
+      hijos = o => [0, 1, 2, 3].map(g => nodo(o.l - 1, o.i * 2 + (g & 1), o.j * 2 + (g >> 1))),
+      lleno = o => o.listo || o.dist > max || (o.l > 0 && o.dist < PARTE[o.l] && hijos(o).every(lleno)),
       ver = o => {
         if (o.dist > max) return true;
         if (o.l && o.dist < PARTE[o.l]) {
-          const k = [0, 1, 2, 3].map(g => nodo(o.l - 1, o.i * 2 + (g & 1), o.j * 2 + (g >> 1)));
+          const k = hijos(o);
           // Hasta que llegan los cuatro trozos finos se ve el grueso
-          if (k.every(c => c.listo || c.dist > max || (c.l && c.dist < PARTE[c.l]))) {
+          if (k.every(lleno)) {
             k.forEach(ver);
             return;
           }
