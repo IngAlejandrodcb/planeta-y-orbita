@@ -95,6 +95,7 @@ const DURA = 100,
           ),
           pasos: { value: 48 },
           luzN: { value: 4 },
+          pixN: { value: 0.1 }, // puntos del ruido que caben en un píxel, por km
         },
         vertexShader:
           '#include <common>\nvarying vec3 w_;void main(){vec4 w=modelMatrix*vec4(position,1.);w_=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
@@ -106,28 +107,30 @@ const DURA = 100,
           glBrasa +
           glLuzAire +
           `precision highp sampler3D;layout(location=0) out vec4 c0;layout(location=1) out vec4 c1;
-uniform sampler3D ruido;uniform float fino;uniform vec3 ro,so,pol;uniform mat3 M;uniform vec4 f1,f2,f3,f4;uniform float tie,pasos,luzN;varying vec3 w_;
+uniform sampler3D ruido;uniform float fino;uniform vec3 ro,so,pol;uniform mat3 M;uniform vec4 f1,f2,f3,f4;uniform float tie,pasos,luzN,pixN;varying vec3 w_;
 float sm(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
 float mez(vec4 n){return n.r*.56+n.g*.29+n.b*.15;}
 // El gas del anillo sube por dentro y baja por fuera: el ruido gira con él en dos fases que se relevan
 vec3 rueda(vec3 p,float r,float g){vec2 q=vec2(r-f1.y,p.y);float s=sin(g),c=cos(g);vec2 k=vec2(c*q.x-s*q.y,s*q.x+c*q.y)-q;float m=max(r+k.x*smoothstep(0.,f1.y*.8+.05,r),0.)/max(r,1e-3);return vec3(p.x*m,p.y+k.y,p.z*m);}
+// Ruido con el detalle que se distingue a esa distancia (lg). k: repeticiones por unidad. Dentro de un bucle con saltos no se puede dejar a la tarjeta gráfica
+float lg=0.;vec4 rn(vec3 x,float k){return textureLod(ruido,x,max(lg+log2(k),0.));}
 // Devuelve cuánto se está dentro de la nube (negativo: distancia a ella). N bulto en ese punto · q pieza: 0 sombrero, 1 tallo, 2 oleada
 float nube(vec3 p,bool fino,out float N,out float q){p.x-=f3.y*pow(max(p.y,0.)*.33,1.4);float r=length(p.xz),b=f1.z;
 vec2 e=vec2(r-f1.y,(p.y-f1.x)*mix(1.,1.18,smoothstep(.1,.5,f1.y)));float s=length(e)-b,k=length(vec3(p.x,(p.y-f1.x-.3*b)*1.55,p.z))-(f1.y+.4*b);s=sm(s,k,.4*b);
-float h=clamp(p.y/f1.x,0.,1.),w=f1.w*(.8+2.6*exp(-h*9.)+.5*exp(-h*3.)+1.5*smoothstep(.5,1.,h)*smoothstep(.5,1.,h)+f4.w*exp(-pow((h-.6+.05*r/f1.z)*13.,2.))),c=max(r-w,p.y-f1.x);float g=(r-f2.x)/(.22*f2.x+.06),a=f2.y*(.16+.84*exp(-g*g))*(1.-smoothstep(f2.x,f2.x*1.3,r));if(p.y<f2.y*2.2)a*=.35+1.5*texture(ruido,vec3(p.xz/(f2.x*2.6),f4.y)).a;float o=(p.y-a)*.8;
+float h=clamp(p.y/f1.x,0.,1.),w=f1.w*(.8+2.6*exp(-h*9.)+.5*exp(-h*3.)+1.5*smoothstep(.5,1.,h)*smoothstep(.5,1.,h)+f4.w*exp(-pow((h-.6+.05*r/f1.z)*13.,2.))),c=max(r-w,p.y-f1.x);float g=(r-f2.x)/(.22*f2.x+.06),a=f2.y*(.16+.84*exp(-g*g))*(1.-smoothstep(f2.x,f2.x*1.3,r));if(p.y<f2.y*2.2)a*=.35+1.5*rn(vec3(p.xz/(f2.x*2.6),f4.y),.4/f2.x).a;float o=(p.y-a)*.8;
 N=.6;q=s<c&&s<o?0.:c<o?1.:2.;float am=q<.5?.44*b:q<1.5?.8*w:.85*a+.02,d=min(s,min(c,o));if(d>am)return am*.55-d;
 vec3 v=vec3(f4.y,0.,f4.y*1.7);
 if(q<.5){vec3 u=(p-vec3(0.,f1.x,0.))/b;float R_=f3.x,i=fract(R_),j=fract(R_+.5);vec3 z=vec3(p.x,p.y-f1.x,p.z);
-vec4 n1=texture(ruido,rueda(z,r,(i-.5)*1.5)/b*.34+v+floor(R_)*.37),n2=texture(ruido,rueda(z,r,(j-.5)*1.5)/b*.34+v+floor(R_+.5)*.61+.5);float m=abs(i-.5)*2.;N=mix(mez(n1),mez(n2),m);N=(N-.6)*(1.+.35*(1.-abs(m*2.-1.)))+.6;}
-else if(q<1.5){vec3 u=vec3(p.x,(p.y-f4.x)*.42,p.z)/f1.w*.15;N=mez(texture(ruido,u+v));}
-else N=mez(texture(ruido,vec3(p.x/f2.x*.9,p.y*1.4-f2.x*.3,p.z/f2.x*.9)*1.15+v));
-if(fino)N+=(mez(texture(ruido,(p-vec3(0.,q<.5?f1.x:q<1.5?f4.x:0.,0.))*(q<.5?1.35/b:q<1.5?.5/f1.w:3.4)+v.zxy))-.6)*.42;
+vec4 n1=rn(rueda(z,r,(i-.5)*1.5)/b*.34+v+floor(R_)*.37,.34/b),n2=rn(rueda(z,r,(j-.5)*1.5)/b*.34+v+floor(R_+.5)*.61+.5,.34/b);float m=abs(i-.5)*2.;N=mix(mez(n1),mez(n2),m);N=(N-.6)*(1.+.35*(1.-abs(m*2.-1.)))+.6;}
+else if(q<1.5){vec3 u=vec3(p.x,(p.y-f4.x)*.42,p.z)/f1.w*.15;N=mez(rn(u+v,.15/f1.w));}
+else N=mez(rn(vec3(p.x/f2.x*.9,p.y*1.4-f2.x*.3,p.z/f2.x*.9)*1.15+v,1.3));
+if(fino){float k_=q<.5?1.35/b:q<1.5?.5/f1.w:3.4;N+=(mez(rn((p-vec3(0.,q<.5?f1.x:q<1.5?f4.x:0.,0.))*k_+v.zxy,k_))-.6)*.42;}
 return am*(N-.62)*2.1+am*.06-d-f2.w*(.7*am+.1*b);}
 void main(){vec3 dw=normalize(w_),d=dw*M;float al=0.,dz=0.,pz=0.;vec3 col=vec3(0);
 vec3 sol,cie;luzAire((w_)*.0005,sol,cie);
 // Nube de condensación: la cáscara blanca que sigue a la onda expansiva
 float wa[2];float wt[2];wa[0]=wa[1]=0.;wt[0]=wt[1]=0.;if(f3.w>0.){float b=dot(ro,d),c=dot(ro,ro)-f3.z*f3.z,h=b*b-c;if(h>0.){h=sqrt(h);for(int i=0;i<2;i++){float t=i<1?-b-h:-b+h;if(t<0.)continue;vec3 n=(ro+d*t)/f3.z;if(n.y<0.)continue;
-vec4 z=texture(ruido,vec3(n.x*.9,n.y*2.6,n.z*.9)*.8+f4.y),y=texture(ruido,n*2.2+f4.y);float q=smoothstep(.3,.62,z.a*.7+y.g*.25+.06);wt[i]=t;wa[i]=min(f3.w*q*(.3/(.16+abs(dot(n,d))))*smoothstep(0.,.1,n.y)*(1.-.6*n.y),.93);}}}
+vec4 z=textureLod(ruido,vec3(n.x*.9,n.y*2.6,n.z*.9)*.8+f4.y,0.),y=textureLod(ruido,n*2.2+f4.y,0.);float q=smoothstep(.3,.62,z.a*.7+y.g*.25+.06);wt[i]=t;wa[i]=min(f3.w*q*(.3/(.16+abs(dot(n,d))))*smoothstep(0.,.1,n.y)*(1.-.6*n.y),.93);}}}
 vec3 cw=(sol*(.34+.5*pow(max(dot(d,so),0.),4.))+cie*1.1)*.318*.42;
 if(wa[0]>0.){al=wa[0];col=cw*al;dz=wt[0]*al;pz=al;}
 // Tramo del rayo que cruza la nube: cilindro del sombrero y losa de la oleada
@@ -135,7 +138,7 @@ float t0=1e9,t1=-1e9;vec3 i_=1./d;float sg=-ro.y*i_.y,tope=d.y<0.?sg:1e9;
 for(int i=0;i<2;i++){float rr=i<1?f1.y+f1.z*1.5+f3.y*1.6:f2.x*1.35,hh=i<1?f1.x+f1.z*1.5:f2.y*1.7,a=dot(d.xz,d.xz),b=dot(ro.xz,d.xz),c=dot(ro.xz,ro.xz)-rr*rr,h=b*b-a*c;if(h<0.)continue;h=sqrt(h);float y0=(-.06-ro.y)*i_.y,y1=(hh-ro.y)*i_.y,A=max(max((-b-h)/a,min(y0,y1)),0.),B=min(min((-b+h)/a,max(y0,y1)),tope);if(B>A){t0=min(t0,A);t1=max(t1,B);}}
 float az=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),t=t0,N,q;t+=az*.03*(1.+t*.1);
 if(t1>t0){vec3 ca=vec3(f3.y*pow(f1.x*.33,1.4),f1.x,0.);
-for(float n=0.;n<pasos;n++){if(t>t1||al>.985)break;vec3 p=ro+d*t;bool ce=t<7.&&fino>.5;float f=nube(p,ce,N,q);if(f<0.){t+=max(-f*.8,.014+t*.0025);continue;}
+for(float n=0.;n<pasos;n++){if(t>t1||al>.985)break;lg=log2(t*pixN+1e-4);vec3 p=ro+d*t;bool ce=t<7.&&fino>.5;float f=nube(p,ce,N,q);if(f<0.){t+=max(-f*.8,.014+t*.0025);continue;}
 float b=q<.5?f1.z:q<1.5?f1.w*1.3:f2.y,ds=(q<.5?.085*b:.13*b)*(.8+.06*t)+f*.12,de=clamp(f/(b*(q<1.5?.13:.5)),0.,1.)*(1.-.75*f2.w),x=1.-exp(-de*ds*(q<.5?26.:q<1.5?24.:13.));
 // Sombra propia hacia el sol
 float ta=0.,l=b*.16,N2,q2;for(float j=0.;j<luzN;j++){float g=nube(p+so*l*(.8+.4*az),false,N2,q2);ta+=clamp(g/(b*.2),0.,1.)*l;l*=2.1;}ta/=b;
@@ -564,6 +567,7 @@ const tender = (a, b, t, tau) => a + (b - a) * (1 - Math.exp(-Math.max(0, t) / t
     const n = Math.min(3, hongos.length);
     q.pasos.value = [20, 38, 56, 84][grano()] / (1 + 0.25 * (n - 1));
     q.luzN.value = [1, 3, 4, 5][grano()];
+    q.pixN.value = (128 * Math.tan((cam.fov * Math.PI) / 360)) / ren.domElement.height;
   };
 modulo({
   simular: moverFinales,

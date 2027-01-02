@@ -1133,19 +1133,18 @@ const sombraForja = (piezas, tobera) => {
 };
 // La calidad gráfica decide si hay barniz y relieve, y cuántos triángulos
 let nivelForja = -1;
-modulo({
-  dibujar() {
-    const n = calidad().detalle;
-    if (n == nivelForja) return;
-    nivelForja = n;
-    for (const m of forjados) {
-      m.defines.NIVELF = Math.min(2, n);
-      m.clearcoat = n > 1 ? m.userData.barniz : 0;
-      m.needsUpdate = true;
-    }
-    for (const q of FORJA.ligeras) q.g.setIndex(n > 1 ? q.completa : q.ligera);
-  },
-});
+const ajustarForja = () => {
+  const n = calidad().detalle;
+  if (n == nivelForja) return;
+  nivelForja = n;
+  for (const m of forjados) {
+    m.defines.NIVELF = Math.min(2, n);
+    m.clearcoat = n > 1 ? m.userData.barniz : 0;
+    m.needsUpdate = true;
+  }
+  for (const q of FORJA.ligeras) q.g.setIndex(n > 1 ? q.completa : q.ligera);
+};
+modulo({ dibujar: ajustarForja });
 // Carenado en forma de gota: redondo delante y afilado detrás. mitad: -1 solo la parte de delante, 1 solo la de detrás
 const gota = (rx, ry, l, mitad = 0) => {
   const g = (mitad ? new T.SphereGeometry(1, 16, 8, 0, 6.2832, 0, Math.PI / 2) : new T.SphereGeometry(1, 18, 16)).rotateX(

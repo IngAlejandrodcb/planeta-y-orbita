@@ -28,11 +28,11 @@ const ESCALAS = [48, 384, 3072, 24576, 196608, 1572864],
   ];
 // Sombra del sol, de 0 a 1. El mapa m tiene de dos a tres zonas, cada vez más grandes (ver nucleo/luz.js); c es el punto en la primera.
 // Cerca, el borde es nítido junto al objeto y se difumina con la distancia a lo que tapa el sol, como en la realidad.
-// scas[0]: número de zonas, medio lado de la primera en metros, fondo en metros y muestras · scas[1 y 2]: paso de la primera zona a las otras
+// scas[0]: número de zonas (0 = sin sombras), medio lado de la primera en metros, fondo en metros y muestras · scas[1 y 2]: paso de la primera zona a las otras
 // La sombra solo se desvanece en el borde de la última zona
 const glCascada = `
-float leeSombra(sampler2D m,vec2 p,float col){return unpackRGBAToDepth(texture2D(m,vec2((col+clamp(p.x,.002,.998))/scas[0].x,p.y)));}
-float cascada(sampler2D m,vec3 c){float ru=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),a=scas[0].y,col=1.;vec3 q=c;
+float leeSombra(sampler2D m,vec2 p,float col){return unpackRGBAToDepth(textureLod(m,vec2((col+clamp(p.x,.002,.998))/scas[0].x,p.y),0.));}
+float cascada(sampler2D m,vec3 c){if(scas[0].x<.5)return 1.;float ru=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),a=scas[0].y,col=1.;vec3 q=c;
 vec2 b=abs(q.xy-.5)*2.;float f=max(b.x,b.y)+ru*.1;
 if(f<1.)f=0.;else{bool tres=scas[0].x>2.5;q=vec3(c.xy*scas[1].x+scas[1].yz,c.z+scas[1].w);a=scas[0].y/scas[1].x;col=0.;b=abs(q.xy-.5)*2.;f=max(b.x,b.y)+(tres?ru*.1:0.);
 if(tres){if(f<1.)f=0.;else{q=vec3(c.xy*scas[2].x+scas[2].yz,c.z+scas[2].w);a=scas[0].y/scas[2].x;col=2.;b=abs(q.xy-.5)*2.;f=max(b.x,b.y);}}}
@@ -339,10 +339,14 @@ const tms = BD.map(
       vertexShader:
         ld +
         atm +
-        `attribute vec4 col,aux;attribute vec3 som;centroid varying vec3 vs_;centroid varying vec4 vc;varying vec4 va;centroid varying vec3 vn_,ex,ins;varying vec3 vp,vl;
+        `uniform float logDepthBufFC;attribute vec4 col,aux;attribute vec3 som;centroid varying vec3 vs_;centroid varying vec4 vc;varying vec4 va;centroid varying vec3 vn_,ex,ins;varying vec3 vp,vl;
 void main(){vec4 w=modelMatrix*vec4(position,1.);vp=w.xyz;vl=position;vn_=normal;vc=col;va=aux;vs_=som;vec3 k=w.xyz*.001;float t=length(k);vec3 d=k/max(t,1e-6);float b=(R+H)*dot(d,Up),s=(R+H)*length(d-Up*dot(d,Up));vec2 q=shell(b,s,90.);
 ex=vec3(1);ins=q.y>0.&&ar*af>0.?scat(d,b,max(q.x,0.),min(t,q.y),t<2.5?4:t<25.?7:10,ex):vec3(0);gl_Position=projectionMatrix*viewMatrix*w;
+#ifdef LEJOS
+gl_Position.z=(log2(max(1e-6,1.+gl_Position.w))*logDepthBufFC-1.)*gl_Position.w;
+#else
 #include <logdepthbuf_vertex>
+#endif
 }`,
       fragmentShader:
         lf +
@@ -358,7 +362,9 @@ ex=vec3(1);ins=q.y>0.&&ar*af>0.?scat(d,b,max(q.x,0.),min(t,q.y),t<2.5?4:t<25.?7:
         GLSUELO[b.suelo] +
         `
 void main(){
+#ifndef LEJOS
 #include <logdepthbuf_fragment>
+#endif
 float t=length(vp);vec3 d=vp/t,up=normalize(vp*.001+Up*(R+H)),n0=normalize(vn_),n=n0,a=vec3(.1);float mu=dot(up,sun),ao=1.,ru=.9,agu=0.;
 vo=vl+off;alt=vc.w;vt=va.xy;dX=dFdx(vt);dY=dFdy(vt);dA=vec2(dFdx(alt),dFdy(alt));vec3 gx=dFdx(vl),gy=dFdy(vl);float la=max(length(gx),1e-5),lb=max(length(gy),1e-5);fp=pow(max(la,lb),.6)*pow(min(la,lb),.4);
 vec3 li=lightT(max(alt*.001,0.),mu)*20.*smoothstep(-.05,.06,mu),am=vec3(.35,.5,.8)*1.5*luzSombra(mu)*mix(.04,1.,min(ar*1.3,1.))*mix(vec3(1),solc,.5)+vec3(.026,.034,.056)+vec3(.02,.1,.06)*au+vec3(.5,.62,1.)*moj.y;
@@ -389,12 +395,18 @@ if(alt<=0.||agu>.01){if(alt<=0.)a=vec3(.3,.26,.18);vec3 w=agua(d,t,up,li,am,mu,s
 gl_FragColor=vec4(dst(tone(c*ex+ins),t,fa),1.);}`,
     }),
 );
+// Los trozos que no tocan la cámara llevan la profundidad por vértice, igual que las plantas: como el shader no la escribe, la tarjeta gráfica
+// descarta sin calcularlos los montes que quedan detrás de otros. Con triángulos tan pequeños respecto a la distancia, el error es inapreciable
+const tmsL = tms.map(
+  ({ uniforms, vertexShader, fragmentShader, defines, side }) =>
+    new T.ShaderMaterial({ uniforms, vertexShader, fragmentShader, defines: { ...defines, LEJOS: 1 }, side }),
+);
 // El detalle del shader se elige al compilar: las calidades bajas no cargan con lo que no usan
 let finura = 1.5; // un trozo se parte en cuatro cuando está a menos de estas veces su tamaño
 const ajustarDetalle = () => {
   const q = calidad();
   finura = [1.3, 1.5, 1.5, 1.8][q.detalle];
-  for (const m of tms) {
+  for (const m of [...tms, ...tmsL]) {
     m.uniforms.arb.value = q.flora * 18; // metros con árboles de verdad (ver flora.js)
     if (m.defines.DETALLE == q.detalle) continue;
     m.defines.DETALLE = q.detalle;
@@ -435,7 +447,7 @@ const got = (n, r) => {
     u.ea.value.copy(EJES[n.f >> 1][0]);
     u.eb.value.copy(EJES[n.f >> 1][1]);
     for (let i = 0; i < z.length; i++) u.rz.value[i].copy(z[i]);
-    tm.uniformsNeedUpdate = true;
+    m.material.uniformsNeedUpdate = true;
   };
   if (n.mesh) {
     scene.remove(n.mesh);
@@ -584,8 +596,10 @@ const terrain = () => {
     u.Up.value.copy(C).divideScalar(D);
     u.af.value = 1 - ss(1.5e8, 4e8, h);
     u.fa.value = b == act_ ? 1 : 0;
-    tms[b].transparent = b != act_ && near;
-    tms[b].blending = b != act_ && near ? T.AdditiveBlending : T.NormalBlending;
+    for (const m of [tms[b], tmsL[b]]) {
+      m.transparent = b != act_ && near;
+      m.blending = m.transparent ? T.AdditiveBlending : T.NormalBlending;
+    }
     if (h < R * 400) roots[b].forEach(n => visit(n, hz));
     else
       roots[b].forEach(n => {
@@ -598,6 +612,7 @@ const terrain = () => {
       const n = shown[i];
       n.mesh.visible = true;
       n.mesh.position.subVectors(n.c, C);
+      n.mesh.material = (n.c.distanceTo(C) > n.size * 1.8 ? tmsL : tms)[b];
     }
     const p = dots[b];
     p.visible = b != act_ && h > R * 150;

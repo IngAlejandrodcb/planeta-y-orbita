@@ -426,10 +426,11 @@ void main(){
 #include <logdepthbuf_fragment>
 float r=rl.x,l=rl.y,g=r*2.;vec3 d=normalize(q_-ca);float a=max(dot(d.xy,d.xy),1e-6),b=dot(ca.xy,d.xy),c=dot(ca.xy,ca.xy)-g*g,h=b*b-a*c;if(h<0.)discard;h=sqrt(h);
 float z0=-ca.z/d.z,z1=(l-ca.z)/d.z,t0=max(max((-b-h)/a,min(z0,z1)),0.),t1=min((-b+h)/a,max(z0,z1));if(t1<=t0)discard;
+// El detalle del ruido se elige fuera del bucle: dentro, no todas las tarjetas gráficas saben calcularlo.
 // Muestras en el centro de cada paso: el gas es suave y así no aparece una trama de puntos
-float n=6.+8.*fino,dt=(t1-t0)/n;vec3 o=vec3(0),bl=vec3(dot(co,vec3(.4)));
+float n=6.+8.*fino,ni_=max(log2(length(fwidth(q_))/r*5.),0.),dt=(t1-t0)/n;vec3 o=vec3(0),bl=vec3(dot(co,vec3(.4)));
 for(float i=0.;i<n;i++){vec3 p=ca+d*(t0+(i+.5)*dt);float z=p.z/l,s=length(p.xy)/r,f=p.z/r;
-vec4 q=texture(ruido,vec3(p.xy/r*.11+se,f*.05-tm*1.7));float w=(.72+.55*sqrt(max(z,0.)))*(1.+(q.g+q.a-1.05)*.9*smoothstep(0.,.5,z)),v=s/w,y=1.-clamp(z,0.,1.);
+vec4 q=textureLod(ruido,vec3(p.xy/r*.11+se,f*.05-tm*1.7),ni_);float w=(.72+.55*sqrt(max(z,0.)))*(1.+(q.g+q.a-1.05)*.9*smoothstep(0.,.5,z)),v=s/w,y=1.-clamp(z,0.,1.);
 float nu=exp(-v*v*4.5)*y*y*y,en=exp(-v*v*2.3)*smoothstep(2.,1.2,s)*y*y*(.55+.9*q.b);
 o+=co*en*.5+mix(co,bl,.75)*nu*1.1+vec3(1.,.38,.2)*en*.16*z*dot(co,vec3(.33));}
 // Diamantes de choque: son finos, así que se suman con una fórmula (una campana por el eje), sin pasos. Vistos a lo largo se funden

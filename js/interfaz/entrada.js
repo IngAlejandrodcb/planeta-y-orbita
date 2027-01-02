@@ -74,8 +74,9 @@ for (const i of ['sens', 'inv', 'safe', 'hand', 'arc', 'dios', 'enem', 'graf'])
     cfg.left = $('hand').value == 'l';
     cfg.graf = $('graf').value;
     vk = '';
-    ratio = Math.min(devicePixelRatio || 1, calidad().pixeles);
+    ratio = nitidezIni();
     size();
+    olvidarRitmo();
     key = {};
     hd();
     pintarArmas();
