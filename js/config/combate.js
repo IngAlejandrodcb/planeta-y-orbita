@@ -10,6 +10,7 @@ const ARMAS = [
   ['nuclear10000', 'Atómica ×10000'],
   ['meteoros', 'Meteoros ×1000'],
   ['orbital', 'Rayo orbital'],
+  ['gravedad', 'Agujero negro'],
 ];
 const COMBATE = {
   laser: { cadencia: 0.12, pie: { dano: 1, alcance: 350, ayuda: 0.045 }, nave: { dano: 2, alcance: 3000, ayuda: 0.12 } },
@@ -77,6 +78,26 @@ const COMBATE = {
     // Tonel evasivo. toque: margen del doble toque en milisegundos · engana: hasta dónde despista a los misiles
     tonel: { dura: 0.6, empuje: 700, toque: 280, engana: 1000 },
     lenta: { ritmo: 0.3, dura: 0.7 },
+  },
+  // Cuerpos rígidos (js/juego/fisica.js). cuerpos: máximo a la vez por calidad gráfica · cantidad: multiplica los escombros
+  // dura: segundos antes de desaparecer · hombre y nave: velocidad máxima que les da una explosión · masas en toneladas
+  fisica: {
+    cuerpos: { alta: 520, media: 340, baja: 160 },
+    cantidad: 1,
+    dura: [28, 50],
+    hombre: 16,
+    nave: 45,
+    masaHombre: 0.25,
+    masaNave: 60,
+  },
+  // Agujero negro. radio: hasta dónde atrae · fuerza: aceleración · suelta: velocidad con la que escupe todo al final
+  gravedad: {
+    cadencia: 1,
+    dura: 4.5,
+    dano: 16,
+    final: 60,
+    pie: { alcance: 300, radio: 45, fuerza: 34, suelta: 45 },
+    nave: { alcance: 2600, radio: 420, fuerza: 170, suelta: 190 },
   },
   // Lo que anima el combate (js/juego/locura.js). furia: cuánto llena la barra cada derribo, segundos que dura y cuánto multiplica el láser
   // rayo: descarga que salta al enemigo más cercano · refuerzosCon: con cuántos enemigos vivos entran los refuerzos

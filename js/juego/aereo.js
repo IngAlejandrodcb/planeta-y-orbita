@@ -54,6 +54,7 @@ const volar = (d, vd, giro, dt) => {
   d.s += (Math.max(d.min, Math.min(d.max, l)) - d.s) * (1 - Math.exp(-1.9 * dt));
   d.v.copy(marco).addScaledVector(d.h, d.s);
   d.p.addScaledVector(d.v, dt);
+  llevarEmpuje(d, dt);
   sobreSuelo(d.p, 16);
   // Se inclina hacia el lado al que vira; giro es el tonel que le queda
   const lado = d.h
@@ -203,6 +204,8 @@ const derribo = (d, n, aliado) => {
   estallido(d.p, d.pesado ? 46 : d.as ? 20 : 12, d.v);
   onda(d.p, d.pesado ? 320 : d.as ? 120 : 60, d.pesado ? 1 : 0.6, d.v);
   esquirlas(d.p, calm ? 6 : 24, 45, d.pesado ? 2.4 : 1.1, '#3a3f4a', d.v);
+  romper(d.p, d.v, d.pesado ? 14 : 4, d.pesado ? 5 : 1.8, 30, 'chapa', METAL);
+  empujar(d.p, d.pesado ? 420 : 170, d.pesado ? 110 : 55);
   if (d.pesado) {
     // Revienta la carga de bombas
     for (let i = 0; i < 5; i++) estallido(d.p.clone().add(azar3().multiplyScalar(80)), azar(14, 30), d.v);
@@ -503,12 +506,35 @@ const moverCaidos = dt => {
       humo(c.p, 4, 1.6, c.t % 0.2 < 0.1 ? '#ff7a2a' : '#26211f', c.v.clone().multiplyScalar(0.85));
     }
     const suelo = c.p.length() - R - gr0(u) < 3;
-    if (!suelo && c.t < c.vida) continue;
+    if (suelo) {
+      // El resto no desaparece: rebota y rueda ardiendo por el suelo
+      caidos.splice(caidos.indexOf(c), 1);
+      const e = c.m.scale.x,
+        v = c.v.clone(),
+        baja = Math.min(0, v.dot(u));
+      v.addScaledVector(u, -baja * 1.35);
+      if (v.length() > 130) v.setLength(130);
+      soltar({
+        tipo: 'resto',
+        m: c.m,
+        p: c.p.clone().addScaledVector(u, 2),
+        v,
+        q: c.m.quaternion,
+        w: V(c.vuelco, 0, c.giro).applyQuaternion(c.m.quaternion),
+        h: [3.4 * e, 0.7 * e, 3.6 * e],
+        dura: azar(16, 24),
+        humo: 14,
+      });
+      estallido(c.p, c.r, null, 3);
+      crater(c.p.clone(), 7);
+      continue;
+    }
+    if (c.t < c.vida) continue;
     scene.remove(c.m);
     caidos.splice(caidos.indexOf(c), 1);
-    estallido(c.p, c.r, suelo ? null : c.v);
-    onda(c.p, c.r * 5, 0.6, suelo ? null : c.v);
-    if (suelo) crater(c.p, 9);
+    estallido(c.p, c.r, c.v);
+    onda(c.p, c.r * 5, 0.6, c.v);
+    romper(c.p, c.v, 4, 1.6, 24, 'chapa', METAL);
   }
 };
 // ---- Nave nodriza: se destruye por el puente o acabando con sus cuatro motores ----
@@ -626,6 +652,8 @@ const moverNodriza = (dt, j) => {
     onda(n.p, 1100, 2.2, n.v);
     onda(n.p, 500, 0.9, n.v);
     esquirlas(n.p, calm ? 20 : 90, 130, 4, '#4a505c', n.v);
+    romper(n.p, n.v, 60, 15, 90, 'chapa', METAL, 70);
+    empujar(n.p, 1300, 160);
     destello = Math.max(destello, 0.75);
     shake = 1;
     barrido('sine', 80, 24, 4, 0.3);

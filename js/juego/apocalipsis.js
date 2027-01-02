@@ -287,6 +287,23 @@ const moverFinales = dt => {
     const k = h.c,
       radio = (h.t += dt) * k.velOnda;
     if (radio < k.onda + 60) {
+      // El frente de la onda arrastra lo que va alcanzando
+      for (const c of cuerpos) {
+        const d = c.p.distanceTo(h.p);
+        if (c.onda == h || d > radio || d > k.onda) continue;
+        c.onda = h;
+        const f = (90 * (1 - d / k.onda) ** 2 * Math.sqrt(h.k)) / (1 + c.r * 0.4);
+        golpear(
+          c,
+          c.p.clone().addScaledVector(up(c.p), -c.r),
+          c.p
+            .clone()
+            .sub(h.p)
+            .normalize()
+            .addScaledVector(up(c.p), 0.4)
+            .multiplyScalar(f / c.im),
+        );
+      }
       for (const o of objetivos()) if (o.p.distanceTo(h.p) < Math.min(radio, k.onda)) o.herir(k.dano);
       const d = jugador().p.distanceTo(h.p);
       if (!h.dio && d < k.onda && d < radio) {

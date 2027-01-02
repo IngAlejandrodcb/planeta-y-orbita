@@ -15,12 +15,17 @@ const rehacer = (b, h) => {
 };
 // Quita plantas y rocas alrededor de p; las del borde se recolocan a la nueva altura
 const arrasar = (p, r) => {
+  let n = 0;
   for (const [k, c] of cells) {
     if (!c.length) continue;
     const d = c[1].distanceTo(p);
     if (d > r * 2.2) continue;
     if (c[0] == 6 && d < r * 1.3 && !minadas.has(c.k)) cobrarVeta(c);
-    else if (c[0] != 5 && d < r * 1.3) rotas.add(c.k);
+    else if (c[0] != 5 && d < r * 1.3) {
+      // Las primeras salen volando enteras; el resto desaparece
+      if (!rotas.has(c.k) && n++ < 16) arrancar(c, p, 3 + Math.sqrt(r) * 2.4 * (1.4 - d / (r * 1.3)));
+      rotas.add(c.k);
+    }
     cells.delete(k);
   }
   vk = '';
@@ -38,6 +43,13 @@ const crater = (p, r) => {
   rehacer(act_, h);
   if (viejo) rehacer(act_, viejo);
   arrasar(p, r);
+  escupir(p, r);
+  // El suelo ha cambiado: lo que estaba encima vuelve a caer
+  for (const c of cuerpos)
+    if (c.p.distanceTo(p) < r * 2.2 + c.R) {
+      c.n = null;
+      despertar(c);
+    }
   if (S.land && S.p.distanceTo(p) < r * 2.5) setLand();
   recolocarPuesto();
 };
