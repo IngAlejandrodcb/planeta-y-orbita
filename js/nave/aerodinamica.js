@@ -645,7 +645,7 @@ float a=(smoothstep(.45,.85,n+.25*(1.-r))*.75+o*.22)*smoothstep(1.,.35,r)*smooth
       const s = AERO.sacudida,
         x = (Math.sin(tV * 71) + 0.6 * Math.sin(tV * 113 + 1) + 0.5 * Math.sin(tV * 43 + 2)) * s,
         y = (Math.sin(tV * 79 + 3) + 0.6 * Math.sin(tV * 101 + 5) + 0.5 * Math.sin(tV * 37 + 4)) * s,
-        k = first ? 0.008 : 0.055,
+        k = first ? 0.006 : 0.03,
         ro = first ? 0.0011 : 0.0016;
       peso += (AERO.g - 1 - peso) * (1 - Math.exp(-5 * dt));
       C.add(a.set(x * k, y * k - peso * (first ? 0.006 : 0.05), 0).applyQuaternion(cq));
