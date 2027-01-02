@@ -276,7 +276,7 @@ function crearRelieve(BD) {
   function erosion(x, y, z, gx, gy, gz, minW, fuerza, cima) {
     let h = 0,
       w = 5200;
-    const L = Math.hypot(x, y, z),
+    const L = Math.sqrt(x * x + y * y + z * z),
       ux = x / L,
       uy = y / L,
       uz = z / L;
@@ -288,7 +288,7 @@ function crearRelieve(BD) {
       gx -= c * ux;
       gy -= c * uy;
       gz -= c * uz;
-      const G = Math.hypot(gx, gy, gz) + 0.004 + 0.026 * fuerza,
+      const G = Math.sqrt(gx * gx + gy * gy + gz * gz) + 0.004 + 0.026 * fuerza,
         p = (uy * gz - uz * gy) / G,
         q = (uz * gx - ux * gz) / G,
         r = (ux * gy - uy * gx) / G,
@@ -309,7 +309,7 @@ function crearRelieve(BD) {
       surco += v * f * (i < 2 ? 0.35 : i < 4 ? 0.3 : 0.15);
       w *= 0.45;
     }
-    pend = Math.hypot(gx, gy, gz);
+    pend = Math.sqrt(gx * gx + gy * gy + gz * gz);
     return h;
   }
   let pend = 0;
@@ -395,7 +395,7 @@ function crearRelieve(BD) {
       }
       // Ríos: el valle los acompaña y, cerca del mar, el agua entra por el cauce
       const q = pd(x / 64000 + wx * 0.05, y / 64000 + wy * 0.05, z / 64000 + wz * 0.05, 90),
-        G = Math.max(0.25, Math.hypot(dX, dY, dZ)),
+        G = Math.max(0.25, Math.sqrt(dX * dX + dY * dY + dZ * dZ)),
         mi = minW < 9000 ? pn(x / 5200, y / 5200, z / 5200, 91) * 1150 + pn(x / 1700, y / 1700, z / 1700, 92) * 330 : 0;
       rio = (q / G) * 64000 + mi;
       cauce = ss(0.5, 0.15, m) * l;
