@@ -1,9 +1,9 @@
 // FUEGO: fuego y humo con volumen que usan las explosiones, los motores y los incendios.
 //   soplo() nube de humo o fuego sacada de una simulación de fluidos (datos/fuego.js) · luzDe() luz que alumbra el entorno
-//   cola() chorro de un motor · trazos() rayas de luz (chispas, trazadoras, meteoros) · volumen() nube calculada rayo a rayo, a menor resolución
+//   cola() chorro de un motor · trazos() rayas de luz (chispas, trazadoras, meteoros) · pintarVolumenes() nubes calculadas rayo a rayo, a menor resolución
 const grano = () => calidad().detalle;
 // Color de lo que arde según su temperatura: 0 apagado, rojo oscuro, naranja, amarillo y 1 blanco
-const glBrasa = `vec3 brasa(float e){e=max(e,0.);return 11.*pow(e,1.7)*vec3(1.,.1+.72*pow(e,1.35),.008+.5*pow(max(e-.25,0.),2.));}
+const glBrasa = `vec3 brasa(float e){e=max(e,0.);return 11.*pow(e,1.7)*vec3(1.,.125+.7*pow(e,1.35),.008+.5*pow(max(e-.25,0.),2.));}
 `,
   // Luz del sol y del cielo en un punto, igual que en el terreno. k: posición en km respecto a la cámara
   glLuzAire = `void luzAire(vec3 k,out vec3 so,out vec3 am){vec3 u=normalize(k+Up*(R+H));float mu=dot(u,sun),al=max(H+dot(k,Up),0.);so=lightT(al,mu)*20.*smoothstep(-.05,.06,mu)*nubeS(k);
@@ -101,7 +101,7 @@ const moverLuces = d => {
   luces.sort((a, b) => b.f - a.f);
   let n = 0;
   for (const l of luces) {
-    if (l.f <= 0 || (n > 1 && !grano())) break;
+    if (l.f <= 0 || (n && !grano())) break;
     U.fuP.value[n].set(l.p.x - C.x, l.p.y - C.y, l.p.z - C.z, l.r * l.r);
     U.fuC.value[n++].set(l.c.r, l.c.g, l.c.b).multiplyScalar(l.f * 6);
   }
@@ -231,7 +231,7 @@ const atr = (g, n, l, k) => {
     }
   },
   [sP_, sA_, sC_, sE_] = ['iP', 'iA', 'iC', 'iE'].map(k => atr(gSoplos, k, MAXNUBES, 4)),
-  uVol = { ruido: { value: ruido3 } };
+  uVol = { ruido: { value: ruido3 }, fino: { value: 1 } }; // fino: 0 en calidad baja, que se ahorra lecturas y pasos
 const mallaSoplos = new T.Mesh(
   gSoplos,
   new T.ShaderMaterial({
@@ -252,13 +252,13 @@ luzAire(c*.001,vS,vM);vM+=luzF(c,-d)*1.2;ins=velo(p*.001,4,ex);gl_Position=proje
       lf +
       atm +
       glBrasa +
-      `precision highp sampler3D;precision highp sampler2DArray;uniform sampler2DArray tl,tf;uniform sampler3D ruido;varying vec2 u_;flat varying vec4 vA;varying vec4 vC;flat varying vec3 lu;varying vec3 vS,vM,ex,ins;varying float vh;
+      `precision highp sampler3D;precision highp sampler2DArray;uniform sampler2DArray tl,tf;uniform sampler3D ruido;uniform float fino;varying vec2 u_;flat varying vec4 vA;varying vec4 vC;flat varying vec3 lu;varying vec3 vS,vM,ex,ins;varying float vh;
 vec3 ce(vec2 u,float i){return vec3((vec2(mod(i,8.),floor(i/8.))+clamp(u,.008,.992))/vec2(8.,6.),vA.y);}
 void main(){if(vC.a<.004)discard;
 #include <logdepthbuf_fragment>
 float i=floor(vA.x),j=min(i+1.,47.),k=vA.x-i;vec2 gx=dFdx(u_)/vec2(8.,6.),gy=dFdy(u_)/vec2(8.,6.);
 vec4 r=texture(ruido,vec3(u_*2.6,vA.x*.021+vA.w*.37));vec2 u=u_+(r.ga-.5)*.016,mv=(textureGrad(tf,ce(u,i),gx,gy).zw-.502)*.2;
-vec2 a=u-mv*k,b=u+mv*(1.-k);vec4 l=mix(textureGrad(tl,ce(a,i),gx,gy),textureGrad(tl,ce(b,j),gx,gy),k),f=mix(textureGrad(tf,ce(a,i),gx,gy),textureGrad(tf,ce(b,j),gx,gy),k);
+vec2 a=u-mv*k,b=u+mv*(1.-k);vec4 l=textureGrad(tl,ce(a,i),gx,gy),f=textureGrad(tf,ce(a,i),gx,gy);if(fino>.5){l=mix(l,textureGrad(tl,ce(b,j),gx,gy),k);f=mix(f,textureGrad(tf,ce(b,j),gx,gy),k);}
 float al=f.x*smoothstep(-.1,.45,f.x-.34*(r.g*.6+r.b*.4)*(1.-f.x))*vC.a*clamp(vh/(vA.w*.16)+.12,0.,1.);if(al<.003&&f.y<.01)discard;
 vec3 w=lu*lu;float so=(lu.x>0.?l.y:l.x)*w.x+l.z*(lu.y>0.?1.:.35)*w.y+(lu.z>0.?l.w:.1+.9*pow(1.-f.x,1.5))*w.z;
 so=so*so*1.25;vec3 c=vC.rgb*(vS*so+vM*(.35+.55*l.z+.25*l.w))*.318*.42*mix(.72,1.12,r.g);
@@ -419,12 +419,12 @@ q_=position;ca=(inverse(m)*vec4(0.,0.,0.,1.)).xyz;se=fract(dot(m[3].xyz,vec3(.01
 }`,
     fragmentShader:
       lf +
-      `precision highp sampler3D;uniform sampler3D ruido;uniform vec3 co;uniform vec2 rl;uniform float tm;varying vec3 q_;flat varying vec3 ca;flat varying float se;
+      `precision highp sampler3D;uniform sampler3D ruido;uniform vec3 co;uniform vec2 rl;uniform float tm,fino;varying vec3 q_;flat varying vec3 ca;flat varying float se;
 void main(){
 #include <logdepthbuf_fragment>
 float r=rl.x,l=rl.y,g=r*2.;vec3 d=normalize(q_-ca);float a=max(dot(d.xy,d.xy),1e-6),b=dot(ca.xy,d.xy),c=dot(ca.xy,ca.xy)-g*g,h=b*b-a*c;if(h<0.)discard;h=sqrt(h);
 float z0=-ca.z/d.z,z1=(l-ca.z)/d.z,t0=max(max((-b-h)/a,min(z0,z1)),0.),t1=min((-b+h)/a,max(z0,z1));if(t1<=t0)discard;
-float n=14.,dt=(t1-t0)/n,j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 o=vec3(0),bl=vec3(dot(co,vec3(.4)));
+float n=6.+8.*fino,dt=(t1-t0)/n,j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 o=vec3(0),bl=vec3(dot(co,vec3(.4)));
 for(float i=0.;i<n;i++){vec3 p=ca+d*(t0+(i+j)*dt);float z=p.z/l,s=length(p.xy)/r,f=p.z/r;if(z<0.||z>1.)continue;
 vec4 q=texture(ruido,vec3(p.xy/r*.11+se,f*.05-tm*1.7));float w=(.72+.55*sqrt(z))*(1.+(q.g+q.a-1.05)*.9*smoothstep(0.,.5,z)),v=s/w,y=1.-z;
 float nu=exp(-v*v*4.5)*y*y*y,en=exp(-v*v*1.9)*y*y*(.55+.9*q.b),di=pow(.5+.5*cos(6.2832*(f/1.9-.32)),9.)*exp(-f*.3)*exp(-s*s*8.);
@@ -535,7 +535,7 @@ const pintarVolumenes = () => {
   if (!hay) return;
   prepararRuido(1e9);
   ren.getDrawingBufferSize(tamV);
-  const k = [3.4, 2.6, 2, 1.5][grano()],
+  const k = [4.2, 2.6, 2, 1.5][grano()],
     w = Math.ceil(tamV.x / k),
     h = Math.ceil(tamV.y / k);
   if (lienzoV.width != w || lienzoV.height != h) lienzoV.setSize(w, h);
@@ -553,6 +553,7 @@ modulo({
   dibujar(dt) {
     prepararRuido(5);
     const d = play ? dt : 0;
+    uVol.fino.value = grano() ? 1 : 0;
     // Al cambiar de mundo no queda nada del anterior
     if (mundoS != act_) {
       mundoS = act_;

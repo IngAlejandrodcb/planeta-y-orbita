@@ -429,7 +429,7 @@ const colorP = new T.Color(),
     ruidoExplosion(d, r);
   };
 // ---- Huellas: el suelo quemado que queda después ----
-// Mallas pequeñas pegadas al terreno. Las más viejas se reutilizan.
+// Mallas pequeñas pegadas al terreno. Las más viejas se reutilizan. En los cráteres enormes ya oscurece el propio terreno (relieve.js).
 const HUELLAS = 24,
   LH = 9, // puntos por lado
   huellas = [...Array(HUELLAS)].map(() => ({ p: V(), r: 0, t: 0, m: -1 })),
@@ -467,9 +467,9 @@ const mallaH = new T.Mesh(
       glBrasa +
       `precision highp sampler3D;uniform sampler3D ruido;varying vec4 q_;varying float d_;void main(){
 float r=length(q_.xy);vec2 u=q_.xy/max(r,.01);vec4 n=texture(ruido,vec3(q_.xy*.55,q_.z)),m=texture(ruido,vec3(u*.5,q_.z+r*.12)),f=texture(ruido,vec3(q_.xy*2.1,q_.z+.5));
-float a=smoothstep(1.,.18,r+(m.g-.55)*.7+(n.a-.5)*.35)*(.72+.3*f.g)*smoothstep(1.,.85,r)*exp(-d_*.00022);if(a<.01)discard;
+float a=smoothstep(1.,.18,r+(m.g-.55)*.42+(n.a-.5)*.6)*(.72+.3*f.g)*smoothstep(1.,.85,r)*exp(-d_*.00022);if(a<.01)discard;
 gl_FragDepth=log2(vFragDepth*(1.-min(.004,.25/d_)))*logDepthBufFC*.5;
-gl_FragColor=vec4(vec3(.0035,.003,.0026)*a+brasa(.62*exp(-q_.w*.22)*smoothstep(.62,.95,f.g+.25*n.b)*smoothstep(.55,.1,r)),min(a*.93,.93));}`,
+gl_FragColor=vec4(vec3(.0035,.003,.0026)*a+brasa(.42*exp(-q_.w*.2)*smoothstep(.72,1.05,f.g+.3*n.b)*smoothstep(.5,.1,r)),min(a*.93,.93));}`,
     premultipliedAlpha: true,
     transparent: true,
     depthWrite: false,
@@ -503,7 +503,8 @@ const huella = (p, r) => {
     let n = 0;
     huellas.forEach((h, i) => {
       const q = mallaH.material.uniforms.ce.value[i],
-        ve = h.m == act_ && h.p.distanceToSquared(C) < 4e8;
+        // Aparece cuando el terreno ya ha tomado la forma del cráter
+        ve = h.m == act_ && h.t > 0.6 && h.p.distanceToSquared(C) < 4e8;
       h.t += d;
       q.set(h.p.x - C.x, h.p.y - C.y, h.p.z - C.z, ve ? h.t : -1);
       n += ve;
@@ -523,7 +524,7 @@ const danar = (p, r, dano, conCrater, deEnemigo) => {
   if (d < r * 1.5) herirJugador((deEnemigo ? 0.25 : 0.4) * (1 - Math.max(0, d) / (r * 1.5)));
   if (conCrater && alto < r * 0.9) crater(p, r);
   else if (alto < r) arrasar(p, r * 0.7);
-  if (alto < r * 0.6 && r > 1.5 && gh(up(p)) > 0) huella(p, r * 2);
+  if (alto < r * 0.6 && r > 1.5 && r < 30 && gh(up(p)) > 0) huella(p, r * 2);
 };
 // Lo mismo con todo lo que se ve y se oye
 const explotar = (p, r, dano, conCrater, deEnemigo, base, humos_) => {

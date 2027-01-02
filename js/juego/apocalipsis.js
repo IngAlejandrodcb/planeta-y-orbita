@@ -106,7 +106,7 @@ const DURA = 100,
           glBrasa +
           glLuzAire +
           `precision highp sampler3D;layout(location=0) out vec4 c0;layout(location=1) out vec4 c1;
-uniform sampler3D ruido;uniform vec3 ro,so,pol;uniform mat3 M;uniform vec4 f1,f2,f3,f4;uniform float tie,pasos,luzN;varying vec3 w_;
+uniform sampler3D ruido;uniform float fino;uniform vec3 ro,so,pol;uniform mat3 M;uniform vec4 f1,f2,f3,f4;uniform float tie,pasos,luzN;varying vec3 w_;
 float sm(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
 float mez(vec4 n){return n.r*.56+n.g*.29+n.b*.15;}
 // El gas del anillo sube por dentro y baja por fuera: el ruido gira con él en dos fases que se relevan
@@ -135,7 +135,7 @@ float t0=1e9,t1=-1e9;vec3 i_=1./d;float sg=-ro.y*i_.y,tope=d.y<0.?sg:1e9;
 for(int i=0;i<2;i++){float rr=i<1?f1.y+f1.z*1.5+f3.y*1.6:f2.x*1.35,hh=i<1?f1.x+f1.z*1.5:f2.y*1.7,a=dot(d.xz,d.xz),b=dot(ro.xz,d.xz),c=dot(ro.xz,ro.xz)-rr*rr,h=b*b-a*c;if(h<0.)continue;h=sqrt(h);float y0=(-.06-ro.y)*i_.y,y1=(hh-ro.y)*i_.y,A=max(max((-b-h)/a,min(y0,y1)),0.),B=min(min((-b+h)/a,max(y0,y1)),tope);if(B>A){t0=min(t0,A);t1=max(t1,B);}}
 float az=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),t=t0,N,q;t+=az*.03*(1.+t*.1);
 if(t1>t0){vec3 ca=vec3(f3.y*pow(f1.x*.33,1.4),f1.x,0.);
-for(float n=0.;n<pasos;n++){if(t>t1||al>.985)break;vec3 p=ro+d*t;bool ce=t<7.;float f=nube(p,ce,N,q);if(f<0.){t+=max(-f*.8,.014+t*.0025);continue;}
+for(float n=0.;n<pasos;n++){if(t>t1||al>.985)break;vec3 p=ro+d*t;bool ce=t<7.&&fino>.5;float f=nube(p,ce,N,q);if(f<0.){t+=max(-f*.8,.014+t*.0025);continue;}
 float b=q<.5?f1.z:q<1.5?f1.w*1.3:f2.y,ds=(q<.5?.085*b:.13*b)*(.8+.06*t)+f*.12,de=clamp(f/(b*(q<1.5?.13:.5)),0.,1.)*(1.-.75*f2.w),x=1.-exp(-de*ds*(q<.5?26.:q<1.5?24.:13.));
 // Sombra propia hacia el sol
 float ta=0.,l=b*.16,N2,q2;for(float j=0.;j<luzN;j++){float g=nube(p+so*l*(.8+.4*az),false,N2,q2);ta+=clamp(g/(b*.2),0.,1.)*l;l*=2.1;}ta/=b;
@@ -562,8 +562,8 @@ const tender = (a, b, t, tau) => a + (b - a) * (1 - Math.exp(-Math.max(0, t) / t
     q.pol.value.fromArray(h.pol);
     q.tie.value = ss(5, 45, t);
     const n = Math.min(3, hongos.length);
-    q.pasos.value = [26, 38, 56, 84][grano()] / (1 + 0.25 * (n - 1));
-    q.luzN.value = [2, 3, 4, 5][grano()];
+    q.pasos.value = [20, 38, 56, 84][grano()] / (1 + 0.25 * (n - 1));
+    q.luzN.value = [1, 3, 4, 5][grano()];
   };
 modulo({
   simular: moverFinales,
