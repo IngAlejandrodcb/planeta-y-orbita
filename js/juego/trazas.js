@@ -2,7 +2,7 @@
 const MAXT = 90,
   trazas = [...Array(MAXT)].map(() => ({ t: 9, dur: 1, a: V(), d: V(), v: V(), l: 1, largo: 1, g: 1, c: new T.Color() })),
   mallaT = new T.InstancedMesh(new T.CapsuleGeometry(1, 1, 2, 6).rotateX(Math.PI / 2), fm('#fff'), MAXT),
-  COLT = { jugador: [0.5, 5, 2.4], aliado: [0.7, 2.6, 7], enemigo: [7, 1.1, 0.5] };
+  COLT = { jugador: [0.5, 5, 2.4], aliado: [0.7, 2.6, 7], enemigo: [7, 1.1, 0.5], furia: [8, 3.2, 0.4] };
 mallaT.frustumCulled = false;
 mallaT.material.opacity = 1;
 mallaT.count = 0;

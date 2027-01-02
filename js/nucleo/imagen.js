@@ -29,11 +29,11 @@ void main(){gl_FragColor=vec4(texture2D(b,uv_).rgb+.85*(t(0.,0.)*.25+(t(-1.,0.)+
     { a: { value: null }, b: { value: null }, px: { value: new T.Vector2() } },
   ),
   final = pasada(
-    `uniform sampler2D a,b;uniform float br,gr,tt;float az(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-void main(){vec3 c=texture2D(a,uv_).rgb;if(br>0.)c+=texture2D(b,uv_).rgb*br;vec2 q=uv_-.5;c*=1.-.45*dot(q,q);c=max(c,0.);
+    `uniform sampler2D a,b;uniform float br,gr,tt,ab;float az(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){vec3 c=texture2D(a,uv_).rgb;if(br>0.)c+=texture2D(b,uv_).rgb*br;vec2 q=uv_-.5;if(ab>0.){vec2 o=q*ab*(.4+2.*dot(q,q));c.r=texture2D(a,uv_-o*2.).r+(br>0.?texture2D(b,uv_-o*2.).r*br:0.);c.b=texture2D(a,uv_+o*2.).b+(br>0.?texture2D(b,uv_+o*2.).b*br:0.);}c*=1.-.45*dot(q,q);c=max(c,0.);
 c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.06);
 c+=(az(gl_FragCoord.xy+tt)-.5)*gr;gl_FragColor=vec4(c,1.);}`,
-    { a: { value: null }, b: { value: null }, br: { value: 0 }, gr: { value: 0.014 }, tt: { value: 0 } },
+    { a: { value: null }, b: { value: null }, br: { value: 0 }, gr: { value: 0.014 }, tt: { value: 0 }, ab: { value: 0 } },
   );
 let lienzo = null,
   cadena = [],

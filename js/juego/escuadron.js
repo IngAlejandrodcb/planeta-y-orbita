@@ -54,7 +54,7 @@ const soltarPresa = d => {
 // Elige un caza para que persiga a un compañero delante del jugador
 const pedirAyuda = () => {
   const a = una(aliados.filter(q => q.modo == 'caza' || q.modo == 'forma')),
-    d = una(drones.filter(q => q.nave && !q.obj && !q.pesado && q.modo != 'cola'));
+    d = una(drones.filter(q => q.nave && !q.obj && !q.pesado && !q.jefe && q.modo != 'cola' && q.modo != 'suicida'));
   if (!a || !d) return;
   a.modo = 'apuro';
   a.t = 0;

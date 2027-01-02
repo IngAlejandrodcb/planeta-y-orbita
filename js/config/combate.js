@@ -33,7 +33,7 @@ const COMBATE = {
       radio: 14,
       cantidad: 16000,
       tasa: 800,
-      grandes: 130,
+      grandes: 260,
       radioG: [50, 150],
       zona: 1800,
       // Si se señala a un enemigo: ayuda es el margen al apuntar (radianes), guiados uno de cada tantos va a por él,
@@ -51,14 +51,16 @@ const COMBATE = {
   //   arrastre: velocidad del jugador hasta la que los cazas compiten con sus propios motores; lo que pase de ahí los lleva consigo
   //   colaMax y presasMax: cuántos te persiguen y cuántos huyen delante a la vez · giro: lo que pueden virar, en radianes por segundo
   aire: {
-    espera: [10, 18],
-    cazasMax: 12,
+    espera: [2.5, 4.5],
+    cazasMax: 14,
     nodrizaCada: 3,
     arrastre: 330,
-    colaMax: 2,
+    colaMax: 3,
     presasMax: 5,
-    caza: { vida: 22, vel: 300, giro: 1.25, dano: 0.014, bala: 430, premio: 4 },
-    as: { vida: 70, vel: 340, giro: 1.7, dano: 0.018, bala: 480, premio: 15 },
+    caza: { vida: 16, vel: 330, giro: 1.45, dano: 0.008, bala: 430, premio: 4 },
+    // Vuela directo hacia ti y estalla
+    kamikaze: { vida: 6, vel: 430, giro: 1.3, dano: 0.06, bala: 0, premio: 3 },
+    as: { vida: 70, vel: 340, giro: 1.7, dano: 0.012, bala: 480, premio: 15 },
     bombardero: { vida: 190, vel: 260, giro: 0.5, dano: 0.016, bala: 420, premio: 30 },
     cohete: { vida: 1, vel: 170, giro: 1.5, dano: 0.12, dura: 9 },
     // canon: cada cuánto dispara el cañón principal y cuánto avisa antes
@@ -76,7 +78,19 @@ const COMBATE = {
     tonel: { dura: 0.6, empuje: 700, toque: 280, engana: 1000 },
     lenta: { ritmo: 0.3, dura: 0.7 },
   },
-  oleada: { primera: 40, minimo: 35, maximo: 65, dronesMax: 5 },
+  // Lo que anima el combate (js/juego/locura.js). furia: cuánto llena la barra cada derribo, segundos que dura y cuánto multiplica el láser
+  // rayo: descarga que salta al enemigo más cercano · refuerzosCon: con cuántos enemigos vivos entran los refuerzos
+  locura: {
+    furia: { derribo: 0.12, grande: 0.35, dura: 9, laser: 3 },
+    rayo: { alcance: 420, dano: 9, furia: 4 },
+    sorpresas: ['kamikazes', 'tormenta', 'furia', 'jefe', 'kamikazes', 'tormenta'],
+    jefe: { vida: 320 },
+    tormenta: { cada: [0.5, 1.3], dano: 14 },
+    refuerzosMax: 3,
+    refuerzosCon: 3,
+  },
+  // vuelo: segundos como mucho hasta la primera oleada volando; los demás números son para ir a pie
+  oleada: { primera: 40, vuelo: 7, minimo: 18, maximo: 30, dronesMax: 7 },
   // Construcciones del puesto enemigo: posición respecto a su centro, vida, tamaño y cráter al explotar
   puesto: [
     { tipo: 'radar', x: 0, z: 0, vida: 14, r: 5, alto: 4, crater: 9, premio: 10 },

@@ -56,6 +56,7 @@ const limpiarDrones = () => {
   for (const d of drones) scene.remove(d.m);
   limpiarAire();
   quitarAliados();
+  pararLocura();
   drones.length = balas.length = 0;
   oleada.t = COMBATE.oleada.minimo;
 };
@@ -79,7 +80,11 @@ const crearDron = (i, n) => {
     if (d.hp <= 0 || (d.hp -= k) > 0) return;
     scene.remove(d.m);
     drones.splice(drones.indexOf(d), 1);
-    estallido(d.p, 3, d.v.clone().multiplyScalar(0.3));
+    estallido(d.p, 4, d.v.clone().multiplyScalar(0.3));
+    onda(d.p, 22, 0.5);
+    racha = rachaT > 0 ? racha + 1 : 1;
+    rachaT = 5;
+    celebrar(d, COMBATE.dron.premio, Math.min(racha, 5));
     premio(COMBATE.dron.premio);
     revisarOleada();
   };
@@ -89,13 +94,15 @@ const crearDron = (i, n) => {
 };
 // Cuando no queda nadie, cuenta atrás para la siguiente
 const revisarOleada = () => {
-  if (drones.length || nodriza) return;
+  // Aún vienen refuerzos
+  if (drones.length || nodriza || (mode == 'nave' && evento.refuerzos > 0)) return;
   const [a, b] = mode == 'nave' ? COMBATE.aire.espera : [COMBATE.oleada.minimo, COMBATE.oleada.maximo];
   oleada.t = a + Math.random() * (b - a);
   toast('Oleada ' + oleada.n + ' superada', 3);
 };
 const nuevaOleada = () => {
   oleada.n++;
+  oleada.t = 6; // por si quedan refuerzos por llegar
   if (mode == 'nave') oleadaAerea(oleada.n);
   else {
     const n = Math.min(COMBATE.oleada.dronesMax, 1 + Math.ceil(oleada.n / 2));
@@ -336,7 +343,9 @@ modulo({
     } else if (mode == 'nave' && rapido) {
       // Con el hiperturbo se los deja atrás
       if (drones.length || nodriza) limpiarDrones();
-    } else if (!drones.length && !nodriza && !calma && (oleada.t -= dt) <= 0) nuevaOleada();
+    } else if (!drones.length && !nodriza && !calma && !(mode == 'nave' && evento.refuerzos > 0) && (oleada.t -= dt) <= 0)
+      nuevaOleada();
+    if (mode == 'nave') oleada.t = Math.min(oleada.t, COMBATE.oleada.vuelo);
     moverDrones(dt, j);
     moverAire(dt, j);
     moverPuesto(dt, j);

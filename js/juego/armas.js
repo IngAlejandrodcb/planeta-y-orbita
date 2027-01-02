@@ -85,7 +85,7 @@ const laser = () => {
   // En la nave disparan las dos alas a la vez
   for (const boca of a.boca ? [a.boca] : [1, -1].map(x => a.o.clone().add(V(5.4 * x, -0.2, 0.5).applyQuaternion(S.q)))) {
     if (a.clase == 'nave') {
-      trazar(boca, fin, a.base, 'jugador');
+      trazar(boca, fin, a.base, enFuria() ? 'furia' : 'jugador', enFuria() ? 0.3 : 0.13);
       continue;
     }
     const r = rayos[iR++ % rayos.length];
@@ -98,7 +98,8 @@ const laser = () => {
   ruidoLaser();
   if (da) {
     tocado = 1;
-    da.herir(k.dano);
+    da.herir(k.dano * (enFuria() ? LOCO.furia.laser : 1));
+    if (enFuria() && da.nave) chispazo(da);
     esquirlas(fin, 4, 4, 0.1, '#ffd08a', da.v);
   } else if (pl) {
     const n = (golpes.get(pl.k) || 0) + k.dano;

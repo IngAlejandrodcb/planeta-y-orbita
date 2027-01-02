@@ -35,7 +35,7 @@ const matMeteoro = new T.MeshStandardMaterial({
   }),
   // Roca, llama ancha y llama clara: miles de meteoros en tres mallas
   MAXM = 2000,
-  MAXG = 420,
+  MAXG = 240,
   enjambreM = (g, m, n) => {
     const q = new T.InstancedMesh(g, m, n);
     q.frustumCulled = false;
@@ -45,10 +45,12 @@ const matMeteoro = new T.MeshStandardMaterial({
   },
   colasM = [cola(1.25, 14, '#ff5a1a', 2.5), cola(0.7, 8, '#ffd9a0', 4)],
   mMeteoros = [
-    enjambreM(new T.IcosahedronGeometry(1, 1), matMeteoro, MAXM),
-    ...colasM.map(c => enjambreM(c.geometry, c.material, MAXM)),
+    enjambreM(new T.IcosahedronGeometry(1, 1), matMeteoro, 60),
+    ...colasM.map(c => enjambreM(c.geometry, c.material, 60)),
+    // Los pequeños son una sola punta de fuego de pocos triángulos: caben miles
+    enjambreM(new T.ConeGeometry(0.9, 9, 4, 1, true).rotateX(Math.PI / 2).translate(0, 0, 3.5), brilla('#ff8a3a', 3.2), MAXM),
   ],
-  mGolpes = enjambreM(sp(1, 14, 10), brilla('#ffffff', 1), MAXG);
+  mGolpes = enjambreM(new T.IcosahedronGeometry(1, 1), brilla('#ffffff', 1), MAXG);
 mGolpes.setColorAt(0, new T.Color());
 const mHaz = ['#ffffff', '#ff5a2a'].map((c, i) => {
   const m = new T.Mesh(cy(1, 1, 1, 24).translate(0, 0.5, 0), brilla(c, i ? 1.6 : 5));
@@ -255,7 +257,7 @@ const moverMeteoros = dt => {
     }
     const p = alPiso(m.p);
     if (m.g) {
-      explotar(p, m.r, k.dano * 2, true);
+      explotar(p, m.r, k.dano * 2, true, false, null, 1);
       continue;
     }
     // Los pequeños hacen daño y levantan polvo, sin cráter
@@ -406,7 +408,8 @@ modulo({
     const m4 = new T.Matrix4(),
       q4 = new T.Quaternion(),
       e3 = V();
-    lluvia.forEach((m, i) => {
+    const nM = [0, 0];
+    lluvia.forEach(m => {
       m4.compose(
         m.o
           .clone()
@@ -415,12 +418,15 @@ modulo({
         q4.setFromUnitVectors(ade, m.d),
         e3.setScalar(m.r * 0.4),
       );
-      for (const q of mMeteoros) q.setMatrixAt(i, m4);
+      const i = nM[+m.g]++;
+      if (!m.g) mMeteoros[3].setMatrixAt(i, m4);
+      else if (i < 60) for (const q of mMeteoros.slice(0, 3)) q.setMatrixAt(i, m4);
     });
-    for (const q of mMeteoros) {
-      q.count = lluvia.length;
-      q.instanceMatrix.needsUpdate = true;
-    }
+    mMeteoros.forEach((q, i) => {
+      q.count = i == 3 ? nM[0] : Math.min(60, nM[1]);
+      q.visible = q.count > 0;
+      if (q.visible) q.instanceMatrix.needsUpdate = true;
+    });
     golpesM = golpesM.filter(g => (g.t += play ? dt : 0) < 0.45);
     golpesM.forEach((g, i) => {
       const f = g.t / 0.45;

@@ -147,7 +147,7 @@ const bolas = [...Array(24)].map(() => {
     scene.add(m);
     return { m, t: 9, dur: 1, r: 1, p: V(), v: V() };
   }),
-  MAXE = 260,
+  MAXE = 520,
   trozos = [...Array(MAXE)].map(() => ({ t: 9, dur: 1, s: 1, p: V(), v: V(), c: new T.Color() })),
   mallaTrozos = new T.InstancedMesh(new T.TetrahedronGeometry(1), new T.MeshBasicMaterial({ toneMapped: false }), MAXE);
 mallaTrozos.frustumCulled = false;
@@ -180,7 +180,7 @@ const esquirlas = (p, n, vel, tam, color, base) => {
     q.c.set(color);
   }
 };
-const estallido = (p, r, base) => {
+const estallido = (p, r, base, humos_ = 6) => {
   const b = bolas[iB++ % bolas.length];
   b.t = 0;
   b.dur = Math.min(r > 1000 ? 14 : 5, 0.55 + r * 0.03);
@@ -189,7 +189,7 @@ const estallido = (p, r, base) => {
   b.p.copy(p);
   b.v = base ? base.clone() : V();
   esquirlas(p, calm ? 8 : 26, 5 + r * 1.2, 0.12 + r * 0.02, '#ffb35c', base);
-  for (let i = 0; i < (calm ? 2 : 6); i++)
+  for (let i = 0; i < (calm ? Math.min(2, humos_) : humos_); i++)
     humo(
       p.clone().add(azar3().multiplyScalar(r)),
       r * (0.9 + Math.random()),
@@ -202,8 +202,8 @@ const estallido = (p, r, base) => {
   ruidoExplosion(d, r);
 };
 // r es el radio del cráter. La onda expansiva llega al doble y pierde fuerza con la distancia.
-const explotar = (p, r, dano, conCrater, deEnemigo, base) => {
-  estallido(p, r, base);
+const explotar = (p, r, dano, conCrater, deEnemigo, base, humos_) => {
+  estallido(p, r, base, humos_);
   for (const o of objetivos()) {
     const d = o.p.distanceTo(p) - o.r;
     if (d < r * 2) o.herir(dano * (1 - (Math.max(0, d) / (r * 2)) * 0.7));
