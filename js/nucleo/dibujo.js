@@ -5,7 +5,8 @@ const place = t => {
   const L = mode == 'pie',
     us = up(S.p),
     meta = S.land ? Math.min(CALADO, hondo(us)) : 0;
-  hundida += (meta - hundida) * (1 - Math.exp(-3 * Math.min(0.1, Math.max(0, t - tAgua))));
+  const dta = Math.min(0.1, Math.max(0, t - tAgua));
+  hundida += (meta - hundida) * (1 - Math.exp(-3 * dta));
   tAgua = t;
   ship.position.subVectors(S.p, C).addScaledVector(us, -hundida);
   ship.quaternion.copy(S.q);
@@ -32,14 +33,11 @@ const place = t => {
     const u = up(P.p);
     man.position.subVectors(P.p, C).addScaledVector(u, gh(u) < -0.3 && P.gnd ? -0.75 : 0);
     man.quaternion.copy(level(u, P.f));
-    const a = Math.min(1, P.v.length() / 5) * (P.gnd ? 0.75 : 0.25),
-      s = Math.sin(P.walk * 1.6) * a;
-    legs[0].rotation.x = s;
-    legs[1].rotation.x = -s;
-    arms[0].rotation.x = -s * 0.8;
-    arms[1].rotation.x = s * 0.8;
-    jet.visible = !!P.jet;
+    if (first) animarPrimera(t);
+    else animar(dta, t, u);
+    lucirArma(first ? lanzador1 : lanzador, t);
   }
+  lanzador1.visible = L && first;
   beam.visible = open();
   const bd = beacon.distanceTo(C),
     bw = Math.max(3, bd * 0.0035);

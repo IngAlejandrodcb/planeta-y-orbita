@@ -8,10 +8,7 @@ const apuntar = () => {
       o: C.clone(),
       d: V(0, 0, -1).applyQuaternion(cq),
       t0: first ? 0.6 : 5,
-      boca: P.p
-        .clone()
-        .addScaledVector(u, 1.3)
-        .add(V(0.42, 0, -0.5).applyQuaternion(cq)),
+      boca: bocaPie(),
       base: V(),
     };
   }
@@ -93,6 +90,7 @@ const laser = () => {
     r.b.subVectors(fin, ref);
     r.g = a.clase == 'pie' ? 0.03 : 0.12;
   }
+  disparoPie(0.45);
   ruidoLaser();
   if (da) {
     tocado = 1;
@@ -151,6 +149,7 @@ const lanzar = () => {
   const a = apuntar(),
     k = COMBATE.misil[a.clase];
   soltarMisil(a, k, fijar(a, 0.3, alcanceMisil(a)), a.o.clone().addScaledVector(a.d, alSuelo(a.o, a.d, a.t0, 2500)));
+  disparoPie(1);
   ruidoMisil();
 };
 const alcanceMisil = a => (a.clase == 'pie' ? 400 : 3000);
@@ -178,6 +177,7 @@ const lanzarEnjambre = () => {
         .addScaledVector(lado, Math.min(t * 0.06, 40));
     soltarMisil(a, k, l.length ? l[i % l.length].o : null, punto, lado);
   }
+  disparoPie(1);
   ruidoMisil();
   barrido('sawtooth', 300, 900, 0.5, 0.05);
 };
