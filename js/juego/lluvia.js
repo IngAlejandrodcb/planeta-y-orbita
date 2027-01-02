@@ -3,7 +3,7 @@
 //   lluviaF(): fuerza de la lluvia donde está la cámara, de 0 a 1 · también en los shaders: U.llu (lluvia) y U.tor (cielo cubierto)
 //   forzarLluvia(fuerza, rayo): para pruebas. rayo: 1 con truenos, 2 congela un rayo delante de la cámara
 const TORM = {
-  espera: [240, 480], // segundos de buen tiempo entre una y otra
+  espera: [280, 600], // segundos de buen tiempo entre una y otra
   dura: [60, 120],
   llega: 24, // segundos que tarda en formarse
   base: 2600, // altura de los nubarrones, en metros
@@ -60,7 +60,8 @@ const tiempoTorm = dt => {
     const t = performance.now() / 1000;
     WX.g = Math.max(WX.g, TORM.gris * 0.13 * (0.7 + 0.3 * Math.sin(t * 0.7) * Math.sin(t * 0.31)));
   }
-  MAR.viento = 7 + 6 * TORM.gris;
+  // Hay días de calma y días de brisa
+  MAR.viento = 6.6 + 2.4 * Math.sin(performance.now() / 190000 + act_ * 2) + 6 * TORM.gris;
   if (TORM.on && TORM.m > 0.7 && TORM.f > 0.6 && TORM.gris > 0.2 && !tormNieve(act_) && (TORM.rayoT -= dt) < 0) {
     TORM.rayoT = 3 + Math.random() * 9;
     caerRayo();
@@ -188,21 +189,30 @@ const tormU = {
   toC: { value: new T.Vector4(0, 0, 0, 1) }, // centro (km, desde la cámara) y radio
   toR: { value: new T.Vector4() }, // luz del rayo: dónde (km) y cuánta
   toF: { value: new T.Vector2() }, // cuánto cubren y altura en km
+  toL: { value: V() }, // gris de la nube vista desde abajo
 };
 const nubarron = full(
-  `uniform highp sampler2D marT;uniform vec3 mE1,mE2;uniform vec4 mG[6];uniform vec4 toC,toR;uniform vec2 toF;
+  `uniform highp sampler2D marT;uniform vec3 mE1,mE2;uniform vec4 mG[6];uniform vec4 toC,toR;uniform vec2 toF;uniform vec3 toL;uniform float tor;
 vec2 tUv(vec4 g,vec2 v){return vec2(dot(v,g.xy),dot(v,vec2(-g.y,g.x)))+g.zw;}
 // Relieve de la nube: bultos grandes y blandos, con algo de hilacha encima
-float tN(vec2 x,vec3 w,float t){float l=log2(1.+t*.55),g=vn(w*.42+20.,0.)*.6+vn(w*1.15+vec3(3.,tm*.004,9.),0.)*.4;vec2 v=vec2(g,1.-g)*.07;return g*.55+textureLod(marT,tUv(mG[4],x)+v+tm*.0025,l+1.).b*.3+textureLod(marT,tUv(mG[4],x)*3.+v*2.+tm*.004,l+2.2).b*.15;}
-void main(){${ray}float Z=toF.y;vec2 k=shell(b,s,Z);float t=H>Z?k.x:k.y;if(t<=0.||t>1e7)discard;vec3 q=d*t;float r=length(q-toC.xyz)/toC.w,co=toF.x*(1.-smoothstep(.55,1.,r));if(co<.004)discard;
-vec3 u=(cp+q)/(R+Z),w=u*R;vec2 x=vec2(dot(q,mE1),dot(q,mE2))*1000.;float n=tN(x,w,t),al=smoothstep(0.,.5,co*1.8-(1.-n)*.95);if(al<.004)discard;
-float mu=dot(u,sun),c=dot(d,Up);vec3 col,e;if(H<Z){float fo=exp(-t*t/170.);col=ds.rgb*mix(1.,(.5+1.05*smoothstep(.28,.72,n))*mix(1.,.82,c),fo);
+float tN(vec2 x,vec3 w,float t){float l=log2(1.+t*.55),g=vn(w*.13+40.,0.)*.34+vn(w*.42+20.,0.)*.38+vn(w*1.15+vec3(3.,tm*.004,9.),0.)*.28;vec2 v=vec2(g,1.-g)*.19;// Por encima, el dibujo fino se pierde antes para que no se vean filas
+float ce=H>toF.y?1.-smoothstep(2.,16.,t):1.;return g*.66+mix(.5,textureLod(marT,tUv(mG[4],x)+v+tm*.0025,l+1.).b,ce)*.22+mix(.5,textureLod(marT,tUv(mG[4],x)*3.+v*2.+tm*.004,l+2.2).b,ce)*.12;}
+void main(){${ray}float Z=toF.y,t=1e9,al=0.,ve=0.,tc=0.;vec3 col=vec3(0),e;vec2 k=shell(b,s,Z),w=shell(b,s,90.);
+// Vista desde fuera: cortina de lluvia bajo la tormenta, como un cilindro a lo lejos
+if(H<Z&&tor<.4){vec3 ch=toC.xyz-Up*dot(toC.xyz,Up),dh=d-Up*dot(d,Up);float A=max(dot(dh,dh),1e-4),B=dot(dh,ch),rc=toC.w*.58,D=B*B-A*(dot(ch,ch)-rc*rc);if(D>0.){tc=(B-sqrt(D))/A;if(tc>0.){float a=altAt(b,H*(2.*R+H),tc);vec3 q=d*tc-toC.xyz;vec2 g=vec2(dot(q,mE1),dot(q,mE2))/rc;
+ve=toF.x*(1.-smoothstep(Z*.94,Z*1.02,a))*(.25+.7*smoothstep(.25,.75,textureLod(marT,g*1.1+a*.02,3.5).b)*smoothstep(-.1,.6,a))*smoothstep(0.,.5,sqrt(D/A)/rc)*(1.-tor*2.5);}}}
+k.x=H>Z?k.x:k.y;if(k.x>0.&&k.x<1e7){t=k.x;vec3 q=d*t;float r=length(q-toC.xyz)/toC.w,co=max(toF.x*(1.-smoothstep(.55,1.,r)),H<Z?tor:0.);if(co>.004){
+vec3 u=(cp+q)/(R+Z),p=u*R;vec2 x=vec2(dot(q,mE1),dot(q,mE2))*1000.;float n=tN(x,p,t),mu=dot(u,sun),c=dot(d,Up);al=smoothstep(0.,.5,co*1.8-(1.-n)*.95);
+if(H<Z){float fo=exp(-t*t/170.)*tor+1.-tor;col=toL*mix(1.,(.5+1.05*smoothstep(.28,.72,n))*mix(1.,.82,c),fo);
 // Cortinas de lluvia en el horizonte
-float az=textureLod(marT,vec2(dot(d,mE1),dot(d,mE2))*.8+c*vec2(.35,.2),2.).b;col=mix(col,ds.rgb*(.66+.6*az),smoothstep(.15,.01,c)*.85);
+float az=textureLod(marT,vec2(dot(d,mE1),dot(d,mE2))*.8+c*vec2(.35,.2),2.).b;col=mix(col,toL*(.66+.6*az),smoothstep(.15,.01,c)*.85*tor);
 vec3 z=q-toR.xyz;col+=vec3(.55,.62,1.)*toR.w*exp(-dot(z,z)/5.)*(.3+1.2*n);
-}else{vec3 li=lightT(Z,mu)*20.*smoothstep(-.08,.1,mu);vec2 su=vec2(dot(sun,mE1),dot(sun,mE2));float so=clamp(.55+(n-tN(x+su*300.,w+sun*.3,t))*4.5,0.,1.);
-col=(li*max(mu+.12,0.)*(.3+.7*so)+vec3(.4,.55,.8)*max(mu,0.)+.01)/3.6;vec2 w=shell(b,s,90.);vec3 i=scat(d,b,max(w.x,0.),t,8,e);col=tone(col*e+i);}
-gl_FragDepth=log2(1.+t*1000.*max(dot(d,cz),.001))*logDepthBufFC*.5;gl_FragColor=vec4(col,al*smoothstep(0.,.12,abs(H-Z)));}`,
+if(tor<.9){vec3 i=scat(d,b,0.,t,6,e);col=mix(tone(col/.42*e+i),col,tor);}
+}else{vec3 li=lightT(Z,mu)*20.*smoothstep(-.08,.1,mu);vec2 su=vec2(dot(sun,mE1),dot(sun,mE2));float so=clamp(.5+(n-tN(x+su*300.,p+sun*.3,t))*4.5,0.,1.);
+col=(li*max(mu+.12,0.)*(.3+.7*so)+vec3(.4,.55,.8)*max(mu,0.)+.01)/3.6;vec3 i=scat(d,b,max(w.x,0.),t,8,e);col=tone(col*e+i);}al*=smoothstep(0.,.12,abs(H-Z));}}
+if(ve>.004){vec3 i=scat(d,b,0.,tc,6,e),v=tone(toL*.85/.42*e+i);float o=ve*(tc<t?1.:1.-al);col=mix(col*al,v,o);al=al+o-al*o;col/=max(al,.001);t=min(t,tc);}
+if(al<.004)discard;
+gl_FragDepth=log2(1.+t*1000.*max(dot(d,cz),.001))*logDepthBufFC*.5;gl_FragColor=vec4(col,al);}`,
   { uniforms: { ...U, ...tormU }, transparent: true, depthWrite: false },
 );
 nubarron.renderOrder = 5.5;
@@ -254,7 +264,6 @@ scene.add(lluM);
 const N_SALPICA = 110,
   salG = new T.InstancedBufferGeometry(),
   salP = new Float32Array(N_SALPICA * 4),
-  salE = new Float32Array(N_SALPICA * 3),
   salV = [...Array(N_SALPICA)].map(() => ({ p: V(), t: 9, r: 1 }));
 salG.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0]), 3));
 salG.setIndex([0, 1, 2, 2, 1, 3]);
@@ -318,7 +327,7 @@ void main(){
 vec3 o=vec3(0);vec2 p=v_;if(cr<.99){float d=cf*(1.-cr);quietas(o,p,8.,1.,d*.3);quietas(o,p+.31,19.,21.,d*.3);quietas(o,p+.13,41.,31.,d*.28);caen(o,p,5.,41.,d*.5);caen(o,p+.17,9.,61.,d*.4);}
 if(cr>.01){float l=length(p)+1e-4;vec2 w=vec2(atan(p.y,p.x)*3.,-log(l)*1.3);float d=cf*cr*smoothstep(.12,.6,l);vec3 a=vec3(0);quietas(a,w*vec2(1.,.5)+vec2(0.,ct*.35),6.,81.,d*.7);caen(a,vec2(w.x,w.y*.8-.2),3.3,91.,d*.7);quietas(a,w*vec2(1.,.45)+vec2(.3,ct*.5),15.,101.,d*.7);if(a.z>o.z){vec2 e=p/l;o=vec3(-e*a.y+vec2(-e.y,e.x)*a.x,a.z);}}
 if(o.z<.01)discard;float l2=dot(o.xy,o.xy);vec2 m=(p/vec2(asp,1.)-o.xy*vec2(1./asp,1.)*(.55+.5*l2));vec4 w=ip*vec4(m,1.,1.);vec3 r=normalize(w.xyz);float c=dot(r,Up),ca=max(c,.015);vec3 rs=normalize(r+Up*(ca-c));
-vec3 ci=textureLod(marC,vec2(dot(rs,mE1),dot(rs,mE2))/(1.+ca)*.5+.5,3.).rgb*.42,col=mix(cs,ci,smoothstep(-.1,.06,c));col*=mix(1.2,.3,smoothstep(.5,1.,l2)*(.55+.45*o.y));col+=ci*.9*smoothstep(.16,0.,length(o.xy-vec2(-.35,.45)))*.5;gl_FragColor=vec4(col,o.z*mix(.5,.95,smoothstep(.1,.8,l2)));}`,
+vec3 ci=textureLod(marC,vec2(dot(rs,mE1),dot(rs,mE2))/(1.+ca)*.5+.5,3.).rgb*.42,col=mix(cs,ci,smoothstep(-.1,.06,c));col*=mix(1.25,.5,smoothstep(.5,1.,l2)*(.5+.5*o.y));col+=ci*.9*smoothstep(.16,0.,length(o.xy-vec2(-.35,.45)))*.5;gl_FragColor=vec4(col,o.z*mix(.5,.95,smoothstep(.1,.8,l2)));}`,
     transparent: true,
     depthWrite: false,
   }),
@@ -345,6 +354,7 @@ const pintarLluvia = (dt, t) => {
     q = calidad().detalle,
     dia = 1 - U.lamp.value,
     nieve = tormNieve(act_);
+  if (first && lluMojado > 0.02) reflejarCielo(true);
   U.llu.value = nieve ? 0 : f;
   U.tor.value = g;
   // Luz del rayo: aparece de golpe y se apaga en una fracción de segundo
@@ -388,16 +398,16 @@ const pintarLluvia = (dt, t) => {
   // Dentro de la nube no se ve nada
   const nube =
     TORM.f * (1 - ss(300, 700, Math.abs(h - TORM.base - 150))) * (1 - ss(0.5, 1, lejos / TORM.radio)) * (TORM.b == act_ ? 1 : 0);
+  // El gris de la bruma, del cielo y de los nubarrones; el rayo lo ilumina
+  const gri = (0.012 + 0.2 * ss(-0.08, 0.5, u.dot(sun))) * (1.15 - 0.5 * g) * (1 + nube * 1.3),
+    c = [gri * 0.93 + des * 0.3, gri + des * 0.34, gri * 1.06 + des * 0.5];
+  tormU.toL.value.set(...c);
   if (g > 0.002 || nube > 0.01) {
-    // El gris de la bruma, del cielo y de los nubarrones sale de aquí; el rayo lo ilumina
-    const e = u.dot(sun),
-      l = (0.012 + 0.2 * ss(-0.08, 0.5, e)) * (1.15 - 0.5 * g) * (1 + nube * 1.3),
-      c = [l * 0.93 + des * 0.3, l + des * 0.34, l * 1.06 + des * 0.5],
-      w = Math.max(g ** 1.2 / 4200 + f / 8000, nube / 90);
+    const w = Math.max(g ** 1.2 / 4200 + f / 8000, nube / 90);
     U.ds.value.set(...c, w);
     scene.fog.color.setRGB(...c, T.LinearSRGBColorSpace);
     scene.fog.density = w;
-    U.sk.value = Math.max(U.sk.value, 0.94 * Math.max(Math.min(1, g * 1.15), nube));
+    U.sk.value = Math.max(U.sk.value, Math.max(Math.min(1, g * 1.25), nube));
     U.solc.value.multiplyScalar(1 - 0.84 * Math.min(1, g * 1.1)).add(V(0.5, 0.6, 1).multiplyScalar(des * 0.6));
     dl.intensity *= 1 - 0.9 * Math.min(1, g * 1.1);
     dl.intensity += des * 2.5;
@@ -471,7 +481,6 @@ const pintarLluvia = (dt, t) => {
   lluMojado += ((first && !nieve ? Math.min(1, f * 1.3) : 0) - lluMojado) * Math.min(1, dt / (f > 0.05 && first ? 3 : 1.6));
   lluCristal.visible = first && lluMojado > 0.02;
   if (lluCristal.visible) {
-    reflejarCielo(true);
     criU.cf.value = lluMojado;
     criU.cr.value = cabina ? ss(25, 110, lluVel) : 0;
     criU.ct.value = calm ? 0 : t % 3600;
@@ -484,13 +493,19 @@ const pintarLluvia = (dt, t) => {
     const p = lluSuelo.c,
       l = (0.03 + 0.5 * ss(-0.08, 0.45, u.dot(sun))) * (1 - 0.7 * g) + des * 0.3;
     criU.cs.value.set(p[0] * l, p[1] * l, p[2] * l);
+    // Desde arriba, el suelo se ve a través de la bruma
+    criU.cs.value.lerp(
+      V(U.ds.value.x, U.ds.value.y, U.ds.value.z),
+      1 - Math.exp(-Math.min(9, (U.ds.value.w * (h - gr0(u) + 250) * 1.6) ** 2)),
+    );
     lluCristal.material.depthTest = cabina;
   }
   sonarLluvia(f, nieve);
 };
 
 // ---- Sonido: lluvia continua y truenos ----
-let lluN = null;
+let lluN = null,
+  lluTrueno = null;
 const lluRuido = (s, suave) => {
   const b = ac.createBuffer(1, ac.sampleRate * s, ac.sampleRate),
     d = b.getChannelData(0);
@@ -529,7 +544,9 @@ const tormTrueno = d => {
     s = ac.createBufferSource(),
     f = ac.createBiquadFilter(),
     g = ac.createGain();
-  s.buffer = lluRuido(dura, 0.9);
+  lluTrueno ||= lluRuido(4, 0.9);
+  s.buffer = lluTrueno;
+  s.loop = true;
   f.frequency.setValueAtTime(Math.max(160, 2600 * Math.exp(-d / 2200)), t);
   f.frequency.exponentialRampToValueAtTime(70, t + dura);
   g.gain.setValueAtTime(0.0001, t);
@@ -538,7 +555,8 @@ const tormTrueno = d => {
     g.gain.linearRampToValueAtTime(vol * (1 - x / dura) * (0.35 + Math.random() * 0.65), t + x);
   g.gain.linearRampToValueAtTime(0, t + dura);
   s.connect(f).connect(g).connect(ac.destination);
-  s.start(t);
+  s.start(t, Math.random() * 3);
+  s.stop(t + dura);
 };
 modulo({
   simular: tiempoTorm,

@@ -55,8 +55,8 @@ float reg=vn(P/95.+30.,0.)*.55+vn(P/23.+60.,0.)*.45,ra=q>.5?textureLod(marT,mUv(
 float cer=1.-smoothstep(2e4,9e4,t),am1=mix(1.,.62+.76*ra,cer)*(.72+.56*reg),am0=.85+.3*reg;
 float k0=smoothstep(.1,4.,pr),k1=smoothstep(.02,1.3,pr)*.95+.05,k2=smoothstep(0.,.3,pr)*.75+.25;
 // Olas, de largas a cortas
-vec2 s=vec2(0);float v=0.;
-if(px<60.&&pr>.1){float w=q>1.5?mix(smoothstep(.42,.58,ra)*1.5708,.785,smoothstep(.5,2.5,px)):0.;
+vec2 s=vec2(0);float v=0.,w_=0.;
+if(px<60.&&pr>.1){float w=q>1.5?mix(smoothstep(.42,.58,ra)*1.5708,.785,smoothstep(.5,2.5,px)):0.;w_=w;
 if(q>1.5&&t<420.){vec4 g=mG[0];float h=textureGrad(mar0,mUv(g,x)+g.zw,mUv(g,ga),mUv(g,gb)).a*4.-2.;h*=cos(w)*k0;x-=vd*h*min(sv/cv,6.)*(1.-smoothstep(150.,420.,t));}
 if(w<1.55){vec3 o=mOla(mar0,mG[0],x,ga,gb);float e=cos(w)*am0*k0;s+=o.xy*e;v+=o.z*e*e;}
 if(w>.02){vec3 o=mOla(mar0,mG[5],x,ga,gb);float e=sin(w)*am0*k0;s+=o.xy*e;v+=o.z*e*e;}}
@@ -66,19 +66,20 @@ if(px<1.&&q>.5){vec3 o=mOla(mar2,mG[2],x,ga,gb);float e=am1*k2;s+=o.xy*e;v+=o.z*
 if(t<45.){vec4 g=mG[2];g*=4.;vec3 c_=mOla(mar2,g,x,ga,gb);float f=(1.-smoothstep(15.,45.,t))*.55*e;s+=c_.xy*f;v+=c_.z*f*f;}}else v+=mV.z*am1*am1*k2*k2;
 v+=mV.w*am1*am1;
 // Olas que llegan a la orilla: ff va de 0 en el frente a 1 justo delante del siguiente
-float ff=0.,fre=0.,de=.5,ll=1.-smoothstep(5.,26.,py);if(pr<2.6){vec2 mm=mManchas(x,ga,gb);de=dot(mm,vec2(.6,.4));float ph=(98.*sqrt(pr+.03)+mP.w*.57596+mm.x*16.+mm.y*3.)/6.2832,i=floor(ph);ff=ph-i;fre=smoothstep(.28,.5,de*.6+h3(vec3(mod(i,97.),5.,7.))*.4)*smoothstep(1.3,.5,pr)*smoothstep(0.,.05,pr);
+float ff=0.,fre=0.,de=.5,ll=1.-smoothstep(5.,26.,py);if(pr<2.6){vec2 mm=mManchas(x,ga,gb);de=dot(mm,vec2(.6,.4));float ph=(98.*sqrt(pr+.03)+mP.w*.57596+mm.x*11.+mm.y*1.6)/6.2832,i=floor(ph);ff=ph-i;fre=smoothstep(.28,.5,de*.6+h3(vec3(mod(i,97.),5.,7.))*.4)*smoothstep(1.3,.5,pr)*smoothstep(0.,.05,pr);
 vec2 ex=dFdx(x),ey=dFdy(x);float px_=dFdx(pr),py_=dFdy(pr);vec2 gd=vec2(px_*ey.y-py_*ex.y,ex.x*py_-ey.x*px_)*sign(ex.x*ey.y-ex.y*ey.x);float l=length(gd);if(l>1e-9)s+=gd/l*fre*ll*(smoothstep(.86,.97,ff)*.42-exp(-ff*4.)*.1);}
 if(llu>.01){v+=llu*.012;if(t<45.){float f=(1.-smoothstep(12.,45.,t))*.55;vec2 m=mUv(mG[3],x)+mG[3].zw;vec2 o=mGotas(m,256.)+mGotas(m+.37,160.);s+=vec2(o.x*mG[3].x-o.y*mG[3].y,o.x*mG[3].y+o.y*mG[3].x)*64.*f;}}
 // Chorro de los motores al volar bajo
-float esp=0.;if(soplo.w>.01){vec2 o=x-vec2(dot(soplo.xyz,mE1),dot(soplo.xyz,mE2));float r=length(o),f=soplo.w*exp(-r*r/420.);if(f>.004){float n=mTex(8.,x,ga,gb).b;s+=o/max(r,.1)*(sin(r*2.3-mP.w*17.+n*5.)*.32+cos(r*1.1-mP.w*9.)*.2)*f;s*=1.-.5*f;esp=f*smoothstep(1.,6.,r)*smoothstep(.1,.75,n+f*.35)*.9;}}
+float esp=0.;if(soplo.w>.01){vec2 o=x-vec2(dot(soplo.xyz,mE1),dot(soplo.xyz,mE2));float l=length(o),f=soplo.w*smoothstep(26.,3.,l);if(f>.004){float an=atan(o.y,o.x)*.15915;
+float n=textureLod(marT,vec2(an*2.,l*.02-mP.w*.6)+ra,log2(py*20.+1.)).b*.3+textureLod(marT,vec2(an*9.,l*.05-mP.w*1.3),log2(py*40.+1.)).r*.3+mTex(6.,x,ga,gb).r*.4;s=s*(1.-.55*f)+o/max(l,.2)*(n-.5+.35*sin(l*2.1-mP.w*19.+n*4.))*.5*f;v+=.03*f;esp=smoothstep(.42,.85,n+f*.3-.1)*smoothstep(1.,7.,l)*f*.9;}}
 v=max(v,2e-4);float sg=sqrt(v*.5),sl=length(s);if(sl>1.3)s*=1.3/sl;
 // Normal visible: de lado solo se ven las caras de las olas que miran hacia la cámara
 vec3 tv=mE1*vd.x+mE2*vd.y,nm=normalize(up-(mE1*s.x+mE2*s.y)),n=normalize(nm-tv*(v*.5/(max(dot(-d,nm),0.)+.8*sg)));
 float nv=clamp(dot(-d,n),0.,1.),fr=.02+.98*pow(1.-nv,5.*exp(-2.69*sg))/(1.+22.7*sg*sqrt(sg));vec3 r=reflect(d,n);
 vec3 rf=mix(mCielo(r,up,sg),am*.7,smoothstep(5e4,2.5e5,t));rf*=mix(.45,1.,smoothstep(-.35,.05,dot(r,up)));
 // Brillo del sol: se ensancha con la aspereza
-vec3 sol=vec3(0);float nub=1.-smoothstep(.08,.5,tor);if(mu>-.02&&sd*nub>0.){vec3 h=normalize(sun-d);float vs=v*.5+2e-4,zh=max(dot(h,nm),.02),zl=max(dot(sun,nm),.01),zv=max(dot(-d,nm),.012),zz=zh*zh,e=max(1./zz-1.,0.)/vs;
-sol=li*sd*nub*min((.02+.98*pow(1.-clamp(dot(-d,h),0.,1.),5.))*exp(-.5*e)/(6.2832*vs)/((1.+mLam(zl,vs)+mLam(zv,vs))*zv*zz*zz*4.),9.);}
+vec3 sol=vec3(0);float cub=1.-smoothstep(.08,.5,tor);if(mu>-.02&&sd*cub>0.){vec3 h=normalize(sun-d);float vs=v*.5+2e-4,zh=max(dot(h,nm),.02),zl=max(dot(sun,nm),.01),zv=max(dot(-d,nm),.012),zz=zh*zh,e=max(1./zz-1.,0.)/vs;
+sol=li*sd*cub*min((.02+.98*pow(1.-clamp(dot(-d,h),0.,1.),5.))*exp(-.5*e)/(6.2832*vs)/((1.+mLam(zl,vs)+mLam(zv,vs))*zv*zz*zz*4.),9.);}
 // Dentro del agua: la luz se apaga con la profundidad, primero el rojo
 float mw=max(wat.r,max(wat.g,wat.b));vec3 K=.035*mw/max(wat,vec3(mw*.06)),E=li*max(mu,0.)*.93*mix(.25,1.,sd),hon=wat*.62*mix(vec3(1),vec3(.75,1.35,1.02),smoothstep(.4,.75,reg)*.8);
 float cr=sqrt(1.-(1.-cv*cv)*.56),cs=sqrt(1.-(1.-mu*mu)*.56);
@@ -92,8 +93,8 @@ w/=3.14;
 // Luz que atraviesa las crestas
 float cre=pow(max(dot(d,sun),0.),3.)*max(-dot(s,-vd),0.)*(1.-smoothstep(200.,1500.,t));w+=(wat/mw*.5+vec3(.02,.3,.22))*li*sd*cre*.16*k0;
 // Espuma: crestas que rompen y su rastro
-float wf=0.;vec3 fo=vec3(0);if(pr>.5&&(q>.5||mP.z>8.)){float lej=smoothstep(.15,1.6,py*.25);float e=textureGrad(marE,mUv(mG[0],x)+mG[0].zw,mUv(mG[0],ga),mUv(mG[0],gb)).r*am0;if(q>2.5)e+=textureGrad(marE,mUv(mG[1],x)+mG[1].zw,mUv(mG[1],ga),mUv(mG[1],gb)).g*am1*am1*.8;e*=k0*(1.+.14*max(mP.z-7.,0.))*smoothstep(.5-.045*(mP.z-5.),.75-.045*(mP.z-5.),ra*.6+reg*.4);
-if(px<60.&&e>.003){vec4 m=mTex(5.,x,ga,gb);float fi=q>.5?mix(m.r,mTex(21.,x,ga,gb).r,.35):m.r;wf=mix(smoothstep(1.-e,1.45-e,fi),e*.55,lej);w+=hon*(E+am)*min(e,1.)*1.6;}else if(px>=60.)wf=mP.z>0.?.0035*max(mP.z-5.,0.)*am1*.4:0.;}
+float wf=0.;vec3 fo=vec3(0);if(pr>.5&&(q>.5||mP.z>8.)){float lej=smoothstep(.15,1.6,py*.25);float cob=max(mP.z-5.,0.)*.0014*am1,e=textureGrad(marE,mUv(mG[0],x)+mG[0].zw,mUv(mG[0],ga),mUv(mG[0],gb)).r*am0;if(w_>.3)e=mix(e,textureGrad(marE,mUv(mG[5],x)+mG[5].zw,mUv(mG[5],ga),mUv(mG[5],gb)).r*am0,smoothstep(.3,1.27,w_));if(q>2.5)e+=textureGrad(marE,mUv(mG[1],x)+mG[1].zw,mUv(mG[1],ga),mUv(mG[1],gb)).g*am1*am1*.8;e*=k0*(1.+.14*max(mP.z-7.,0.))*smoothstep(.5-.045*(mP.z-5.),.75-.045*(mP.z-5.),ra*.6+reg*.4);
+if(px<60.&&e>.003){vec4 m=mTex(5.,x,ga,gb);float fi=q>.5?mix(m.r,mTex(21.,x,ga,gb).r,.35):m.r;float em=e/(1.+e*.55);wf=mix(smoothstep(1.-em,1.5-em,fi),mix(e*.5,cob,smoothstep(1.,10.,px)),lej);w+=hon*(E+am)*min(e,1.)*1.6;}else if(px>=60.)wf=cob;}
 // Orilla: olas que avanzan hacia la arena y se deshacen, y la lámina de agua que sube y baja
 if(pr<2.6){w*=1.-.28*fre*smoothstep(.8,1.,ff)*ll;vec4 m=mTex(6.,x+vd*.3,ga,gb);float te=mTex(17.,x,ga,gb).r,e=fre*(exp(-ff*16.)*1.1+exp(-ff*3.5)*.62)+smoothstep(1.,0.,pr)*.15*(.4+de);
 wf=max(wf,mix(e*.4,min(smoothstep(1.-e,1.45-e,m.r*.62+te*.38)*.95,1.),ll));
@@ -146,10 +147,10 @@ float e=(1.-smoothstep(0.,.34,a.y-a.x))*.5+(1.-smoothstep(0.,.4,b.y-b.x))*.36+(1
 vec2 u=p*6.28318-250.,k=u;float s=1.;for(int i=0;i<5;i++){float t=3.1*(1.-3.5/float(i+1));k=u+vec2(cos(t-k.x)+sin(t+k.y),sin(t-k.y)+cos(t+k.x));s+=1./length(vec2(u.x/(sin(k.x+t)/.005),u.y/(cos(k.y+t)/.005)));}s=1.17-pow(s/5.,1.4);
 gl_FragColor=vec4(smoothstep(-.02,1.02,e),clamp(pow(abs(s),8.)*.9,0.,1.),smoothstep(.2,.8,fb(p,5.)),fb(p*1.,90.));}`,
   // El cielo que se refleja: color del aire, nubes (por la sombra que dejan) y el gris de la tormenta
-  marCielo = `uniform vec3 mE1,mE2;void main(){vec2 q=uv_*2.-1.;float m=dot(q,q);if(m>1.){q/=sqrt(m);m=1.;}vec3 d=normalize(mE1*q.x*2.+mE2*q.y*2.+Up*(1.-m)),e;float c=max(dot(d,Up),.012);d=normalize(d+Up*(c-dot(d,Up)));
+  marCielo = `uniform vec3 mE1,mE2;uniform float tor;void main(){vec2 q=uv_*2.-1.;float m=dot(q,q);if(m>1.){q/=sqrt(m);m=1.;}vec3 d=normalize(mE1*q.x*2.+mE2*q.y*2.+Up*(1.-m)),e;float c=max(dot(d,Up),.012);d=normalize(d+Up*(c-dot(d,Up)));
 float b=(R+H)*dot(d,Up),s=(R+H)*length(d-Up*dot(d,Up)),mu=dot(Up,sun);vec2 k=shell(b,s,90.);vec3 o=ar*af>0.&&k.y>0.?scat(d,b,max(k.x,0.),k.y,9,e):vec3(0);
-if(mu>-.05&&H<3.){float l=min(3./c,60.);float f=(1.-nubeS(d*l-sun*min(3./max(mu,.08),20.)))*exp(-l*.03);o=mix(o,(lightT(3.,mu)*20.*smoothstep(-.05,.06,mu)*.22+vec3(.35,.5,.8)*.3*smoothstep(-.2,.3,mu)),f*.75);}
-o=mix(o,ds.rgb/.42,clamp(sk*(1.-.3*c),0.,1.))+vec3(.02,.1,.06)*.6*au+vec3(.002,.0026,.0045);gl_FragColor=vec4(o,1.);}`;
+if(mu>-.05&&H<3.){float l=min(3./c,60.),f=min((1.-nubeS(d*l-sun*min(3./max(mu,.08),20.)))*1.16,1.)*exp(-l*.03);o=mix(o,(lightT(3.,mu)*20.*smoothstep(-.05,.06,mu)*.22+vec3(.35,.5,.8)*.3*smoothstep(-.2,.3,mu)),f*.75);}
+o=mix(o*(1.-.84*tor),ds.rgb/.42,clamp(sk*(1.-.3*c),0.,1.))+vec3(.02,.1,.06)*.6*au+vec3(.002,.0026,.0045);gl_FragColor=vec4(o,1.);}`;
 
 let marP = null, // pasadas y texturas del oleaje
   marN = 0,
@@ -236,7 +237,7 @@ const ajustarOndas = () => {
   }
   U.mV.value.set(...m, Math.max(0.004, 0.003 + 0.00512 * U0 - m[0] - m[1] - m[2]));
   // Solo rompen las crestas más afiladas; con más viento, muchas más
-  const z = Math.max(1.5, 3.4 - U0 * 0.095),
+  const z = Math.max(1.4, 3.85 - U0 * 0.165),
     s = m.map(q => MAR.pica * Math.sqrt(q)),
     e = marP.espuma.u;
   e.um.value.set(1 - s[0] * z, 1 - s[1] * (z + 0.35));
@@ -352,7 +353,7 @@ const moverMar = (dt, t) => {
   dibujosMar();
   reflejarCielo(true);
   // Muy arriba las olas ya no se distinguen; en calidad media y baja se mueven un fotograma sí y otro no
-  if (h > 4e4 || (!nuevas && marT0 == tt) || (!nuevas && q < 2 && marVez % 2)) return;
+  if (!nuevas && (h > 4e4 || marT0 == tt || (q < 2 && marVez % 2))) return;
   // Al ver el mar por primera vez, deja pasar unos segundos para que ya haya espuma
   if (marP.espIni) for (let i = 12; i > 0; i--) pasarOlas((tt - i * 0.3 + MAR.ciclo) % MAR.ciclo, 0.3);
   const paso = marT0 < 0 ? 0 : (tt - marT0 + MAR.ciclo) % MAR.ciclo;
@@ -368,3 +369,98 @@ const moverMar = (dt, t) => {
   ren.setRenderTarget(null);
 };
 modulo({ dibujar: moverMar });
+
+// ---- Marca que deja la nave al volar bajo sobre el mar: el chorro aplasta las olas (U.soplo) y queda una estela de espuma ----
+const N_ESTELA = 56,
+  ESTELA_DURA = 6.5, // segundos
+  estelaMar = [], // del punto más nuevo al más viejo: { p, lado, t, f, s }
+  estelaP = new Float32Array(N_ESTELA * 6),
+  estelaD = new Float32Array(N_ESTELA * 8),
+  estelaG = new T.BufferGeometry();
+estelaG.setAttribute('position', new T.BufferAttribute(estelaP, 3));
+estelaG.setAttribute('dat', new T.BufferAttribute(estelaD, 4)); // lado, edad, fuerza y metros recorridos
+estelaG.setIndex([...Array(N_ESTELA - 1)].flatMap((_, i) => [0, 1, 2, 2, 1, 3].map(v => v + i * 2)));
+const estelaM = new T.Mesh(
+  estelaG,
+  new T.ShaderMaterial({
+    uniforms: U,
+    vertexShader:
+      ld +
+      `attribute vec4 dat;varying vec4 d_;varying float t_;void main(){d_=dat;vec4 p=modelViewMatrix*vec4(position,1.);t_=length(p.xyz);gl_Position=projectionMatrix*p;
+#include <logdepthbuf_vertex>
+#ifdef USE_LOGDEPTHBUF_EXT
+vFragDepth*=.996;
+#endif
+}`,
+    fragmentShader:
+      lf +
+      atm +
+      `uniform highp sampler2D marT;varying vec4 d_;varying float t_;void main(){
+#include <logdepthbuf_fragment>
+float w=2.5+d_.y*13.;vec2 q=vec2(d_.x*w,d_.w);float x=abs(d_.x+(texture2D(marT,q*.012).b-.5)*1.1+(texture2D(marT,q*.05+.4).b-.5)*.5)*1.15,e=d_.z*pow(1.-d_.y,1.4)*(.75*exp(-pow((x-.62)/.22,2.))+.8*smoothstep(.85,0.,x))*smoothstep(1.,.75,abs(d_.x)),f=texture2D(marT,q*.085).r*.55+texture2D(marT,q*.27+.3).r*.45,a=max(smoothstep(1.-e,1.55-e,f)*.85,min(e,1.)*.3*f);if(a<.01)discard;
+float mu=dot(Up,sun);vec3 c=(lightT(0.,mu)*20.*smoothstep(-.05,.06,mu)*max(mu,0.)+vec3(.35,.5,.8)*1.5*smoothstep(-.2,.3,mu)*mix(vec3(1),solc,.5)+vec3(.012,.016,.028))*.78/3.14;gl_FragColor=vec4(dst(tone(c),t_,1.),a);}`,
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+  }),
+);
+estelaM.frustumCulled = estelaM.visible = false;
+estelaM.renderOrder = 3;
+scene.add(estelaM);
+let brumaT = 0;
+const marcarMar = dt => {
+  const u = up(S.p),
+    agl = S.p.length() - R,
+    v = S.v.length(),
+    f =
+      mode == 'nave' && !S.land && BD[act_].sea && agl < 70 && hondo(u) > 0.3
+        ? (1 - agl / 70) * (0.45 + 0.55 * Math.max(S.thr, key.Space ? 1 : 0)) * (1 - 0.5 * ss(80, 300, v))
+        : 0,
+    s = U.soplo.value,
+    p = u.clone().multiplyScalar(R);
+  s.set(p.x - C.x, p.y - C.y, p.z - C.z, s.w + (f - s.w) * Math.min(1, dt * 4));
+  for (const e of estelaMar) e.t += dt;
+  while (estelaMar.length && estelaMar[estelaMar.length - 1].t > ESTELA_DURA) estelaMar.pop();
+  if (estelaMar.length && estelaMar[0].b != act_) estelaMar.length = 0;
+  const g = f * 1.7 * ss(12, 60, v) * ss(60, 32, agl),
+    ult = estelaMar[0];
+  if ((g > 0.02 || ult?.f > 0) && (!ult || ult.p.distanceTo(p) > Math.max(1.5, (v * ESTELA_DURA) / (N_ESTELA - 4)))) {
+    if (estelaMar.length >= N_ESTELA - 1) estelaMar.pop();
+    const lado = V()
+      .crossVectors(u, v > 1 ? S.v : U.mE1.value)
+      .normalize();
+    estelaMar.unshift({ b: act_, p: p.clone(), lado, t: 0, f: g, s: ult ? ult.s + ult.p.distanceTo(p) : 0 });
+  }
+  estelaM.visible = estelaMar.length > 1 && !!U.marT.value;
+  if (!estelaM.visible) return;
+  let n = 0;
+  const poner = e => {
+    const w = 1.6 + (e.t / ESTELA_DURA) * 9;
+    for (const l of [-1, 1]) {
+      const i = n * 3,
+        j = n * 4;
+      for (const [k, a] of ['x', 'y', 'z'].entries()) estelaP[i + k] = e.p[a] + e.lado[a] * w * l - C[a];
+      estelaD.set([l, Math.min(1, e.t / ESTELA_DURA), e.f, e.s], j);
+      n++;
+    }
+  };
+  // El primer tramo llega hasta debajo de la nave
+  if (g > 0.02) poner({ ...estelaMar[0], p, t: 0, f: g, s: estelaMar[0].s + estelaMar[0].p.distanceTo(p) });
+  for (const e of estelaMar) poner(e);
+  estelaG.setDrawRange(0, (n / 2 - 1) * 6);
+  estelaG.attributes.position.needsUpdate = estelaG.attributes.dat.needsUpdate = true;
+  // Agua pulverizada tras los motores
+  brumaT += dt * g * 16;
+  if (brumaT > 1 && !calm && calidad().detalle) {
+    brumaT = 0;
+    const d = V(0, 0, 9).applyQuaternion(S.q);
+    humo(
+      p.clone().add(d.addScaledVector(u, 1 - d.dot(u))),
+      1.1,
+      0.8,
+      U.lamp.value > 0.5 ? '#2c3742' : U.tor.value > 0.4 ? '#7d858c' : '#dbe9ef',
+      u.clone().multiplyScalar(3).addScaledVector(S.v, 0.25),
+    );
+  }
+};
+modulo({ dibujar: marcarMar });
