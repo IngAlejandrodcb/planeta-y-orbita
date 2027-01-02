@@ -538,6 +538,8 @@ const moverCaidos = dt => {
   }
 };
 // ---- Nave nodriza: se destruye por el puente o acabando con sus cuatro motores ----
+const geoFranjaN = bx(24.3, 0.25, 86),
+  geoCargaN = sp(4.2, 24, 16);
 const crearNodriza = () => {
   const j = jugador(),
     e = ejesJ(j),
@@ -545,8 +547,8 @@ const crearNodriza = () => {
     k = AIRE.nodriza;
   m.add(new T.Mesh(geoNodriza, matNodriza));
   const luces = new T.Mesh(geoLuces, brilla('#ffcf8a', 2.6)),
-    franja = new T.Mesh(bx(24.3, 0.25, 86), brilla('#ff3a1a', 2.2)),
-    carga = new T.Mesh(sp(4.2, 24, 16), brilla('#ff5a3a', 7));
+    franja = new T.Mesh(geoFranjaN, brilla('#ff3a1a', 2.2)),
+    carga = new T.Mesh(geoCargaN, brilla('#ff5a3a', 7));
   franja.position.y = 4.6;
   carga.position.copy(BOCA_N);
   carga.scale.setScalar(0.001);
