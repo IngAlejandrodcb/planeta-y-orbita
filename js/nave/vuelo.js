@@ -55,6 +55,52 @@ const destruirNave = () => {
   S.hp = 1;
   toast('Nave destruida: vuelves al último aterrizaje', 5);
 };
+// El aterrizaje automático busca cerca un sitio llano y fuera del río si debajo no lo hay. Devuelve null si debajo ya vale
+const sitioLlano = (u, agl) => {
+  const mala = v => {
+      const h = gh(v);
+      return h < 0 ? 0 : Math.acos(Math.min(1, nrm(v).dot(v))) + (BD[act_].suelo == 'pradera' && ribera(h) < 9 ? 0.6 : 0);
+    },
+    aqui = mala(u),
+    a = tang(u, V(0.3, 0.8, 0.5)),
+    b = V().crossVectors(u, a),
+    lejos = Math.min(110, 15 + agl * 0.45);
+  if (aqui < 0.24) return null;
+  let m = aqui,
+    mejor = null;
+  for (let i = 1; i <= 36; i++) {
+    const r = lejos * Math.sqrt(i / 36),
+      v = u
+        .clone()
+        .addScaledVector(a, (Math.cos(i * 2.4) * r) / R)
+        .addScaledVector(b, (Math.sin(i * 2.4) * r) / R)
+        .normalize(),
+      q = mala(v) + 0.1 * (r / 110);
+    if (q < m) {
+      m = q;
+      mejor = v;
+    }
+  }
+  return mejor;
+};
+// Altura que hay que ganar para salvar lo que hay en los primeros 600 m por delante
+const cimaDelante = (u, f) => {
+  const h = tang(u, f.clone());
+  let c = -1e9;
+  for (const k of [25, 50, 90, 140, 200, 280, 380, 480, 600])
+    c = Math.max(
+      c,
+      gr0(
+        u
+          .clone()
+          .addScaledVector(h, k / R)
+          .normalize(),
+      ) +
+        6 -
+        k * 0.1,
+    );
+  return c > gr0(u) + 14 ? c + 20 : c;
+};
 const stepShip = dt => {
   avisar('enNave', dt);
   if (gus) return;
@@ -66,6 +112,8 @@ const stepShip = dt => {
     tb = key.ShiftLeft || key.ShiftRight ? (alt > 1e5 ? 6 : 2.5) : 1,
     f = V(0, 0, -1).applyQuaternion(S.q);
   if (!cru) hyp = 0;
+  if (cru || S.auto || libre) S.sale = false;
+  if (!S.auto) S.sitio = undefined; // dónde posarse: se busca una vez en cada aterrizaje
   if (cru || S.auto || S.land || key.KeyX) libre = 0;
   const w_ = (key.KeyW ? 1 : 0) - (key.KeyS ? 1 : 0) - (Math.abs(ax.y) > 0.3 ? ax.y : 0),
     nud = S.auto && agl < 500 ? w_ : 0,
@@ -88,6 +136,7 @@ const stepShip = dt => {
     S.warn = false;
     if (w > 0 || key.Space) {
       S.land = false;
+      S.sale = cfg.safe;
       S.v.copy(u).multiplyScalar(6);
       vk = '';
       if (obj < 2) obj = 2;
@@ -151,6 +200,17 @@ const stepShip = dt => {
         m = Math.min(45, 8 + agl * 0.25);
       tv.addScaledVector(h, nud * m).addScaledVector(q, -ro_ * m);
     }
+    const aBaliza = open() && S.p.distanceTo(beacon) < agl * 0.6 + 1700;
+    if (!S.nud && !aBaliza && agl < 260) {
+      if (S.sitio === undefined) S.sitio = sitioLlano(u, agl);
+      if (S.sitio) {
+        const q = S.sitio.clone().multiplyScalar(S.p.length()).sub(S.p),
+          l = q.length();
+        tv.addScaledVector(q.normalize(), Math.min(18, 0.9 * l));
+        // Hasta llegar no baja: entre medias puede haber una pared
+        if (l > 9 && agl < 45) tv.addScaledVector(u, 0.55 * agl + (45 - agl) * 1.5);
+      }
+    }
     if (!S.nud && open() && agl > 8) {
       const q = beacon.clone().sub(S.p);
       q.addScaledVector(u, -q.dot(u));
@@ -161,6 +221,11 @@ const stepShip = dt => {
   } else {
     tv.copy(f).multiplyScalar(S.thr * vm * tb);
     if (S.thr > 0.02 && agl < 30 && !key.KeyC) tv.addScaledVector(u, 9);
+    // Al despegar con una ladera delante, primero sube hasta salvarla y luego avanza
+    if (S.sale && (S.sale = alt < cimaDelante(u, f) && !key.KeyC && !key.KeyX)) {
+      tv.multiplyScalar(Math.min(1, 12 / Math.max(1, tv.length())));
+      if (!key.Space) tv.addScaledVector(u, 30 + 0.3 * vm);
+    }
     if (key.Space)
       tv.addScaledVector(
         u,
@@ -278,6 +343,7 @@ const stepShip = dt => {
     }
   }
   if (S.auto && agl < 6e4) S.q.slerp(level(agl < 20 ? nrm(u) : u, f), 1 - Math.exp(-1.6 * dt));
+  else if (S.sale && !S.land) S.q.slerp(level(u, f), 1 - Math.exp(-6 * dt)); // sale de la ladera ya nivelada
   S.q.normalize();
   S.gear += ((agl < 60 && S.v.length() < 60 && !flota(u) ? 1 : 0) - S.gear) * Math.min(1, dt * 3);
   const ng = gr0(u),
