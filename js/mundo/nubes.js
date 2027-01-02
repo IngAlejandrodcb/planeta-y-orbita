@@ -196,6 +196,11 @@ float f=exp(-dot(o,o)*esc*esc*.6),a=min(k*(.5+f),1.);vec4 c=mix(bi,texelFetch(a0
 // En la escena: una malla a pantalla completa con la distancia de la nube, para que montañas y naves la tapen o queden dentro
 const glLejos = 'gl_FragDepth=log2(1.+z*1000.*max(dot(d,cz),.001))*logDepthBufFC*.5;',
   uNubes = { ...U, n0: { value: null }, n1: { value: null }, pa: { value: 0.001 } },
+  // Cuánto dejan ver las nubes de algo que está a t km en la dirección d: se pierde poco a poco, sin cortes. hn: si hay nubes calculadas
+  uVelo = { n0: uNubes.n0, n1: uNubes.n1, hn: { value: 0 } },
+  glVelo = `uniform sampler2D n0,n1;uniform float hn;float trasNubes(vec2 u,vec3 d,float t){if(hn<.5)return 1.;vec2 g=texture(n1,u).rg;float m=dot(d,Up),z=g.r/max(g.g,1e-3);if(H>=20.){float q=shell((R+H)*m,(R+H)*length(d-Up*m),9.5).x;if(q>0.&&q<1e8)z+=q;}
+float e=.35+.06*z;return mix(1.,texture(n0,u).a,smoothstep(-e,e,t-z));}
+`,
   matNubes = fs =>
     new T.ShaderMaterial({
       uniforms: uNubes,
@@ -373,6 +378,7 @@ modulo({
     U.cf.value = (1 - ss(1.5e8, 4e8, h)) * (1 - TORM.tapa); // los nubarrones las sustituyen
     clouds.visible = U.nub.value.w > 0 && h < 4e8;
     tapaNubes.visible = clouds.visible && !!q;
+    uVelo.hn.value = tapaNubes.visible && TORM.tapa < 0.99 ? 1 : 0;
     if (!clouds.visible) return;
     sombrearNubes(h);
     if (h < 6000) {

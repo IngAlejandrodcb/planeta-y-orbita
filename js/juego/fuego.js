@@ -435,7 +435,7 @@ o+=co*en*.5+mix(co,bl,.75)*nu*1.1+vec3(1.,.38,.2)*en*.16*z*dot(co,vec3(.33));}
 // Diamantes de choque: son finos, así que se suman con una fórmula (una campana por el eje), sin pasos. Vistos a lo largo se funden
 {float si=r*.25/sqrt(a),tc=clamp(-b/a,t0,t1),f=(ca.z+d.z*tc)/r,x=6.2832*(f/1.9-.32),q=3.307*si*d.z/r;q=exp(-.5*min(q*q,40.));
 float di=.1855+.3339*q*cos(x)+.2428*pow(q,4.)*cos(2.*x)+.1416*pow(q,9.)*cos(3.*x),m=max(dot(ca.xy,ca.xy)-b*b/a,0.);
-di*=exp(-f*.3-8.*m/(r*r))*si*1.2533*(tanh((t1+b/a)/si*.85)-tanh((t0+b/a)/si*.85))*smoothstep(l,l*.5,f*r);o+=(bl*vec3(1.5,1.15,1.1)+co*.3)*max(di,0.)*1.6/dt;}
+di*=exp(-f*.3-8.*m/(r*r))*si*1.2533*(tanh(clamp((t1+b/a)/si*.85,-9.,9.))-tanh(clamp((t0+b/a)/si*.85,-9.,9.)))*smoothstep(l,l*.5,f*r);o+=(bl*vec3(1.5,1.15,1.1)+co*.3)*max(di,0.)*1.6/dt;}
 o*=dt/r*.55;if(d.z<0.){vec2 e=(ca+d*z0).xy/r;float s=dot(e,e);if(s<1.&&z0>0.)o+=(vec3(1.9,.55,.16)*smoothstep(.15,.95,s)*.6+bl*exp(-s*5.)*.9)*(1.-smoothstep(.85,1.,s));}
 gl_FragColor=vec4(o,min(.6,dot(o,vec3(.16))));}`,
     premultipliedAlpha: true,
@@ -518,15 +518,7 @@ const esVol = new T.Scene(),
   pegar = new T.Mesh(
     fsq,
     new T.ShaderMaterial({
-      // n0 y n1: las nubes del cielo (mundo/nubes.js) · hn: si las hay
-      uniforms: {
-        ...U,
-        a: { value: lienzoV.texture[0] },
-        b: { value: lienzoV.texture[1] },
-        n0: uNubes.n0,
-        n1: uNubes.n1,
-        hn: { value: 0 },
-      },
+      uniforms: { ...U, ...uVelo, a: { value: lienzoV.texture[0] }, b: { value: lienzoV.texture[1] } },
       vertexShader:
         ld +
         `varying vec2 v_;void main(){v_=position.xy;gl_Position=vec4(position.xy,0.,1.);
@@ -535,11 +527,10 @@ const esVol = new T.Scene(),
       fragmentShader:
         lf +
         atm +
-        `uniform sampler2D a,b,n0,n1;uniform float hn;uniform vec3 cz;uniform mat4 ip;varying vec2 v_;vec4 s(sampler2D t){vec2 u=v_*.5+.5,x=.5/vec2(textureSize(t,0));return .25*(texture(t,u+x)+texture(t,u-x)+texture(t,u+vec2(x.x,-x.y))+texture(t,u+vec2(-x.x,x.y)));}
+        glVelo +
+        `uniform sampler2D a,b;uniform vec3 cz;uniform mat4 ip;varying vec2 v_;vec4 s(sampler2D t){vec2 u=v_*.5+.5,x=.5/vec2(textureSize(t,0));return .25*(texture(t,u+x)+texture(t,u-x)+texture(t,u+vec2(x.x,-x.y))+texture(t,u+vec2(-x.x,x.y)));}
 void main(){vec4 c=s(a);vec2 d=s(b).xy;if(d.y<.002&&c.r+c.g<.001)discard;vec4 w=ip*vec4(v_,1.,1.);vec3 r=normalize(w.xyz);float l=d.x/max(d.y,1e-4);
-// Las nubes que quedan delante la velan poco a poco, sin cortes. Su distancia se guarda como en mundo/nubes.js
-if(hn>.5){vec2 u=v_*.5+.5,g=texture(n1,u).rg;float m=dot(r,Up),z=g.r/max(g.g,1e-3);if(H>=20.){float q=shell((R+H)*m,(R+H)*length(r-Up*m),9.5).x;if(q>0.&&q<1e8)z+=q;}
-float k=l*.001-z,e=.35+.06*z;c*=mix(1.,texture(n0,u).a,smoothstep(-e,e,k));}
+c*=trasNubes(v_*.5+.5,r,l*.001);// las nubes de delante la velan
 gl_FragDepth=log2(1.+max(l*.97,.05)*dot(r,cz))*logDepthBufFC*.5;gl_FragColor=c;}`,
       premultipliedAlpha: true,
       transparent: true,
@@ -581,10 +572,10 @@ modulo({
     }
     moverLuces(d);
     moverSoplos(d);
-    // El hongo va entre las nubes y su tapa, que lo cortaría en seco; con tormenta, delante de los nubarrones
-    const o = C.length() - R < 9000 ? 6.2 : 3.5;
-    pegar.material.uniforms.hn.value = tapaNubes.visible ? 1 : 0;
-    pegar.renderOrder = nubarron.visible ? o : -4.5;
+    // El hongo va entre las nubes y su tapa, que lo cortaría en seco. Con tormenta, antes o después que los nubarrones
+    const h = C.length() - R,
+      o = h < 9000 ? 6.2 : 3.5;
+    pegar.renderOrder = nubarron.visible ? (h < TORM.base ? 5.55 : 5.45) : -4.5;
     mallaSoplos.renderOrder = o + 0.2;
   },
 });
