@@ -163,7 +163,7 @@ int A=0,B=1;for(int i=1;i<6;i++)if(p[i]>p[A])A=i;B=A==0?1:0;for(int i=0;i<6;i++)
 // Color de cada suelo, con manchas grandes
 float seco=smoothstep(.26,.58,hu+x0*.18);vec3 C[6];
 C[0]=mix(c_pastoS,c_pastoV,seco);C[0]=mix(C[0],vec3(.044,.066,.02),smoothstep(.66,.95,hu)*.7);C[0]*=1.+x1*.35+x0*.3;C[0]=mix(C[0],vec3(.14,.12,.08),(1.-cal_)*.7);
-C[1]=c_hojas*(1.+x1*.4);C[2]=mix(c_tierra,c_costra*.85,smoothstep(.2,-.05,hu))*(1.+x1*.4+x2*.3)*mix(vec3(1),vec3(1.15,.82,.66),smoothstep(.1,.35,x3+x4));
+C[1]=c_hojas*(1.+x1*.4);C[2]=mix(c_tierra,c_costra*.85,smoothstep(.2,-.05,hu))*(1.+x1*.4+x2*.3)*mix(vec3(1),vec3(1.1,.88,.72),smoothstep(.1,.35,x3+x4));
 C[3]=c_canchal*(1.+x1*.3);C[4]=c_playa*mix(.62,1.,smoothstep(1.,5.,alt))*(1.+x1*.25);C[5]=c_nieve*(1.+x1*.04);
 float m=p[B]/(p[A]+p[B]);vec3 o=vec3(0);float h=.5;
 kn=1.-smoothstep(60.*KN,150.*KN,t);

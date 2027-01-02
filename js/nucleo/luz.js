@@ -163,8 +163,9 @@ cieloE.add(
         atm +
         `uniform vec3 sueloE;varying vec3 d_;void main(){vec3 d=normalize(d_);float c=dot(d,Up),b=(R+H)*c,s=(R+H)*length(d-Up*c);vec3 o=vec3(.006,.008,.014),e;
 if(ar*af>0.){vec3 h=normalize(d-Up*min(c-.02,0.));float c2=dot(h,Up);b=(R+H)*c2;s=(R+H)*length(h-Up*c2);vec2 k=shell(b,s,90.);if(k.y>0.)o+=tone(scat(h,b,max(k.x,0.),k.y,10,e));}
+float nb=clamp(sk,0.,1.);o=mix(o,ds.rgb,nb); // con tormenta, el cielo es gris
 // El suelo devuelve menos luz de la que recibe: la propia nave y la hierba se hacen sombra
-float mu=dot(Up,sun);vec3 q=mix(vec3(dot(sueloE,vec3(.3,.59,.11))),sueloE,.7)*.5,g=q*(tone(lightT(max(H,0.),mu)*20./3.14)*max(mu,0.)+o);gl_FragColor=vec4(min(mix(g,o*.8,smoothstep(-.06,.03,c)),vec3(6.)),1.);}`,
+float mu=dot(Up,sun);vec3 q=mix(vec3(dot(sueloE,vec3(.3,.59,.11))),sueloE,.7)*.5,g=q*(tone(lightT(max(H,0.),mu)*20./3.14)*max(mu,0.)*(1.-.85*nb)+o);gl_FragColor=vec4(min(mix(g,o*.8,smoothstep(-.06,.03,c)),vec3(6.)),1.);}`,
     }),
   ),
 );

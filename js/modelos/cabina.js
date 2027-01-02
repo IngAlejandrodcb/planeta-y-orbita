@@ -2051,7 +2051,6 @@ gl_FragColor=vec4(c,.05+.1*F+(a.a+b.a)*.03);}`,
     piezas.fija[0].renderOrder = 0.3;
     for (const k of ['pedI', 'pedD', 'cuerpo']) piezas[k][0].renderOrder = 0.4;
     scene.add(grupo);
-    ren.compile(grupo, cam, scene);
     lista = true;
   };
   // Mapa de sombras propio: la sombra de los marcos y del piloto recorre el tablero al girar la nave

@@ -608,10 +608,10 @@ function crearRelieve(BD) {
   // Colores del suelo (cuánta luz devuelve cada uno, en rojo, verde y azul). Los usan el shader del terreno y lo que crece encima.
   const PALETA = {
     pastoV: [0.058, 0.07, 0.026], // hierba fresca
-    pastoS: [0.19, 0.148, 0.072], // hierba seca
+    pastoS: [0.164, 0.147, 0.063], // hierba seca
     bosque: [0.021, 0.032, 0.0105], // copas de los árboles
     hojas: [0.075, 0.052, 0.03], // suelo del bosque
-    tierra: [0.155, 0.105, 0.066],
+    tierra: [0.142, 0.107, 0.066],
     playa: [0.4, 0.33, 0.225],
     canchal: [0.17, 0.155, 0.135],
     rocaA: [0.166, 0.157, 0.144], // capas claras y oscuras de la roca
@@ -633,7 +633,7 @@ function crearRelieve(BD) {
     pradera(d, h, sp, wx, wy, wz, o) {
       const L = (Math.asin(Math.min(1, Math.abs(d[1]))) * 2) / Math.PI,
         e = Math.exp(-((L / 0.11) ** 2)) * 0.2 - Math.exp(-(((L - 0.29) / 0.1) ** 2)) * 0.2;
-      o[0] = 0.57 + e + 0.7 * pn(wx / 21e5, wy / 21e5, wz / 21e5, 80) + 0.45 * pn(wx / 31e4, wy / 31e4, wz / 31e4, 81);
+      o[0] = 0.64 + e + 0.7 * pn(wx / 21e5, wy / 21e5, wz / 21e5, 80) + 0.45 * pn(wx / 31e4, wy / 31e4, wz / 31e4, 81);
       o[1] = (33 - 44 * L ** 3.2 + 7 * pn(wx / 26e5, wy / 26e5, wz / 26e5, 82) - 0.0122 * Math.max(0, h)) / 40;
       o[2] =
         (sp < 210 ? 1.4 * ss(210, 90, sp) * pn(wx / 420, wy / 420, wz / 420, 501) : 0) +

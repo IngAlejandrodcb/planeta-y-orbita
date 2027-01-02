@@ -27,6 +27,21 @@ let lentoT = 0,
 const camaraLenta = () => {
   if (!calm) lentoT = COMBATE.aire.lenta.dura;
 };
+// Con el menú delante, la tarjeta gráfica prepara todos los materiales, también los que aún no se ven (explosiones, cabina, otros
+// mundos). Así no hay tirones la primera vez que aparecen.
+let preparado = '';
+const prepararMateriales = () => {
+  const k = cfg.graf + nivelAuto;
+  if (play || preparado == k || !shown.length) return;
+  preparado = k;
+  const suelos = new T.Group();
+  for (const s of new Set(BD.map(b => b.suelo)))
+    suelos.add(new T.Mesh(shown[0].mesh.geometry, tms[BD.findIndex(b => b.suelo == s)]));
+  ren.setRenderTarget(lienzo);
+  ren.compile(scene, cam);
+  ren.compile(suelos, cam, scene);
+  ren.setRenderTarget(null);
+};
 const frame = t => {
   const raw = (t - last) / 1000;
   if (play) lentoT = Math.max(0, lentoT - Math.min(0.1, raw));
@@ -42,6 +57,7 @@ const frame = t => {
   moverSombras();
   reflejoCielo(t / 1000);
   pintarImagen(t / 1000);
+  prepararMateriales();
   if (!ready) {
     const s = shown.length ? Math.max(...shown.map(n => n.l)) : 0;
     $('msg').textContent = 'Preparando el planeta: detalle ' + s + ' de 18';
@@ -52,7 +68,7 @@ const frame = t => {
     }
   }
   if (play && raw < 0.5) {
-    slow += raw > 0.03 ? 1 : raw < 0.02 ? -0.25 : 0;
+    slow += raw > 0.03 ? Math.min(3, raw / 0.03) : raw < 0.02 ? -0.25 : 0; // cuanto más lento va, antes se aligera
     slow = Math.max(0, slow);
     if (slow > 25 && ratio > 0.5) {
       // Primero se reduce la nitidez; si no basta y los gráficos son automáticos, la calidad
