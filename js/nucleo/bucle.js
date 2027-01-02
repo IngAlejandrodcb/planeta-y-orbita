@@ -70,7 +70,7 @@ const compilarTodo = () => {
   ren.setRenderTarget(lienzo);
   ren.compile(scene, cam);
   ren.compile(suelos, cam, scene);
-  for (const e of cabina.escenas) ren.compile(e, cam);
+  for (const e of [...cabina.escenas, esVol]) ren.compile(e, cam); // cabina y hongo nuclear se pintan aparte
   for (const [m, t, b] of lejos) ((m.transparent = t), (m.blending = b));
   ren.setRenderTarget(null);
 };
