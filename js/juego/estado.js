@@ -141,6 +141,15 @@ const otroMundo = b => {
 const setBody = (b, move) => {
   if (b != act_) {
     if (move) for (const p of [S.p, P.p, CO]) p.add(BP[act_]).sub(BP[b]);
+    // Al dejar un sistema (agujero de gusano, nave destruida, partida nueva) se libera la malla de sus mundos
+    if (BD[b].sis != BD[act_].sis)
+      BD.forEach((m, i) => {
+        if (m.sis == BD[act_].sis)
+          for (const n of roots[i]) {
+            n.kids?.forEach(drop);
+            n.kids = null;
+          }
+      });
     act_ = b;
     use(b);
     cells.clear();

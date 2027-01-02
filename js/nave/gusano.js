@@ -53,14 +53,6 @@ const cruzar = s => {
   CO.copy(S.p);
   destSis = viejo;
   if (obj < 3) obj = 3;
-  // Libera la malla de los mundos que se dejan atrás
-  BD.forEach((m, i) => {
-    if (m.sis == viejo)
-      for (const n of roots[i]) {
-        n.kids?.forEach(drop);
-        n.kids = null;
-      }
-  });
 };
 modulo({
   simular(dt) {
