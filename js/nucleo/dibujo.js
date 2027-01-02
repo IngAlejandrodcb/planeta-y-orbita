@@ -57,7 +57,8 @@ const place = t => {
   U.sh.value[0].set(...S.p.clone().sub(C).toArray(), 4.2);
   const pp = P.p.clone().addScaledVector(up(P.p), 0.9).sub(C);
   U.sh.value[1].set(pp.x, pp.y, pp.z, L ? 0.62 : 0.0001);
-  const day = ss(-0.06, 0.12, e);
+  const day = ss(-0.06, 0.12, e),
+    air = BD[act_].air * Math.exp(-h / 8500);
   U.cl.value = BD[act_].cl;
   U.lamp.value = ss(0.03, -0.08, e); // la lámpara se enciende cuando el sol ya se ha puesto
   U.solc.value.set(...SISTEMAS[BD[act_].sis].luz);
