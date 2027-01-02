@@ -302,7 +302,7 @@ const moverCaza = (d, dt, j, dist) => {
     if (!d.obj && delante > 50 && db < 500 && d.t > 1) {
       ponerModo(d, 'presa');
       d.sep = 260;
-      if (db < 260) barrido('sawtooth', 620, 90, 0.7, 0.09);
+      if (db < 260) ruidoPasada(d.p);
     } else if (!d.obj && d.t > d.dura) ponerModo(d, 'fuga');
   } else if (d.modo == 'presa') {
     const x = Math.sin(d.t * 1.25 + d.fase) * 120,
@@ -365,7 +365,7 @@ const moverCaza = (d, dt, j, dist) => {
   if (dist < 80 != d.cerca) {
     d.cerca = !d.cerca;
     if (d.cerca) {
-      barrido('sawtooth', 620, 90, 0.7, 0.09);
+      ruidoPasada(d.p);
       shake = Math.max(shake, 0.3);
     }
   }
@@ -773,8 +773,6 @@ const alarmas = (dt, j) => {
     beep(1400, 0.05);
   }
 };
-// Vapor en las puntas de las alas al virar fuerte
-const vapor = [null, null];
 const moverAire = (dt, j) => {
   rachaT = Math.max(0, rachaT - dt);
   moverCaidos(dt);
@@ -790,12 +788,6 @@ const moverAire = (dt, j) => {
   alarmas(dt, j);
   moverCohetes(dt, j);
   moverNodriza(dt, j);
-  const vira = !S.land && !cru && !libre && S.v.length() > 90 && S.v.length() < 2500 && Math.hypot(S.st.x, S.st.y) > 0.45;
-  [6.6, -6.6].forEach((x, i) => {
-    if (!vira) return (vapor[i] = null);
-    vapor[i] ||= estela('#dfeeff', 0.5, 0.16, 0.7);
-    seguir(vapor[i], S.p.clone().add(V(x, 0, 2.5).applyQuaternion(S.q)), dt, j.v);
-  });
 };
 modulo({
   dibujar(dt) {

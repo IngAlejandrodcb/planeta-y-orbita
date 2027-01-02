@@ -1062,7 +1062,7 @@ modulo({
     if (ready && !cabina.lista) instrumentos.todo(dt, t);
     if (on != cabAntes) {
       cabAntes = on;
-      document.body.classList.toggle('cab', on);
+      document.body.classList.toggle('en-cabina', on);
       if (on) instrumentos.todo(dt, t);
       else document.body.classList.remove('envisor');
     }

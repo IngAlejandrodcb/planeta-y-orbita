@@ -199,7 +199,7 @@ const estallido = (p, r, base, humos_ = 6) => {
     );
   const d = p.distanceTo(mode == 'pie' ? P.p : S.p);
   if (d < r * 14) shake = Math.max(shake, Math.min(1, (r * 2) / (d + 4)));
-  ruidoExplosion(d, r);
+  ruidoExplosion(d, r, p);
 };
 // r es el radio del cráter. La onda expansiva llega al doble y pierde fuerza con la distancia.
 const explotar = (p, r, dano, conCrater, deEnemigo, base, humos_) => {

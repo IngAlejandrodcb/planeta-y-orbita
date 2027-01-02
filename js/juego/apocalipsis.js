@@ -255,7 +255,7 @@ const moverMeteoros = dt => {
     if (golpesM.length > MAXG) golpesM.shift();
     if (ruidoM <= 0) {
       ruidoM = 0.13;
-      ruidoExplosion(d, m.r);
+      ruidoExplosion(d, m.r, p);
     }
     // El polvo y las chispas, solo en unos 80 golpes por segundo
     if (Math.random() > 80 / k.tasa) continue;

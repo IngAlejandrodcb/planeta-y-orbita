@@ -196,7 +196,7 @@ const tocarSuelo = c => {
     const d = c.p.distanceTo(C);
     if (ruidoF <= 0 && d < 400) {
       ruidoF = 0.07;
-      ruidoExplosion(d + 30, Math.min(6, c.r));
+      ruidoExplosion(d + 30, Math.min(6, c.r), c.p);
     }
   }
   return hondo_ > 0;
