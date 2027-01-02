@@ -1,17 +1,16 @@
 // COMBATE: números de armas y enemigos. vida en puntos, distancias en metros, tiempos en segundos.
 // El daño al jugador es una fracción: 0.1 quita el 10 % de la salud o del casco.
-// Armas en el orden del teclado numérico. El nombre corto sale en pantalla.
+// Armas normales, en el orden del teclado numérico. El nombre corto sale en pantalla.
 const ARMAS = [
   ['laser', 'Láser'],
   ['misil', 'Misil'],
   ['enjambre', 'Enjambre'],
-  ['nuclear10', 'Atómica ×10'],
-  ['nuclear100', 'Atómica ×100'],
-  ['nuclear10000', 'Atómica ×10000'],
   ['meteoros', 'Meteoros ×1000'],
   ['orbital', 'Rayo orbital'],
   ['gravedad', 'Agujero negro'],
 ];
+// Inventario nuclear: va aparte y tiene su propia tecla (acción bomba), para no lanzarla sin querer
+const ARSENAL = [['nuclear100', 'Atómica ×100']];
 const COMBATE = {
   laser: { cadencia: 0.12, pie: { dano: 1, alcance: 350, ayuda: 0.045 }, nave: { dano: 2, alcance: 3000, ayuda: 0.12 } },
   // radio es el del cráter; la onda expansiva llega al doble
@@ -21,11 +20,8 @@ const COMBATE = {
   // Armas apocalípticas (js/juego/apocalipsis.js). cadencia: tiempo entre disparos · radio: cráter · caida: lo que tarda en llegar
   //   onda: hasta dónde llega la onda expansiva y velOnda su velocidad · zona: radio en el que caen los meteoros
   finales: {
-    // La potencia es respecto a una bomba de 90 m de cráter: el tamaño crece con la raíz cúbica (2,15 y 4,64 veces).
-    // A la ×10000 le tocarían 21,5 veces; tiene 33 para que impresione. alcance: desde dónde se puede lanzar en la nave
-    nuclear10: { cadencia: 1.5, caida: 3, dano: 999, radio: 194, onda: 1400, velOnda: 400 },
+    // La potencia es respecto a una bomba de 90 m de cráter: el tamaño crece con la raíz cúbica (4,64 veces)
     nuclear100: { cadencia: 2.5, caida: 4, dano: 999, radio: 418, onda: 3000, velOnda: 550 },
-    nuclear10000: { cadencia: 5, caida: 6, dano: 999, radio: 3000, onda: 25000, velOnda: 2200, alcance: 40000 },
     // tasa: meteoros por segundo · grandes: uno de cada tantos es enorme y abre cráter
     meteoros: {
       cadencia: 1,
@@ -82,7 +78,7 @@ const COMBATE = {
   // Cuerpos rígidos (js/juego/fisica.js). cuerpos: máximo a la vez por calidad gráfica · cantidad: multiplica los escombros
   // dura: segundos antes de desaparecer · hombre y nave: velocidad máxima que les da una explosión · masas en toneladas
   fisica: {
-    cuerpos: { alta: 520, media: 340, baja: 160 },
+    cuerpos: { ultra: 700, alta: 520, media: 340, baja: 160 },
     cantidad: 1,
     dura: [28, 50],
     hombre: 16,

@@ -21,11 +21,18 @@ const stepMan = dt => {
   P.v.lerp(tv, 1 - Math.exp(-(P.gnd ? 11 : 2.5) * dt));
   P.v.addScaledVector(u, -P.v.dot(u));
   const g0 = gr0(u),
-    np = P.p.clone().addScaledVector(P.v, dt),
-    nu = up(np),
-    mv = P.v.length() * dt;
-  let g1 = gr0(nu);
-  if (P.gnd && g1 - g0 > mv * 1.5 && mv > 1e-5) {
+    avanza = () => up(P.p.clone().addScaledVector(P.v, dt)),
+    pared = () => g1 - g0 > P.v.length() * dt * 1.5 && P.v.length() * dt > 1e-5;
+  let nu = avanza(),
+    g1 = gr0(nu);
+  if (P.gnd && pared()) {
+    // Una pared no lo deja clavado: pierde lo que iba contra ella y sigue a lo largo
+    const baja = tang(u, nrm(nu));
+    P.v.addScaledVector(baja, Math.max(0, -P.v.dot(baja)));
+    nu = avanza();
+    g1 = gr0(nu);
+  }
+  if (P.gnd && pared()) {
     P.v.multiplyScalar(0.2);
     g1 = g0;
   } else u = nu;

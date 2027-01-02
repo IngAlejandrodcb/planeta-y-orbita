@@ -74,8 +74,9 @@ for (const i of ['sens', 'inv', 'safe', 'hand', 'arc', 'dios', 'enem', 'graf'])
     cfg.left = $('hand').value == 'l';
     cfg.graf = $('graf').value;
     vk = '';
-    ratio = Math.min(devicePixelRatio || 1, calidad().pixeles);
+    ratio = nitidezIni();
     size();
+    olvidarRitmo();
     key = {};
     hd();
     pintarArmas();
@@ -129,7 +130,8 @@ addEventListener('keydown', ev => {
   };
   if (ev.code == 'Escape') return stop();
   if (!play) return;
-  if (!e.code || e.ctrlKey || e.metaKey) return;
+  // Windows manda Alt Gr (mirar alrededor en la cabina) como Ctrl + Alt
+  if (!e.code || (e.ctrlKey && !cabeza.libre) || e.metaKey) return;
   e.preventDefault();
   if (!e.repeat) act(e.code);
   key[e.code] = true;

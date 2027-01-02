@@ -7,7 +7,7 @@ const rehacer = (b, h) => {
   const r0 = BD[b].R,
     u = V(h[0], h[1], h[2]),
     ver = n => {
-      if (n.d.distanceTo(u) * r0 > n.size * 0.75 + h[3] * 1.7) return;
+      if (n.d.distanceTo(u) * r0 > n.size * 0.75 + h[3] * 2.5) return;
       if ((n.mesh || n.wait) && n.size / N < h[3] && !sucios.includes(n)) sucios.push(n);
       n.kids?.forEach(ver);
     };
@@ -29,6 +29,7 @@ const arrasar = (p, r) => {
     cells.delete(k);
   }
   vk = '';
+  claveH += '*'; // la hierba también se entera, aunque el número de cráteres ya no cambie por haber llegado al máximo
 };
 // Al llegar al máximo se borra el más pequeño, sin contar el que se acaba de abrir
 const masChico = l => l.reduce((m, h, i) => (i < l.length - 1 && h[3] < l[m][3] ? i : m), 0);

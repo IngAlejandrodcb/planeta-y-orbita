@@ -42,13 +42,8 @@ const fijar = (a, cono, max) => {
 };
 const TAM = [[3, 1.8], [3.6, 2], [0.3, 0.9], [1.4, 0.7], [1.2, 0.8], null, [0.6, 1]],
   golpes = new Map();
-const rayos = [...Array(16)].map(() => {
-  const m = new T.Mesh(cy(1, 1, 1, 6).translate(0, 0.5, 0), brilla('#ff5d4a', 5));
-  m.visible = false;
-  m.frustumCulled = false;
-  scene.add(m);
-  return { m, t: 9, a: V(), b: V(), g: 1 };
-});
+const rayos = [...Array(16)].map(() => ({ t: 9, a: V(), b: V(), g: 1 })),
+  rayasL = trazos(32, 'PAREJO');
 let espL = 0,
   espM = 0,
   espF = 0,
@@ -124,15 +119,10 @@ const laser = () => {
     if (Math.random() < 0.4) humo(fin, a.clase == 'pie' ? 0.6 : 2.5, 0.6, BD[act_].polvo);
   }
 };
-const mallaMisil = geo([
-    [cy(0.09, 0.09, 0.9, 8), W, 0, 0, 0, Math.PI / 2],
-    [new T.ConeGeometry(0.09, 0.28, 8), O, 0, 0, -0.59, -Math.PI / 2],
-    [bx(0.5, 0.03, 0.2), O, 0, 0, 0.36],
-    [bx(0.03, 0.5, 0.2), O, 0, 0, 0.36],
-  ]),
+const mallaMisil = geoMisil,
   misiles = [];
 const soltarMisil = (a, k, o, punto, lado = V()) => {
-  const m = new T.Mesh(mallaMisil, mat),
+  const m = new T.Mesh(mallaMisil, matMisil),
     nave = a.clase == 'nave';
   m.scale.setScalar((nave ? 3.2 : 1) * (k.radio < 10 && nave ? 0.6 : 1));
   m.frustumCulled = false;
@@ -152,7 +142,7 @@ const soltarMisil = (a, k, o, punto, lado = V()) => {
     h: 0,
     o,
     punto,
-    e: estela('#ff9a4a', 2.2, nave ? 0.7 : 0.1, nave ? 0.9 : 0.6),
+    e: estela('#ff9a4a', 4, nave ? 0.7 : 0.1, 0.14, nave ? 4.5 : 2.6, 0.6),
   });
 };
 // Sin enemigo fijado van al punto que marca la mira
@@ -223,7 +213,8 @@ const moverMisiles = dt => {
       explotar(p, k.radio, k.dano, k.radio >= 7, false, m.o?.v);
     } else {
       seguir(m.e, m.p, dt, m.base);
-      if ((m.h -= dt) <= 0) {
+      // Sin estela de humo (calidad baja), nubes sueltas
+      if (!m.e.humo && (m.h -= dt) <= 0) {
         m.h = 0.09;
         humo(m.p, m.k.radio * 0.07, 0.7, '#cfc8c2', m.base.clone().multiplyScalar(0.8));
       }
@@ -232,25 +223,43 @@ const moverMisiles = dt => {
 };
 const puedeDisparar = () => mode == 'pie' || (!S.land && !cru && !gus);
 // ---- Selección ----
-const elegida = () => cfg.arma,
+// La bomba del inventario nuclear se arma con su tecla; al elegir otra arma se guarda sola
+let armada = false;
+const elegida = () => (armada ? ARSENAL[0][0] : cfg.arma),
   esFinal = k => !!COMBATE.finales[k],
-  nombreArma = k => ARMAS.find(a => a[0] == k)[1];
+  nombreArma = k => [...ARMAS, ...ARSENAL].find(a => a[0] == k)[1];
 // Mientras se mantiene pulsado el disparo con esa arma elegida
 const sostiene = k => key[ACCION.fuego] && elegida() == k;
+const filaArma = ([k, n], a) => {
+  const c = teclasDe()[a][0];
+  return `<li class="${k == elegida() ? 'sel' : ''}">${n}<b>${/^(Numpad|Digit)\d$/.test(c || '') ? c.slice(-1) : c ? mayus(nombreTecla(c)) : ''}</b></li>`;
+};
 const pintarArmas = () => {
-  $('armas').innerHTML = ARMAS.map(([k, n], i) => {
-    const c = teclasDe()['arma' + (i + 1)][0];
-    return `<li class="${k == elegida() ? 'sel' : ''}">${n}<b>${/^(Numpad|Digit)\d$/.test(c || '') ? c.slice(-1) : c ? mayus(nombreTecla(c)) : ''}</b></li>`;
-  }).join('');
+  $('armas').innerHTML = ARMAS.map((a, i) => filaArma(a, 'arma' + (i + 1))).join('');
+  $('arsenal').classList.toggle('armada', armada);
+  $('arsl').innerHTML = filaArma(ARSENAL[0], 'bomba');
   $('tfue').textContent = nombreArma(elegida());
 };
 const elegir = k => {
   cfg.arma = k;
+  armada = false;
   espF = Math.min(espF, 0.1);
   guardarCfg();
   pintarArmas();
   toast(nombreArma(k) + ': {fuego}', 1.5);
   beep(620, 0.08);
+};
+const armarBomba = () => {
+  armada = !armada;
+  espF = Math.min(espF, 0.1);
+  pintarArmas();
+  toast(
+    armada
+      ? nombreArma(elegida()) + ' armada. Lanzar: {fuego}. Guardar: {bomba}'
+      : 'Bomba guardada. ' + nombreArma(elegida()) + ': {fuego}',
+    3,
+  );
+  beep(armada ? 330 : 520, 0.2);
 };
 // Dispara el arma elegida y devuelve cuánto falta para el siguiente disparo
 const disparar = () => {
@@ -302,15 +311,19 @@ modulo({
   dibujar(dt) {
     const ref = jugador().p;
     for (const r of rayos) {
-      r.t += dt;
-      r.m.visible = r.t < 0.07;
-      if (!r.m.visible) continue;
-      const d = r.b.clone().sub(r.a),
-        l = d.length();
-      r.m.position.copy(r.a).add(ref).sub(C);
-      r.m.quaternion.setFromUnitVectors(V(0, 1, 0), d.divideScalar(l));
-      r.m.scale.set(r.g, l, r.g);
+      if ((r.t += dt) >= 0.09) continue;
+      // Núcleo blanco y halo rojo que se apagan enseguida
+      const f = 1 - r.t / 0.09,
+        x = r.b.x + ref.x - C.x,
+        y = r.b.y + ref.y - C.y,
+        z = r.b.z + ref.z - C.z,
+        dx = r.a.x - r.b.x,
+        dy = r.a.y - r.b.y,
+        dz = r.a.z - r.b.z;
+      rayasL.pon(x, y, z, dx, dy, dz, r.g * 0.55, 12 * f, 6 * f, 5 * f);
+      rayasL.pon(x, y, z, dx, dy, dz, r.g * 2.6, 1.6 * f, 0.22 * f, 0.12 * f);
     }
+    rayasL.fin();
     for (const m of misiles) {
       m.m.position.subVectors(m.p, C);
       m.m.quaternion.setFromUnitVectors(V(0, 0, -1), m.v.clone().normalize());
@@ -325,7 +338,8 @@ modulo({
   accion(c) {
     const i = ARMAS.findIndex((_, i) => ACCION['arma' + (i + 1)] == c);
     if (i >= 0) elegir(ARMAS[i][0]);
-    if (c == ACCION.cambiar) elegir(ARMAS[(ARMAS.findIndex(a => a[0] == elegida()) + 1) % ARMAS.length][0]);
+    if (c == ACCION.bomba) armarBomba();
+    if (c == ACCION.cambiar) elegir(ARMAS[(ARMAS.findIndex(a => a[0] == cfg.arma) + 1) % ARMAS.length][0]);
     if (c != ACCION.fuego) return;
     if (puedeDisparar()) pedido = true;
     else toast(cru || gus ? 'No se puede disparar durante el viaje' : 'Despega para usar las armas de la nave');
@@ -333,5 +347,7 @@ modulo({
   reiniciar() {
     while (misiles.length) quitarMisil(0);
     golpes.clear();
+    armada = false;
+    pintarArmas();
   },
 });

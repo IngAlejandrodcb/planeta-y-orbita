@@ -162,7 +162,7 @@ const crearCaza = (tipo, pos, desde) => {
       hum: 0,
       giro: 0,
       cerca: false,
-      est: [estela(q.color, 1.4, 0.4, 1), estela(q.color, 1.4, 0.4, 1)],
+      est: [0, 1].map(() => estela(q.color, 1.6, 0.2, 0.3, 1.5, 1)),
     };
   if (d.pesado) ponerModo(d, 'crucero');
   if (tipo == 'kamikaze') ponerModo(d, 'suicida');
@@ -195,7 +195,7 @@ const caer = (d, g, empuje, vida) => {
     h: 0,
     vida,
     r: d.as ? 18 : 13,
-    e: estela('#ff8a3a', 2.4, 0.9, 1),
+    e: estela('#ff8a3a', 4, 1.1, 0.3, 5, 0.05),
   });
 };
 const derribo = (d, n, aliado) => {
@@ -302,7 +302,7 @@ const moverCaza = (d, dt, j, dist) => {
     if (!d.obj && delante > 50 && db < 500 && d.t > 1) {
       ponerModo(d, 'presa');
       d.sep = 260;
-      if (db < 260) barrido('sawtooth', 620, 90, 0.7, 0.09);
+      if (db < 260) ruidoPasada(d.p);
     } else if (!d.obj && d.t > d.dura) ponerModo(d, 'fuga');
   } else if (d.modo == 'presa') {
     const x = Math.sin(d.t * 1.25 + d.fase) * 120,
@@ -365,7 +365,7 @@ const moverCaza = (d, dt, j, dist) => {
   if (dist < 80 != d.cerca) {
     d.cerca = !d.cerca;
     if (d.cerca) {
-      barrido('sawtooth', 620, 90, 0.7, 0.09);
+      ruidoPasada(d.p);
       shake = Math.max(shake, 0.3);
     }
   }
@@ -434,7 +434,7 @@ const lanzarCohete = (p, vr) => {
         .add(azar3().multiplyScalar(90)),
       v: V(),
       t: 0,
-      e: estela('#ff3a5a', 2.5, 0.7, 1),
+      e: estela('#ff4a4a', 4, 0.7, 0.16, 3.5, 0.55),
     };
   m.scale.setScalar(4);
   m.frustumCulled = false;
@@ -538,6 +538,8 @@ const moverCaidos = dt => {
   }
 };
 // ---- Nave nodriza: se destruye por el puente o acabando con sus cuatro motores ----
+const geoFranjaN = bx(24.3, 0.25, 86),
+  geoCargaN = sp(4.2, 24, 16);
 const crearNodriza = () => {
   const j = jugador(),
     e = ejesJ(j),
@@ -545,8 +547,8 @@ const crearNodriza = () => {
     k = AIRE.nodriza;
   m.add(new T.Mesh(geoNodriza, matNodriza));
   const luces = new T.Mesh(geoLuces, brilla('#ffcf8a', 2.6)),
-    franja = new T.Mesh(bx(24.3, 0.25, 86), brilla('#ff3a1a', 2.2)),
-    carga = new T.Mesh(sp(4.2, 24, 16), brilla('#ff5a3a', 7));
+    franja = new T.Mesh(geoFranjaN, brilla('#ff3a1a', 2.2)),
+    carga = new T.Mesh(geoCargaN, brilla('#ff5a3a', 7));
   franja.position.y = 4.6;
   carga.position.copy(BOCA_N);
   carga.scale.setScalar(0.001);
@@ -761,7 +763,9 @@ const alarmas = (dt, j) => {
       : canon
         ? `¡Cañón principal! Esquiva en ${nf(Math.max(0, nodriza.canon), 1)} s`
         : cerca < 1100
-          ? '¡Misil! Doble toque a {izquierda}'
+          ? esTactil()
+            ? '¡Misil! Toca {esquivar}'
+            : '¡Misil! Doble toque a {izquierda}'
           : detras
             ? '¡En tu cola! Esquiva o frena: {frenar}'
             : '';
@@ -773,8 +777,6 @@ const alarmas = (dt, j) => {
     beep(1400, 0.05);
   }
 };
-// Vapor en las puntas de las alas al virar fuerte
-const vapor = [null, null];
 const moverAire = (dt, j) => {
   rachaT = Math.max(0, rachaT - dt);
   moverCaidos(dt);
@@ -790,12 +792,6 @@ const moverAire = (dt, j) => {
   alarmas(dt, j);
   moverCohetes(dt, j);
   moverNodriza(dt, j);
-  const vira = !S.land && !cru && !libre && S.v.length() > 90 && S.v.length() < 2500 && Math.hypot(S.st.x, S.st.y) > 0.45;
-  [6.6, -6.6].forEach((x, i) => {
-    if (!vira) return (vapor[i] = null);
-    vapor[i] ||= estela('#dfeeff', 0.5, 0.16, 0.7);
-    seguir(vapor[i], S.p.clone().add(V(x, 0, 2.5).applyQuaternion(S.q)), dt, j.v);
-  });
 };
 modulo({
   dibujar(dt) {

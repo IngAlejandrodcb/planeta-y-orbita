@@ -1,5 +1,14 @@
 :root {
   color-scheme: dark;
+  /* Colores de la interfaz: trazos del visor, avisos y fondos de las casillas */
+  --visor: #c6ffe2;
+  --acento: #ff6a3d;
+  --ambar: #ffc84a;
+  --rojo: #ff4a3a;
+  --cian: #4fd0ff;
+  --fondo: #060b11b8;
+  --linea: #c6ffe238;
+  --halo: 0 0 2px #000, 0 0 5px #000b, 0 1px 2px #000a;
 }
 * {
   box-sizing: border-box;
@@ -47,59 +56,105 @@ button {
   outline-offset: 2px;
 }
 .pri {
-  background: #ff6a3d;
+  background: var(--acento);
   color: #1b0700;
 }
 #obj {
   position: fixed;
   top: 14px;
   left: 16px;
-  right: 120px;
-  font-size: 18px;
+  max-width: min(440px, calc(100% - 136px));
+  padding-left: 12px;
+  border-left: 2px solid var(--acento);
+  font-size: 16px;
+  line-height: 1.3;
   font-weight: 600;
-  text-shadow: 0 1px 4px #000c;
+  text-shadow: var(--halo);
   pointer-events: none;
+}
+#obj:empty {
+  display: none;
 }
 #pau {
   position: fixed;
   top: 12px;
   right: 16px;
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  background: var(--fondo);
+  box-shadow: inset 0 0 0 1px var(--linea);
 }
 #hud {
   position: fixed;
   left: 16px;
   bottom: 14px;
+  max-width: calc(100% - 32px);
   pointer-events: none;
-  text-shadow: 0 1px 4px #000c;
+  text-shadow: var(--halo);
 }
 #alt {
-  font-size: 38px;
+  font-size: 34px;
   line-height: 1;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  color: var(--visor);
 }
 #hud dl {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
-  margin: 6px 0 0;
+  gap: 8px 22px;
+  margin: 8px 0 0;
+}
+#hud dl div {
+  position: relative;
+  padding-bottom: 5px;
+}
+/* Barra fina de los valores en porcentaje */
+#hud .ba {
+  min-width: 52px;
+}
+#hud .ba::before,
+#hud .ba::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: #0008;
+}
+#hud .ba::after {
+  width: var(--v);
+  background: var(--visor);
+}
+#hud .mal::after {
+  background: var(--rojo);
+}
+#hud .mal dd {
+  color: #ff9a8c;
 }
 dt {
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.25;
+  color: #d6ffeaea;
 }
 dd {
   margin: 0;
+  font-size: 15px;
+  line-height: 1.25;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 #tip {
   position: fixed;
   left: 50%;
-  top: 72px;
+  top: 76px;
   transform: translateX(-50%);
-  background: #070b12d9;
-  padding: 8px 16px;
-  border-radius: 6px;
+  background: var(--fondo);
+  box-shadow: inset 0 0 0 1px var(--linea);
+  padding: 7px 16px;
+  border-radius: 3px;
   font-weight: 600;
   text-align: center;
   pointer-events: none;
@@ -113,21 +168,23 @@ dd {
   left: 0;
   top: 0;
   pointer-events: none;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  text-shadow: 0 1px 3px #000;
+  font-variant-numeric: tabular-nums;
+  text-shadow: var(--halo);
   white-space: nowrap;
   padding-left: 14px;
 }
 .mk::before {
   content: '';
   position: absolute;
-  left: -5px;
-  top: 5px;
-  width: 10px;
-  height: 10px;
+  left: -4.5px;
+  top: calc(4.5px - var(--dy, 0px)); /* el rombo no se mueve aunque el texto se aparte */
+  width: 9px;
+  height: 9px;
   transform: rotate(45deg);
-  background: #ff6a3d;
+  background: var(--acento);
+  box-shadow: 0 0 0 1.5px #0006;
 }
 #m0::before,
 .w::before {
@@ -137,14 +194,31 @@ dd {
   border-radius: 50%;
 }
 .w.sel::before {
-  background: #4fd0ff;
+  background: var(--cian);
 }
 .mk.r {
   padding: 0 14px 0 0;
 }
 .mk.r::before {
   left: auto;
-  right: -5px;
+  right: -4.5px;
+}
+/* Hilo que une el rombo con su texto apartado */
+.mk.lejos::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(9px - max(0px, var(--dy)));
+  width: 11px;
+  height: max(var(--dy), -1 * var(--dy));
+  border-left: 1px solid;
+  opacity: 0.55;
+}
+.mk.r.lejos::after {
+  left: auto;
+  right: 0;
+  border-left: 0;
+  border-right: 1px solid;
 }
 .w {
   opacity: 0.8;
@@ -159,6 +233,17 @@ dd {
   opacity: 0;
   background: radial-gradient(#0000 25%, #000 95%);
 }
+/* Visión de túnel con mucha carga: se cierra al escalar */
+#tunel {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(closest-side, #0c0e1200 38%, #0a0b0eb0 72%, #050608 100%);
+}
+#tunel[hidden] {
+  display: none;
+}
 #ox {
   width: 190px;
   margin-bottom: 10px;
@@ -168,8 +253,8 @@ dd {
   display: none;
 }
 #ox div {
-  height: 9px;
-  border-radius: 5px;
+  height: 4px;
+  border-radius: 2px;
   background: #0009;
   overflow: hidden;
   margin-top: 3px;
@@ -195,34 +280,86 @@ dd {
   height: 100%;
   pointer-events: none;
   fill: none;
-  stroke: #fff;
-  stroke-width: 1.6;
+  stroke: var(--visor);
+  stroke-width: 1.4;
   filter: none;
 }
+/* Sombra de cada trazo, para leerlo sobre cualquier fondo */
+#fly .so {
+  stroke: #04100a70;
+  stroke-width: 3.6;
+}
+#fly text {
+  fill: var(--visor);
+  stroke: #04100a90;
+  stroke-width: 2.6;
+  paint-order: stroke;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#fly .aro_ {
+  opacity: 0.55;
+}
 #hor {
-  opacity: 0.45;
+  opacity: 0.8;
 }
 #vec {
-  stroke: #4fd0ff;
-  stroke-width: 2;
+  stroke: #6dffb4;
+  stroke-width: 1.8;
+}
+/* Cintas de velocidad, altitud y rumbo */
+#cintas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#cintas[hidden] {
+  display: none;
+}
+#cintas canvas {
+  position: absolute;
+  inset: auto;
+}
+#cintas #cinV {
+  right: calc(50% + min(300px, 27vw));
+  top: calc(50% - 128px);
+}
+#cintas #cinA {
+  left: calc(50% + min(300px, 27vw));
+  top: calc(50% - 128px);
+}
+#cintas #cinR {
+  left: calc(50% - 200px);
+  top: 12px;
+}
+/* En vuelo, el objetivo deja sitio a la cinta de rumbo */
+.con-cintas #obj {
+  max-width: min(440px, calc(50% - 232px));
+}
+.con-cintas #alt {
+  display: none;
 }
 .f {
-  fill: #ff6a3d;
+  fill: var(--acento);
   stroke: none;
 }
 #stk {
-  stroke: #ff6a3d;
+  stroke: var(--acento);
 }
 #warn {
   position: fixed;
   left: 50%;
-  top: 32%;
+  top: 30%;
   transform: translateX(-50%);
-  background: #d6281e;
-  padding: 6px 16px;
-  border-radius: 6px;
+  background: #b81a12e6;
+  box-shadow:
+    inset 0 0 0 1px #ffb0a4,
+    0 0 22px #ff2a1a80;
+  padding: 5px 16px;
+  border-radius: 3px;
   font-weight: 600;
-  font-size: 18px;
+  font-size: 17px;
   white-space: nowrap;
   pointer-events: none;
 }
@@ -327,7 +464,30 @@ h2 {
   top: 64px;
 }
 .touch #tip {
-  top: 205px;
+  top: 200px;
+}
+/* En el móvil los avisos van en columna a la izquierda, libres de los botones */
+.touch #alarma,
+.touch #warn {
+  left: 12px;
+  transform: none;
+  max-width: 168px;
+  font-size: 14px;
+  line-height: 1.25;
+  white-space: normal;
+}
+.touch #alarma {
+  top: 286px;
+}
+.touch #warn {
+  top: 338px;
+}
+.touch #alt {
+  font-size: 26px;
+}
+.touch #hud dl {
+  gap: 4px 16px;
+  margin-top: 5px;
 }
 #tc {
   display: none;
@@ -345,8 +505,8 @@ h2 {
   width: 130px;
   height: 130px;
   border-radius: 50%;
-  background: #0a101a88;
-  border: 2px solid #fff8;
+  background: #0a101a66;
+  border: 1.5px solid #fff8;
   touch-action: none;
 }
 #j i {
@@ -373,6 +533,14 @@ body.pie #tb .v {
   min-height: 50px;
   padding: 0 12px;
   touch-action: none;
+}
+#tb button:not(.pri) {
+  background: #0a101a8c;
+  box-shadow: inset 0 0 0 1px #ffffff38;
+  text-shadow: var(--halo);
+}
+#tb button:active {
+  background: #c6ffe266;
 }
 /* Minerales y taller */
 #m3::before {
@@ -472,20 +640,24 @@ body:not(.pie) #tb .p {
   position: fixed;
   left: 50%;
   top: 50%;
-  width: 22px;
-  height: 22px;
-  margin: -11px;
+  width: 26px;
+  height: 26px;
+  margin: -13px;
   pointer-events: none;
-  border: 2px solid #fffc;
-  border-radius: 50%;
-  box-shadow: 0 0 3px #000a;
+  /* Cuatro marcas finas y un punto */
+  background:
+    linear-gradient(#fff, #fff) 50% 0 / 1.5px 8px no-repeat,
+    linear-gradient(#fff, #fff) 50% 100% / 1.5px 8px no-repeat,
+    linear-gradient(#fff, #fff) 0 50% / 8px 1.5px no-repeat,
+    linear-gradient(#fff, #fff) 100% 50% / 8px 1.5px no-repeat;
+  filter: drop-shadow(0 0 1px #000c);
 }
 #mira::after {
   content: '';
   position: absolute;
-  inset: 7px;
+  inset: 11.5px;
   border-radius: 50%;
-  background: #ff4a33;
+  background: var(--rojo);
 }
 #mira[hidden] {
   display: none;
@@ -515,32 +687,203 @@ body:not(.pie) #tb .p {
 #armas {
   position: fixed;
   right: 16px;
-  bottom: 84px;
+  bottom: 16px;
+  width: 168px;
   margin: 0;
   padding: 0;
   list-style: none;
   font-size: 13px;
-  line-height: 18px;
-  text-align: right;
-  text-shadow: 0 1px 3px #000c;
+  line-height: 22px;
+  text-shadow: var(--halo);
   pointer-events: none;
 }
-#armas li {
-  padding: 0 6px;
-  border-right: 3px solid #0000;
-  opacity: 0.7;
+/* Fondo que se desvanece: sin él no se leen sobre nieve o nubes */
+body:not(.touch) #hud dl {
+  margin-left: -8px;
+  padding: 5px 44px 3px 8px;
+  border-radius: 6px;
+  background: linear-gradient(270deg, #0a101a00, #0a101a85 90px);
 }
-#armas b {
-  display: inline-block;
+body:not(.touch) #armas {
+  border-radius: 6px 0 0 6px;
+  background: linear-gradient(90deg, #0a101a00, #0a101a85 70px);
+}
+#armas li,
+#arsl li {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+#armas li {
+  padding: 1px 6px 1px 0;
+  border-right: 2px solid var(--linea);
+  color: #e6fff3e0;
+}
+/* La tecla de cada arma, en su casilla */
+#armas b,
+#arsl b {
+  flex: none;
   min-width: 18px;
-  margin-left: 6px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #c6ffe259;
+  background: #04100a80;
+  font-size: 11px;
+  line-height: 17px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#armas b:empty,
+#arsl b:empty {
+  display: none;
 }
 #armas .sel {
-  border-color: #ff6a3d;
-  opacity: 1;
-  font-weight: 700;
+  border-color: var(--acento);
+  color: #fff;
+  font-weight: 600;
+  background: linear-gradient(90deg, #0000 10%, #ff6a3d4d);
+}
+#armas .sel b {
+  background: var(--acento);
+  box-shadow: none;
+  color: #1b0700;
 }
 .touch #armas {
+  display: none;
+}
+/* Inventario nuclear: caja aparte con franjas de peligro, trébol de radiación y un interruptor con tapa que se levanta al armarla */
+#arsenal {
+  --luz: var(--ambar);
+  position: fixed;
+  right: 16px;
+  bottom: 176px;
+  width: 218px;
+  padding: 11px 10px 10px 62px;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(-45deg, #e9b400 0 7px, #14120c 7px 14px) 0 0 / 100% 4px no-repeat,
+    repeating-linear-gradient(-45deg, #e9b400 0 7px, #14120c 7px 14px) 0 100% / 100% 4px no-repeat,
+    linear-gradient(#0c0f13e0, #07090ce0);
+  box-shadow:
+    inset 0 0 0 1px #ffc84a59,
+    0 2px 10px #0007;
+  font-size: 13px;
+  line-height: 18px;
+  pointer-events: none;
+}
+/* Botón con el trébol */
+#arsenal::before {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin-top: -20px;
+  border-radius: 50%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cpath fill='%2317140a' d='M7 12.1 21.5 37.2A43 43 0 0 1-21.5 37.2L-7 12.1A14 14 0 0 0 7 12.1ZM-14 0H-43A43 43 0 0 1-21.5-37.2L-7-12.1A14 14 0 0 0-14 0ZM7-12.1 21.5-37.2A43 43 0 0 1 43 0H14A14 14 0 0 0 7-12.1Z'/%3E%3Ccircle r='9' fill='%2317140a'/%3E%3C/svg%3E")
+      50% / 84% no-repeat,
+    radial-gradient(circle at 35% 28%, #ffe27a, #e9b400 60%, #a87c00);
+  box-shadow:
+    0 0 0 2px #17140a,
+    0 0 0 3px #8a6f1e;
+}
+#arsenal span {
+  display: block;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--ambar);
+}
+/* Tapa de seguridad de plástico rojo, con su bisagra arriba */
+#arsenal span::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 6px;
+  top: 50%;
+  width: 50px;
+  height: 50px;
+  margin-top: -26px;
+  border-radius: 5px 5px 8px 8px;
+  background:
+    linear-gradient(#3a0c08, #3a0c08) 0 0 / 100% 5px no-repeat,
+    linear-gradient(115deg, #ffffff38 0 18%, #fff0 19% 46%, #ffffff1f 47% 54%, #fff0 55%),
+    #d4231aa6;
+  box-shadow:
+    inset 0 0 0 1px #ff8a7c99,
+    0 2px 5px #0009;
+  transform-origin: 50% 0;
+  transition:
+    transform 0.28s ease-out,
+    opacity 0.28s;
+}
+#arsl {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+#arsl li {
+  justify-content: space-between;
+}
+#arsenal::after {
+  content: 'Con el seguro puesto';
+  display: block;
+  font-size: 11px;
+  line-height: 14px;
+  color: #b7c4bd;
+}
+#arsenal.armada {
+  --luz: var(--rojo);
+  box-shadow:
+    inset 0 0 0 1px var(--rojo),
+    0 0 20px #ff3a2a73;
+  animation: armada 0.9s ease-in-out infinite alternate;
+}
+#arsenal.armada span::before {
+  transform: perspective(160px) rotateX(104deg);
+  opacity: 0.85;
+}
+#arsenal.armada::before {
+  box-shadow:
+    0 0 0 2px #17140a,
+    0 0 0 3px #ff5a45,
+    0 0 16px 3px #ffb02a;
+}
+#arsenal.armada::after {
+  content: 'ARMADA';
+  color: #ff8a7c;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+#arsenal.armada #arsl b {
+  background: var(--rojo);
+  box-shadow: none;
+}
+@keyframes armada {
+  to {
+    box-shadow:
+      inset 0 0 0 1px #ff9a8c,
+      0 0 30px #ff3a2ab3;
+  }
+}
+/* En el móvil solo aparece cuando está armada: el botón Bomba hace de interruptor */
+.touch #arsenal {
+  display: none;
+}
+.touch #arsenal.armada {
+  display: block;
+  right: auto;
+  left: 12px;
+  bottom: 212px;
+  width: 168px;
+}
+.touch #arsl b {
   display: none;
 }
 #fija {
@@ -556,50 +899,50 @@ body:not(.pie) #tb .p {
   content: '';
   position: absolute;
   inset: 0;
-  border: 2px solid #ffb35c;
-  border-radius: 6px;
-  clip-path: polygon(0 0, 30% 0, 30% 100%, 70% 100%, 70% 0, 100% 0, 100% 100%, 0 100%);
+  border: 1.6px solid var(--ambar);
+  clip-path: polygon(0 0, 26% 0, 26% 100%, 74% 100%, 74% 0, 100% 0, 100% 100%, 0 100%);
+  filter: drop-shadow(0 0 1px #000);
 }
 /* Vida del enemigo fijado */
 #fija div {
   position: absolute;
-  top: 52px;
+  top: 51px;
   left: 0;
   width: 46px;
-  height: 5px;
+  height: 3px;
   background: #0009;
-  border-radius: 2px;
 }
 #fijv {
   display: block;
   height: 100%;
-  background: #ffb35c;
-  border-radius: 2px;
+  background: var(--ambar);
 }
 #alarma {
   position: fixed;
   left: 50%;
-  top: max(23%, 138px);
+  top: max(22%, 132px);
   transform: translateX(-50%);
-  background: #d6281e;
+  background: #b81a12e6;
+  box-shadow: inset 0 0 0 1px #ffb0a4;
   padding: 3px 12px;
-  border-radius: 6px;
+  border-radius: 3px;
   font-weight: 600;
-  font-size: 16px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;
 }
 #radio {
   position: fixed;
-  left: 16px;
-  top: 44px;
+  left: 30px;
+  top: 46px;
   max-width: min(420px, calc(100% - 220px));
-  font-size: 16px;
-  text-shadow: 0 1px 3px #000;
+  font-size: 15px;
+  text-shadow: var(--halo);
   pointer-events: none;
 }
 #radio b {
-  color: #7cc4ff;
+  color: #8fd0ff;
   margin-right: 6px;
 }
 #alarma[hidden],
@@ -613,7 +956,7 @@ body:not(.pie) #tb .p {
   stroke-width: 3;
 }
 #mira.toc {
-  border-color: #ff5a3c;
+  transform: rotate(45deg) scale(1.15);
 }
 .touch #tb {
   grid-template-columns: repeat(3, 1fr);
@@ -650,6 +993,15 @@ body:not(.pie) #tb .p {
   }
   .touch #tip {
     max-width: 180px;
+  }
+}
+/* Móvil vertical no muy alto: los botones de vuelo no llegan a la mira */
+@media (max-width: 500px) and (max-height: 800px) {
+  .touch:not(.pie) #tb {
+    gap: 5px;
+  }
+  .touch:not(.pie) #tb button {
+    min-height: 38px;
   }
 }
 #mapa,
@@ -835,19 +1187,19 @@ body:not(.pie) #tb .p {
 #furia {
   position: fixed;
   left: 50%;
-  bottom: 84px;
+  bottom: 22px;
   width: 200px;
   margin-left: -100px;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   text-align: center;
-  text-shadow: 0 1px 3px #000;
+  text-shadow: var(--halo);
   pointer-events: none;
 }
 #furia div {
-  height: 7px;
+  height: 4px;
   background: #0009;
-  border-radius: 4px;
+  border-radius: 2px;
   overflow: hidden;
 }
 #furiab {
@@ -888,4 +1240,96 @@ body:not(.pie) #tb .p {
 }
 .touch #combo {
   top: 46%;
+}
+/* En la cabina, los instrumentos sustituyen a los datos de la pantalla. En un móvil en vertical se quedan, porque los botones tapan el tablero */
+.en-cabina :is(#fly, #cintas),
+.en-cabina:not(.touch) #warn,
+.envisor #fija {
+  display: none !important;
+}
+.en-cabina:not(.touch) :is(#hud, #mini, #armas, #arsenal, #furia) {
+  display: none;
+}
+@media (orientation: landscape) {
+  .en-cabina.touch #hud {
+    display: none;
+  }
+}
+/* Ventanas medianas: cintas más pequeñas, por encima del inventario nuclear */
+@media (max-width: 1180px), (max-height: 660px) {
+  .con-cintas #radio {
+    padding: 2px 8px;
+    margin: 0 0 0 -8px;
+    border-radius: 5px;
+    background: #0a101ab0; /* pasa por encima de la cinta de velocidad */
+    z-index: 1;
+  }
+  #cintas #cinV,
+  #cintas #cinA {
+    top: calc(50% - 200px);
+    transform: scale(0.82);
+    transform-origin: 100% 0;
+  }
+  #cintas #cinV {
+    right: calc(50% + min(300px, 24vw));
+  }
+  #cintas #cinA {
+    left: calc(50% + min(300px, 24vw));
+    transform-origin: 0 0;
+  }
+  #furia {
+    bottom: 70px;
+  }
+}
+/* Pantallas bajas: se junta la columna de la derecha */
+@media (max-height: 560px) {
+  #mini {
+    inset: 60px 16px auto auto;
+    width: 112px;
+    height: 112px;
+  }
+  #armas {
+    line-height: 17px;
+    bottom: 10px;
+  }
+  #armas li {
+    padding-block: 0;
+  }
+  #arsenal {
+    bottom: 126px;
+    padding-block: 8px;
+  }
+}
+/* Móvil apaisado: el centro queda libre y cada cosa en su hueco entre el mando y los botones */
+@media (max-height: 480px) {
+  .touch #mini {
+    inset: 8px 116px auto auto;
+    width: 76px;
+    height: 76px;
+  }
+  .touch #hud {
+    max-width: calc(100% - 330px);
+  }
+  .touch #tip {
+    top: 46px;
+    left: 42%;
+    max-width: 320px;
+    font-size: 14px;
+  }
+  .touch #alarma,
+  .touch #warn {
+    left: 168px;
+    max-width: none;
+    white-space: nowrap;
+  }
+  .touch #alarma {
+    top: 166px;
+  }
+  .touch #warn {
+    top: 196px;
+  }
+  .touch #arsenal.armada {
+    left: 168px;
+    bottom: 14px;
+  }
 }

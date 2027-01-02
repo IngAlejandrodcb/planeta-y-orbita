@@ -20,10 +20,14 @@ const mayus = t => t[0].toUpperCase() + t.slice(1),
   nombreVarias = l => {
     const c = l.map(a => teclasDe()[a][0]);
     if (c.length == 4 && c.every(x => x?.startsWith('Arrow'))) return 'flechas';
-    return c.map(nombreTecla).join(c.every(x => /^Key/.test(x)) && c.length > 2 ? ' ' : ' / ');
+    return c
+      .map(nombreTecla)
+      .join(c.every(x => /^Key/.test(x)) && c.length > 2 ? ' ' : ' / ')
+      .replace(/ del teclado numérico(?= \/)/g, '');
   },
   nombreAccion = k => {
-    if (esTactil()) return TACTIL[k];
+    // El botón de fuego lleva el nombre del arma elegida
+    if (esTactil()) return /^fuego$/i.test(k) ? 'toca ' + nombreArma(elegida()) : TACTIL[k];
     if (k == 'pulsa' || k == 'Pulsa') return k;
     if (k == 'mover') return nombreVarias(['avanzar', 'izquierda', 'atras', 'derecha']).replace(/^flechas$/, 'las flechas');
     if (k == 'acelerar' || k == 'Acelerar')

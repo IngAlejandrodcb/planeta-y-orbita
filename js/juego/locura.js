@@ -6,15 +6,22 @@ const LOCO = COMBATE.locura,
   saltos = []; // descargas pendientes: { a desde, v, d enemigo, t }
 let golpeo = 0; // sacudida de color de la imagen final
 // ---- Rayos eléctricos ----
-const SEG = 9,
+const SEG = 20,
   MAXR = 26,
-  arcos = [...Array(MAXR)].map(() => ({ t: 9, dur: 1, a: V(), b: V(), v: V(), g: 1, q: [], h: 0, c: new T.Color() })),
-  mallaR = new T.InstancedMesh(cy(1, 1, 1, 4).translate(0, 0.5, 0), fm('#fff'), SEG * MAXR);
-mallaR.frustumCulled = false;
-mallaR.material.opacity = 1;
-mallaR.count = 0;
-mallaR.setColorAt(0, new T.Color('#fff'));
-scene.add(mallaR);
+  arcos = [...Array(MAXR)].map(() => ({
+    t: 9,
+    dur: 1,
+    a: V(),
+    b: V(),
+    v: V(),
+    g: 1,
+    q: [...Array(SEG + 1)].map(V), // cuánto se aparta cada quiebro de la línea recta
+    h: 0,
+    c: new T.Color(),
+  })),
+  rayasA = trazos(SEG * MAXR * 2, 'PAREJO'),
+  pA = V(),
+  pB = V();
 let iA = 0;
 const arco = (a, b, v, g = 0.5, dur = 0.28, color = '#5aa8ff') => {
   const r = arcos[iA++ % MAXR];
@@ -22,7 +29,7 @@ const arco = (a, b, v, g = 0.5, dur = 0.28, color = '#5aa8ff') => {
   r.a.copy(a);
   r.b.copy(b);
   r.v.copy(v || V());
-  r.c.set(color).multiplyScalar(7);
+  r.c.set(color).multiplyScalar(6);
 };
 // ---- Textos que saltan donde cae cada enemigo ----
 const pums = [...Array(10)].map(() => {
@@ -84,11 +91,11 @@ const chispazo = d => {
   o.herir(LOCO.rayo.furia);
 };
 const GRITOS = { 3: '¡TRIPLE!', 5: '¡MASACRE!', 8: '¡IMPARABLE!', 12: '¡LOCURA TOTAL!', 18: '¡LEYENDA DEL AIRE!' };
-// Cada derribo del jugador: fuegos de colores, descarga al siguiente enemigo, puntos y barra de furia
+// Cada derribo del jugador: lluvia de metal al rojo, descarga al siguiente enemigo, puntos y barra de furia
 const celebrar = (d, g, x) => {
   const grande = d.pesado || d.as;
   pum(d.p, d.v, '+' + g + (x > 1 ? '  ×' + x : ''), grande || x >= 5);
-  for (const c of grande ? ['#ff3a6a', '#ffd23a', '#3ad0ff'] : [una(['#ff3a6a', '#ffd23a', '#3ad0ff', '#8aff5a'])])
+  for (const c of grande ? ['#fff0d0', '#ffb35c', '#ff7a2a'] : [una(['#ffd9a0', '#ffb35c', '#ff8a3a'])])
     esquirlas(d.p, calm ? 4 : 18, grande ? 90 : 60, 0.7, c, d.v);
   golpeo = Math.max(golpeo, grande ? 0.9 : 0.45);
   shake = Math.max(shake, grande ? 0.6 : 0.25);
@@ -184,11 +191,7 @@ modulo({
     }
   },
   dibujar(dt) {
-    const d = play ? dt : 0,
-      m4 = new T.Matrix4(),
-      y = V(0, 1, 0),
-      giro = new T.Quaternion();
-    let n = 0;
+    const d = play ? dt : 0;
     for (const r of arcos) {
       if ((r.t += d) >= r.dur) continue;
       r.a.addScaledVector(r.v, d);
@@ -197,25 +200,33 @@ modulo({
       // Cambia de forma varias veces mientras dura
       if ((r.h -= d) <= 0) {
         r.h = 0.05;
-        r.q = [...Array(SEG + 1)].map((_, i) => azar3().multiplyScalar(i % SEG ? l * 0.13 : 0));
+        r.q.forEach((q, i) => {
+          // Quiebros grandes cada cinco tramos y pequeños en medio
+          const k = i % SEG ? l * (i % 5 ? 0.035 : 0.14) : 0;
+          q.set((Math.random() - 0.5) * k, (Math.random() - 0.5) * k, (Math.random() - 0.5) * k);
+        });
+        r.q.forEach((q, i) => {
+          const j = i - (i % 5);
+          if (i % 5) q.addScaledVector(r.q[j], 1 - (i % 5) / 5).addScaledVector(r.q[j + 5], (i % 5) / 5);
+        });
       }
-      const pt = i =>
-        r.a
-          .clone()
-          .lerp(r.b, i / SEG)
+      const f = (1 - r.t / r.dur) * (0.55 + 0.45 * Math.random()),
+        { r: R_, g: G_, b: B_ } = r.c;
+      pA.copy(r.a).sub(C);
+      for (let i = 1; i <= SEG; i++) {
+        pB.lerpVectors(r.a, r.b, i / SEG)
           .add(r.q[i])
           .sub(C);
-      for (let i = 0; i < SEG; i++) {
-        const a = pt(i),
-          v = pt(i + 1).sub(a),
-          s = v.length() || 1,
-          g = Math.max(r.g, a.length() * 0.0016) * (1 - r.t / r.dur);
-        mallaR.setMatrixAt(n, m4.compose(a, giro.setFromUnitVectors(y, v.divideScalar(s)), V(g, s, g)));
-        mallaR.setColorAt(n++, r.c);
+        const x = pA.x - pB.x,
+          y = pA.y - pB.y,
+          z = pA.z - pB.z;
+        // Núcleo blanco y halo azul
+        rayasA.pon(pB.x, pB.y, pB.z, x, y, z, r.g * 0.35, f * 9, f * 9.5, f * 11);
+        rayasA.pon(pB.x, pB.y, pB.z, x, y, z, r.g * 3.2, f * R_ * 0.22, f * G_ * 0.22, f * B_ * 0.22);
+        pA.copy(pB);
       }
     }
-    mallaR.count = n;
-    if (n) mallaR.instanceMatrix.needsUpdate = mallaR.instanceColor.needsUpdate = true;
+    rayasA.fin();
     for (const q of pums) {
       q.t += d;
       q.p.addScaledVector(q.v, d);
