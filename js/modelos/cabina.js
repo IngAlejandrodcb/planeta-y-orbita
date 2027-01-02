@@ -1925,7 +1925,7 @@ vec2 q=vec2(atan(vC.x,vC.y+.5)*.55,vC.z);vec4 a=texture2D(aran,q*2.3),b=tomas>0?
 vec3 tx=normalize(cross(n,vec3(0,0,1))),ty=cross(n,tx),d=solC-v;float l=length(d);vec2 e=vec2(dot(d,tx),dot(d,ty));e/=max(length(e),1e-4);
 float ca=atan(a.g*2.-1.,a.r*2.-1.)*.5,cb=atan(b.g*2.-1.,b.r*2.-1.)*.5,da=dot(e,vec2(cos(ca),-sin(ca))),db=dot(e,vec2(sin(cb),-cos(cb)));
 float ra=a.b*a.b*exp(-da*da*26.)+b.b*b.b*exp(-db*db*26.)*.7,cerca=exp(-l*2.6)+.008;
-float po=(a.a+b.a*.7)*(.016+.5*exp(-l*3.2)),velo=.012*exp(-l*1.7)+.05*exp(-l*9.);
+float po=(a.a+b.a*.7)*(.01+.26*exp(-l*3.2)),velo=.012*exp(-l*1.7)+.05*exp(-l*9.);
 vec3 c=solI*texture(nube,vec2(.5)).r*(ra*cerca*.42+po*.11+velo*.35),r=reflect(v,n);
 c+=F*rebote*.35;if(tomas>0)c+=F*(vec3(0)${PANT.map((p, i) => `+pan(r,${gl3(p.p)},${gl3(p.n)},${gl3(p.x)},${gl3(p.y)},brilloP[${i}])*noche.z*.7`).join('')});
 if(noche.w>.01){float f=.5+.5*sin(vC.x*31.+tm*17.)*sin(vC.y*27.-tm*23.);c+=vec3(3.4,.9,.22)*noche.w*pow(clamp(1.-(vC.y+.17)/.62,0.,1.),1.6)*(.55+.45*f)*smoothstep(-.2,-.9,vC.z);}
@@ -2187,7 +2187,10 @@ gl_FragColor=vec4(c,.05+.1*F+(a.a+b.a)*.03);}`,
     const s = UC.solC.value,
       entra = Math.max(0, Math.min(1, (s.y + 0.25) * 1.6)) * dl.intensity;
     UC.rebote.value.set(dl.color.r, dl.color.g, dl.color.b).multiplyScalar(entra * 0.11);
-    cristalM.uniforms.solI.value.set(dl.color.r, dl.color.g, dl.color.b).multiplyScalar(dl.intensity * 1.5);
+    cristalM.uniforms.solI.value.set(dl.color.r, dl.color.g, dl.color.b).multiplyScalar(
+      // Con el cielo negro el ojo se abre más, y el polvo del cristal parecería nieve
+      dl.intensity * (0.5 + Math.min(1, BD[act_].air * Math.exp((R - C.length()) / 8500))),
+    );
     const lado = e.sombras >= 4096 ? 2048 : e.sombras >= 2048 ? 1024 : e.sombras ? 512 : 0,
       hay = lado && dl.intensity > 0.01 && s.y > -0.75;
     UC.tomas.value = hay ? (lado > 1024 ? 9 : lado > 512 ? 4 : 1) : 0;

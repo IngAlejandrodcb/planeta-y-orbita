@@ -1264,7 +1264,7 @@ const plants = (p, h) => {
   if (obra.pend.length) {
     const t0 = performance.now(),
       // Recién llegado se hace más deprisa
-      tope = plantas.length ? 2.5 : 14;
+      tope = plantas.length ? 2.5 : 8;
     while (obra.pend.length && performance.now() - t0 < tope)
       for (let g = 0; g < 8 && obra.pend.length; g++) {
         const [x, y] = obra.pend.pop();

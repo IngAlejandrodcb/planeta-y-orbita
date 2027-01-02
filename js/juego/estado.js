@@ -155,7 +155,6 @@ const setBody = (b, move) => {
     cells.clear();
     vk = '';
     for (const k of ['R', 'ar', 'bR', 'wat']) U[k].value = tms[b].uniforms[k].value;
-    U.cl.value = BD[b].cl;
   }
   if (BD[dest].sis != BD[b].sis || (dest == b && !cru)) dest = otroMundo(b);
   beacon = site(b);

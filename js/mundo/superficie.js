@@ -422,7 +422,6 @@ for (let y = 0; y < M - 1; y++)
   }
 const IDX = new T.BufferAttribute(new Uint16Array(ix), 1);
 let ws = [],
-  fly = 0,
   sucios = [], // trozos que hay que volver a generar porque un cráter los cambió
   jobs = new Map(),
   jid = 0;

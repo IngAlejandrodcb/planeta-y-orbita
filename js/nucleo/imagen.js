@@ -337,8 +337,7 @@ const vAnt = new T.Matrix4(), // proyección y giro de la cámara en el fotogram
   solI = V();
 const pintarImagen = t => {
   prepararImagen();
-  const q = calidad(),
-    dt = medidaT < 0 ? 0 : t - medidaT,
+  const dt = medidaT < 0 ? 0 : t - medidaT,
     h = Math.tan((cam.fov * Math.PI) / 360);
   tn_.value.set(h * cam.aspect, h);
   solV.value.copy(sun).applyQuaternion(solQ.copy(cam.quaternion).invert());

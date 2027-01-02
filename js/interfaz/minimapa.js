@@ -57,7 +57,7 @@ const mmPinta = () => {
   if (mmC.hidden) return;
   const radio = Math.min(R * 0.6, (L ? 260 : Math.max(1500, alt * 1.6)) * ZOOMS[mmZ]),
     { n, e } = mmBase(u),
-    firma = act_ + ':' + hoyos[act_].length,
+    firma = act_ + ':' + hoyos[act_].length + ':' + hoyos[act_].at(-1),
     sirve = m => m && m.firma == firma && m.p.distanceTo(j.p) < radio * 0.35 && m.r > radio * 1.25 && m.r < radio * 2.4;
   if (!mmNu && !sirve(mmVe))
     mmNu = {

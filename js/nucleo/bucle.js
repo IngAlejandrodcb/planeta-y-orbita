@@ -6,7 +6,7 @@ const size = () => {
     h = Math.max(1, innerHeight);
   if (devicePixelRatio != densidad) {
     densidad = devicePixelRatio;
-    ratio = Math.min(densidad || 1, calidad().pixeles);
+    ratio = nitidezIni();
   }
   ren.setPixelRatio(ratio);
   ren.setSize(w, h, false);

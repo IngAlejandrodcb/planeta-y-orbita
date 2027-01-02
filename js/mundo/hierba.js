@@ -446,6 +446,6 @@ const cesped = () => {
   uHi.nave.value.set(S.p.x - C.x, S.p.y - C.y, S.p.z - C.z, S.land ? 4.6 : 0);
   if (!S.land) uHi.nave.value.x += 1e6;
   uHi.pisa.value.subVectors(mode == 'pie' ? P.p : S.p, C);
-  uHi.px.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (innerHeight * ratio);
+  uHi.px.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / ren.domElement.height;
 };
 modulo({ dibujar: cesped });

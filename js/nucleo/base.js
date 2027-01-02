@@ -61,7 +61,6 @@ const U = {
   tm: { value: 0 },
   cf: { value: 1 },
   ...own(0),
-  cl: { value: 1 },
   sun: { value: sun },
   sh: { value: [new T.Vector4(), new T.Vector4()] },
   lamp: { value: 0 },
