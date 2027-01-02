@@ -85,6 +85,12 @@ const U = {
   nub: { value: new T.Vector4(1.5, 5, 1, 0) }, // nubes (mundo/nubes.js): base, techo, cantidad y si hay
   mapaN: { value: null }, // mapa de su sombra, y dónde está
   lugN: { value: new T.Vector4(0, 0, 0, 4) },
+  fuP: { value: [...Array(4)].map(() => new T.Vector4()) }, // explosiones que alumbran: posición y tamaño, color y cuántas hay (juego/fuego.js)
+  fuC: { value: [...Array(4)].map(() => V()) },
+  fuN: { value: 0 },
 };
 const ld = '#include <common>\n#include <logdepthbuf_pars_vertex>\n',
-  lf = '#include <common>\n#include <logdepthbuf_pars_fragment>\n';
+  lf = '#include <common>\n#include <logdepthbuf_pars_fragment>\n',
+  // Luz de las explosiones que llega a un punto p (metros respecto a la cámara) con normal n
+  glLuces =
+    'uniform vec4 fuP[4];uniform vec3 fuC[4];uniform float fuN;vec3 luzF(vec3 p,vec3 n){vec3 o=vec3(0);for(int i=0;i<4;i++){if(float(i)>=fuN)break;vec3 q=fuP[i].xyz-p;float d=dot(q,q)+.01;o+=fuC[i]*max(dot(n,q)/sqrt(d)*.9+.1,0.)/(d+fuP[i].w);}return o;}\n';

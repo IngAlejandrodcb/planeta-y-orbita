@@ -337,6 +337,7 @@ ex=vec3(1);ins=q.y>0.&&ar*af>0.?scat(d,b,max(q.x,0.),min(t,q.y),t<2.5?4:t<25.?7:
         lf +
         atm +
         glSombra +
+        glLuces +
         `uniform float cal;uniform vec4 sh[2];uniform float lamp,fa;centroid varying vec3 vs_;centroid varying vec4 vc;varying vec4 va;centroid varying vec3 vn_,ex,ins;varying vec3 vp,vl;` +
         glCapas +
         glMezcla +
@@ -363,8 +364,8 @@ float nv=max(dot(n,-d),.001),nl=max(dot(n,sun),0.),nu=dot(n,up);vec3 hv=normaliz
 if(ar<.15){float ls=2.*nl/(nl+nv+.02),fa_=acos(clamp(dot(-d,sun),-1.,1.));nl=mix(nl,min(ls,1.6)*.5*(.74+.5*exp(-fa_*2.4)),.8)*smoothstep(0.,.03,nl);sp_=0.;}
 // Luz del cielo por arriba y rebote del suelo soleado por abajo
 vec3 cie=am*(ar<.15?1.:2.1)*ao*(.55+.45*nu)*mix(.75,1.,sd),reb=li*max(mu,0.)*.11*(1.15-nu)*ao*mix(vec3(.16,.14,.11),a,.5)*2.2;
-c=(a*(li*nl*sd+cie+reb+vec3(1.,.93,.8)*lamp*9.*exp(-t/45.)))/3.14+li*sp_*nl*sd+am*hum*.04;}
-if(alt<=0.||agu>.01){if(alt<=0.)a=vec3(.3,.26,.18);vec3 w=agua(d,t,up,li,am,mu,sd,alt<=0.?a:a*.6,alt<=0.?-alt:10.+hon*4.);c=alt<=0.?w:mix(c,w,agu);}
+c=(a*(li*nl*sd+luzF(vp,n)+cie+reb+vec3(1.,.93,.8)*lamp*9.*exp(-t/45.)))/3.14+li*sp_*nl*sd+am*hum*.04;}
+if(alt<=0.||agu>.01){if(alt<=0.)a=vec3(.3,.26,.18);vec3 w=agua(d,t,up,li,am,mu,sd,alt<=0.?a:a*.6,alt<=0.?-alt:10.+hon*4.)+luzF(vp,up)*.06;c=alt<=0.?w:mix(c,w,agu);}
 gl_FragColor=vec4(dst(tone(c*ex+ins),t,fa),1.);}`,
     }),
 );

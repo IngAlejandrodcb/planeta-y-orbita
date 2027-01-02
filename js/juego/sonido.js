@@ -702,13 +702,14 @@ const ruidoLaser = () =>
     tocar('estampido', { vol: 0.4, por: 'casco', corte: 900 });
     tocar('crujido', { vol: 0.07, por: 'casco', tarda: 0.12 });
   };
-// d distancia en metros · r radio de la explosión · p dónde, para oírla en su lado. El sonido tarda lo que le toca: 340 m/s
-const ruidoExplosion = (d, r, p) => {
+// d distancia en metros · r radio de la explosión · p dónde, para oírla en su lado. El sonido tarda lo que le toca: 340 m/s,
+// salvo que llego diga que la onda ya está aquí
+const ruidoExplosion = (d, r, p, llego) => {
   const vol = Math.min(0.85, (r * 3.2) / (d + 22)),
     aire = aireSuena();
   if (!SO || !sound || vol < 0.012) return;
   const pan = p ? paneo(p) * ss(4, 40, d) : 0,
-    tarda = Math.min(20, d / AERO.son) * (aire > 0.05 ? 1 : 0),
+    tarda = llego || aire < 0.05 ? 0 : Math.min(20, d / AERO.son),
     ritmo = Math.max(0.34, Math.min(1.5, 1.55 - 0.27 * Math.log2(Math.max(1, r / 1.5)))) * (0.92 + Math.random() * 0.16),
     // El aire se come los agudos con la distancia
     corte = 260 + 15000 * Math.exp(-d / 420);

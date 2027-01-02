@@ -162,7 +162,7 @@ const crearCaza = (tipo, pos, desde) => {
       hum: 0,
       giro: 0,
       cerca: false,
-      est: [estela(q.color, 1.4, 0.4, 1), estela(q.color, 1.4, 0.4, 1)],
+      est: [0, 1].map(() => estela(q.color, 1.6, 0.2, 0.3, 1.5, 1)),
     };
   if (d.pesado) ponerModo(d, 'crucero');
   if (tipo == 'kamikaze') ponerModo(d, 'suicida');
@@ -195,7 +195,7 @@ const caer = (d, g, empuje, vida) => {
     h: 0,
     vida,
     r: d.as ? 18 : 13,
-    e: estela('#ff8a3a', 2.4, 0.9, 1),
+    e: estela('#ff8a3a', 4, 1.1, 0.3, 5, 0.05),
   });
 };
 const derribo = (d, n, aliado) => {
@@ -434,7 +434,7 @@ const lanzarCohete = (p, vr) => {
         .add(azar3().multiplyScalar(90)),
       v: V(),
       t: 0,
-      e: estela('#ff3a5a', 2.5, 0.7, 1),
+      e: estela('#ff4a4a', 4, 0.7, 0.16, 3.5, 0.55),
     };
   m.scale.setScalar(4);
   m.frustumCulled = false;

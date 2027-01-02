@@ -18,7 +18,7 @@ const esquivar = lado => {
       v: S.v.clone().multiplyScalar(0.97).addScaledVector(l, azar(-70, 20)).add(azar3().multiplyScalar(210)),
       t: azar(0.7, 1.3),
       h: 0,
-      e: estela('#ffd890', 5, 0.55, 0.5),
+      e: estela('#ffd890', 9, 0.5, 0.3, 2.6, 0.75),
     });
   esquirlas(S.p, calm ? 4 : 16, 45, 0.3, '#fff0b0', S.v.clone().multiplyScalar(0.97));
   barrido('sine', 260, 900, 0.3, 0.06);
