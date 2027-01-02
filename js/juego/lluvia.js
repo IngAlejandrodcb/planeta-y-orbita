@@ -415,8 +415,9 @@ const pintarLluvia = (dt, t) => {
   const nube =
     TORM.f * (1 - ss(300, 700, Math.abs(h - TORM.base - 150))) * (1 - ss(0.5, 1, lejos / TORM.radio)) * (TORM.b == act_ ? 1 : 0);
   // El gris de la bruma, del cielo y de los nubarrones; el rayo lo ilumina
-  const gri = (0.012 + 0.2 * ss(-0.08, 0.5, u.dot(sun))) * (1.15 - 0.5 * g) * (1 + nube * 1.3),
-    c = [gri * 0.93 + des * 0.3, gri + des * 0.34, gri * 1.06 + des * 0.5];
+  const noc = ss(0.02, -0.14, u.dot(sun)), // de noche, luz de luna a través de la nube
+    gri = (0.012 + 0.013 * noc + 0.2 * ss(-0.08, 0.5, u.dot(sun))) * (1.15 - 0.5 * g) * (1 + nube * 1.3),
+    c = [gri * (0.93 - 0.16 * noc) + des * 0.3, gri + des * 0.34, gri * (1.06 + 0.26 * noc) + des * 0.5];
   tormU.toL.value.set(...c);
   if (g > 0.002 || nube > 0.01) {
     const w = Math.max(g ** 1.2 / 4200 + f / 8000, nube / 90);
