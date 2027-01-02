@@ -54,7 +54,8 @@ BD.forEach((_, i) => {
   $('marcas').append(e);
 });
 document.body.classList.add('pie');
-let uiT = 0;
+let uiT = 0,
+  stAnt = '';
 const ui = dt => {
   const L = mode == 'pie';
   L && P.p.distanceTo(S.p) > 12 ? mark($('m0'), S.p.clone().addScaledVector(up(S.p), 3), 'Nave') : ($('m0').hidden = true);
@@ -73,7 +74,10 @@ const ui = dt => {
     $('tip').textContent = L && P.p.distanceTo(S.p) < 9 ? tx('{entrar} · Subir a la nave   {taller} · Taller') : '';
   if ((uiT -= dt) > 0) return;
   uiT = 0.1;
+  const cin = conCintas();
   document.body.classList.toggle('pie', L);
+  document.body.classList.toggle('vuela', !L && !S.land);
+  document.body.classList.toggle('con-cintas', cin);
   $('obj').textContent = tx(goalT());
   const p = L ? P.p : S.p,
     a = p.length() - R,
@@ -87,20 +91,38 @@ const ui = dt => {
           ['Jetpack', nf(P.fuel * 100) + ' %'],
         ].concat(WX.g > 0.05 ? [['Viento', nf(WX.g * 110) + ' km/h']] : [])
       : [
-          ['Velocidad', S.v.length() < 1000 ? nf(S.v.length() * 3.6) + ' km/h' : nf(S.v.length() / 1000, 1) + ' km/s'],
+          // Con las cintas a la vista, estos ya están en ellas
+          ...(cin
+            ? []
+            : [
+                ['Velocidad', S.v.length() < 1000 ? nf(S.v.length() * 3.6) + ' km/h' : nf(S.v.length() / 1000, 1) + ' km/s'],
+                [
+                  'Vertical',
+                  (q => (q > 0 ? '+' : '') + (Math.abs(q) < 1000 ? nf(q) + ' m/s' : nf(q / 1000, 1) + ' km/s'))(
+                    Math.round(S.v.dot(up(S.p))) || 0,
+                  ),
+                ],
+                ...(S.land
+                  ? []
+                  : [
+                      ['Mach', AERO.mach > 0 ? nf(AERO.mach, 2) : '—'],
+                      ['Carga', nf(AERO.g, 1) + ' G'],
+                    ]),
+              ]),
           ['Potencia', nf(S.thr * 100) + ' %'],
-          [
-            'Vertical',
-            (q => (q > 0 ? '+' : '') + (Math.abs(q) < 1000 ? nf(q) + ' m/s' : nf(q / 1000, 1) + ' km/s'))(
-              Math.round(S.v.dot(up(S.p))) || 0,
-            ),
-          ],
           ['Aire', nf(BD[act_].air * Math.exp(-a / 8500) * 100) + ' %'],
           ['Casco', nf(S.hp * 100) + ' %'],
         ],
     MODULOS.flatMap(m => m.datos?.(L) || []),
   );
-  $('st').innerHTML = row.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('');
+  // Los porcentajes llevan una barra fina debajo
+  const html = row
+    .map(([n, v]) => {
+      const q = / %$/.test(v) ? parseFloat(v.replace(/\./g, '').replace(',', '.')) : -1;
+      return `<div${q < 0 ? '' : ` class="ba${q < 30 && n != 'Potencia' && n != 'Aire' ? ' mal' : ''}" style="--v:${Math.min(100, q)}%"`}><dt>${n}</dt><dd>${v}</dd></div>`;
+    })
+    .join('');
+  if (html != stAnt) $('st').innerHTML = stAnt = html;
 };
 modulo({
   dibujar(dt) {

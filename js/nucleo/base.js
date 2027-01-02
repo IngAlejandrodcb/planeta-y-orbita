@@ -9,6 +9,7 @@ if (!T) {
 }
 // Una función nueva del juego se registra con modulo({...}). Todos los ganchos son opcionales:
 //   simular(dt) cada paso · aPie(dt) / enNave(dt) según el modo · dibujar(dt,t) cada fotograma · interfaz(aPie) 10 veces por segundo
+//   camara(dt) con la cámara ya colocada (C y cq), para sumarle vibraciones
 //   accion(tecla) al pulsar una tecla de ACCION o un botón táctil
 //   datos(aPie) filas extra para el marcador: [[nombre, valor]]
 //   guardar() devuelve datos para la partida · cargar(datos) · reiniciar() al empezar de nuevo

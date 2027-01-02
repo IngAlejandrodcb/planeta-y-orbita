@@ -53,6 +53,7 @@ const camera = dt => {
   shake = Math.max(0, shake - dt * 2);
   const z = calm ? 0 : shake * 0.5 + heatV * 0.12;
   if (z > 0.01) C.add(V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(z));
+  avisar('camara', dt);
   const u = up(C),
     m = gr0(u) + (L ? 0.35 : 1.2);
   if (C.length() - R < m) C.copy(u).multiplyScalar(R + m);
