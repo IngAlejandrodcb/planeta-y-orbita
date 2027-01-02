@@ -1,6 +1,7 @@
 // DIBUJO: coloca los modelos y actualiza luces y uniformes en cada fotograma.
 let hundida = 0, // metros que baja el casco en el agua
   tAgua = 0;
+const colSol = V();
 const place = t => {
   const L = mode == 'pie',
     us = up(S.p),
@@ -33,8 +34,9 @@ const place = t => {
     const u = up(P.p);
     man.position.subVectors(P.p, C).addScaledVector(u, gh(u) < -0.3 && P.gnd ? -0.75 : 0);
     man.quaternion.copy(level(u, P.f));
+    // En primera persona el cuerpo no se ve, pero su sombra sí
+    animar(dta, t, u);
     if (first) animarPrimera(t);
-    else animar(dta, t, u);
     lucirArma(first ? lanzador1 : lanzador, t);
   }
   lanzador1.visible = L && first;
@@ -60,18 +62,18 @@ const place = t => {
   U.cl.value = BD[act_].cl;
   clouds.visible = BD[act_].cl > 0 && h < 9e7;
   clouds.material.uniforms.cf.value = 1 - ss(3e7, 9e7, h);
-  U.lamp.value = 1 - day;
-  dl.intensity = 3.4 * (h > 3e4 ? ss(-0.2, 0, e + Math.sqrt((2 * h) / R)) : day);
-  dl.color.setRGB(1, 0.62 + 0.36 * ss(0, 0.4, e), 0.35 + 0.55 * ss(0, 0.4, e));
-  const luz = SISTEMAS[BD[act_].sis].luz;
-  U.solc.value.set(...luz);
+  U.lamp.value = ss(0.03, -0.08, e); // la lámpara se enciende cuando el sol ya se ha puesto
+  U.solc.value.set(...SISTEMAS[BD[act_].sis].luz);
   U.cie.value = BD[act_].sis * 37;
-  dl.color.r *= luz[0];
-  dl.color.g *= luz[1];
-  dl.color.b *= luz[2];
+  // El sol ilumina los objetos con el mismo color que el suelo: amarillo alto, rojo al ponerse
+  luzSol(h / 1000, e, colSol);
+  dl.color.setRGB(colSol.x, colSol.y, colSol.z);
+  dl.intensity = 4.3 * (h > 3e4 ? ss(-0.2, 0, e + Math.sqrt((2 * h) / R)) : ss(-0.05, 0.06, e));
+  U.solz.value.copy(colSol).multiplyScalar(dl.intensity / 3.4);
+  // Claridad general muy suave: cielo nocturno, auroras y luz que rebota de un lado a otro
   hl.position.copy(u);
   hl.color.set(U.au.value > 0.3 ? '#8fe8c4' : '#a9c8ff');
-  hl.intensity = 0.16 + 0.55 * U.au.value + 0.12 * day;
+  hl.intensity = 0.07 + 0.55 * U.au.value + 0.1 * day;
   cam.updateMatrixWorld();
   U.ip.value.copy(new T.Matrix4().extractRotation(cam.matrixWorld)).multiply(cam.projectionMatrixInverse);
   U.cz.value.set(0, 0, -1).applyQuaternion(cam.quaternion);

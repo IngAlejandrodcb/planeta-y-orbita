@@ -68,17 +68,17 @@ alCargar.push(c => {
 const sinCara = (m, viento = '') => {
   m.onBeforeCompile = s => {
     s.uniforms.tm = U.tm;
-    s.uniforms.lamp = U.lamp;
+    s.uniforms.solz = U.solz;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float tm;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + viento);
     // De día las hojas dejan pasar algo de luz
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float lamp;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 solz;')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif(!gl_FrontFacing)normal=-normal;')
       .replace(
         '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.75,.85,.3)*(1.-lamp)*.55;',
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.75,.85,.3)*solz*.55;',
       );
   };
   m.customProgramCacheKey = () => viento;
