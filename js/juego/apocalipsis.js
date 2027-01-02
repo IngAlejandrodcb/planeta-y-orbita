@@ -95,7 +95,7 @@ const DURA = 100,
           ),
           pasos: { value: 48 },
           luzN: { value: 4 },
-          pixN: { value: 0.3 }, // puntos del ruido que caben en un píxel, por km
+          pixN: { value: 0.1 }, // puntos del ruido que caben en un píxel, por km
         },
         vertexShader:
           '#include <common>\nvarying vec3 w_;void main(){vec4 w=modelMatrix*vec4(position,1.);w_=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
@@ -567,7 +567,7 @@ const tender = (a, b, t, tau) => a + (b - a) * (1 - Math.exp(-Math.max(0, t) / t
     const n = Math.min(3, hongos.length);
     q.pasos.value = [20, 38, 56, 84][grano()] / (1 + 0.25 * (n - 1));
     q.luzN.value = [1, 3, 4, 5][grano()];
-    q.pixN.value = (256 * Math.tan((cam.fov * Math.PI) / 360)) / ren.domElement.height;
+    q.pixN.value = (128 * Math.tan((cam.fov * Math.PI) / 360)) / ren.domElement.height;
   };
 modulo({
   simular: moverFinales,

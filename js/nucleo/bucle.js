@@ -56,11 +56,13 @@ const compilarTodo = () => {
   const suelos = new T.Group(),
     lejos = [];
   for (const s of new Set(BD.map(b => b.suelo))) {
-    const m = tms[BD.findIndex(b => b.suelo == s)];
-    lejos.push([m, m.transparent, m.blending]);
-    m.transparent = false;
-    m.blending = T.NormalBlending;
-    suelos.add(new T.Mesh(shown[0].mesh.geometry, m));
+    const i = BD.findIndex(b => b.suelo == s);
+    for (const m of [tms[i], tmsL[i]]) {
+      lejos.push([m, m.transparent, m.blending]);
+      m.transparent = false;
+      m.blending = T.NormalBlending;
+      suelos.add(new T.Mesh(shown[0].mesh.geometry, m));
+    }
   }
   suelos.add(new T.Mesh(fsq, matPlanas)); // nubes vistas desde muy lejos o en calidad baja
   ren.setRenderTarget(lienzo);

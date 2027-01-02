@@ -547,7 +547,7 @@ const POZO = COMBATE.gravedad,
         lf +
         glBrasa +
         `precision highp sampler3D;uniform sampler3D ruido;uniform float tm;varying vec3 q_,w_;flat varying vec3 o_;void main(){
-vec3 d=normalize(q_-o_),p=o_;float ni_=max(log2(length(fwidth(q_))*60.),0.);float b=dot(p,d),h=b*b-dot(p,p)+25.;if(h<0.)discard;p+=d*max(-b-sqrt(h),0.);vec3 c=vec3(0);float al=0.,m=9.,L=dot(cross(p,d),cross(p,d));
+vec3 d=normalize(q_-o_),p=o_;float ni_=max(log2(length(fwidth(q_))*45.),0.);float b=dot(p,d),h=b*b-dot(p,p)+25.;if(h<0.)discard;p+=d*max(-b-sqrt(h),0.);vec3 c=vec3(0);float al=0.,m=9.,L=dot(cross(p,d),cross(p,d));
 for(int i=0;i<64;i++){float r=length(p);m=min(m,r);if(r<1.){al=1.;break;}if(r>5.05&&dot(p,d)>0.)break;
 float s=.045+.13*(r-1.);vec3 n=p+d*s;
 if(p.y*n.y<0.){vec3 x=mix(p,n,p.y/(p.y-n.y));float e=length(x.xz);if(e>1.45&&e<4.2){float g=atan(x.z,x.x)+tm*7./pow(e,1.5),k=textureLod(ruido,vec3(cos(g)*e*.16,sin(g)*e*.16,e*1.3),ni_).g*.6+textureLod(ruido,vec3(e*.9,g*.16,.3),ni_).a*.7;
