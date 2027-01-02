@@ -54,7 +54,7 @@ uniform sampler2D smap;uniform mat4 smat;uniform float son;uniform vec4 scas[4];
 const glNum = v => v.toFixed(7),
   // Lectura del ruido y de las fotos
   glCapas = `precision highp sampler2DArray;precision highp sampler3D;
-uniform sampler2DArray tc,tf;uniform sampler3D ruido;uniform vec3 ea,eb,off,rz[6],tinte;uniform float arb;
+uniform sampler2DArray tc,tf;uniform sampler3D ruido;uniform vec3 ea,eb,off,rz[6],tinte,copa;uniform float arb;
 ${Object.entries(PALETA)
   .map(([k, c]) => `const vec3 c_${k}=vec3(${c.map(glNum)});`)
   .join('')}
@@ -165,7 +165,7 @@ int A=0,B=1;for(int i=1;i<6;i++)if(p[i]>p[A])A=i;B=A==0?1:0;for(int i=0;i<6;i++)
 // Color de cada suelo, con manchas grandes
 float seco=smoothstep(.26,.58,hu+x0*.18);vec3 C[6];
 C[0]=mix(c_pastoS,c_pastoV,seco);C[0]=mix(C[0],vec3(.044,.066,.02),smoothstep(.66,.95,hu)*.7);C[0]*=1.+x1*.35+x0*.3;C[0]=mix(C[0],vec3(.14,.12,.08),(1.-cal_)*.7);
-C[1]=c_hojas*(1.+x1*.4);C[2]=mix(c_tierra,c_paramo,smoothstep(.2,-.05,hu))*(1.+x1*.4+x2*.3)*mix(vec3(1),vec3(1.08,.93,.78),smoothstep(.1,.35,x3+x4));
+C[1]=c_hojas*(1.+x1*.4);C[2]=mix(c_tierra,c_paramo,smoothstep(.2,-.05,hu))*(1.+x1*.4+x2*.3)*mix(vec3(1),vec3(1.06,.96,.82),smoothstep(.1,.35,x3+x4));
 C[3]=c_canchal*(1.+x1*.3);C[4]=c_playa*mix(.7,1.,smoothstep(.8,2.6,alt+x1*.8))*(1.+x1*.25);C[5]=c_nieve*(1.+x1*.04);
 float m=p[B]/(p[A]+p[B]);vec3 o=vec3(0);float h=.5;
 kn=1.-smoothstep(60.*KN,150.*KN,t);
@@ -188,14 +188,14 @@ a*=mix(1.,mix(.72+.28*lu,lu,rug),q);a=mix(a,c_canchal*lu,q*smoothstep(.55,.8,f.b
 #endif
 // Bosque: de cerca están los árboles de verdad; de lejos, las copas vistas desde arriba
 float lej=smoothstep(arb*.75,arb*1.05,t)*step(.01,bos);
-if(lej>0.){float den=bos*.8;
+if(lej>0.){float den=bos*.8;vec3 cv_=mix(copa,c_nieve,min(1.,p[5]*.25)*.4);
 #if DETALLE>0
 if(fp<9.){vec3 o3;float e=.006103516;vec4 f=forma(10.,e,o3);vec2 sv=vec2(dot(sun,T_),dot(sun,B_))/max(dot(sun,up),.25);float th=1.-den*1.05,k=smoothstep(th,th+.05+fp*.03,f.b)*step(.06,f.b);
 float so=textureGrad(tf,vec3((vt+sv*6.)*e,10.),dX*e,dY*e).b;so=smoothstep(max(f.b,th)+.12,max(f.b,th)+.3,so);
-vec3 cc=c_bosque*claro(f)*(1.1+x1*.6+x0*.4)*mix(vec3(1.25,1.15,1.),vec3(1),seco),c0=a*(1.-.55*den);float q=1.-smoothstep(3.,9.,fp);
-a=mix(a,mix(mix(a,c_bosque*1.05,den),mix(c0,cc,k)*(1.-.7*so),q),lej);n=normalize(mix(n,n+o3*1.1,lej*k*q));}else
+vec3 cc=cv_*claro(f)*(1.1+x1*.6+x0*.4)*mix(vec3(1.25,1.15,1.),vec3(1),seco),c0=a*(1.-.55*den);float q=1.-smoothstep(3.,9.,fp);
+a=mix(a,mix(mix(a,cv_*1.05,den),mix(c0,cc,k)*(1.-.7*so),q),lej);n=normalize(mix(n,n+o3*1.1,lej*k*q));}else
 #endif
-a=mix(a,c_bosque*(1.05+x1*.5+x2*.5)*mix(vec3(1.25,1.15,1.),vec3(1),seco),den*lej);}
+a=mix(a,cv_*(1.05+x1*.5+x2*.5)*mix(vec3(1.25,1.15,1.),vec3(1),seco),den*lej);}
 // Roca
 if(kr>.01){float bd=smoothstep(.3,.7,estrato(300.,x2*.2)+x0*.2);vec3 cr=mix(c_rocaB,c_rocaA,bd)*(1.+x1*.5)*mix(vec3(1),vec3(1.1,.98,.84),smoothstep(-.1,.2,x3));float hr=.5;vec3 or_=vec3(0);
 if(t<220.*KN){Mat r=pared(.15625,n0,up,vec2(0));float q=1.-smoothstep(110.*KN,220.*KN,t);cr*=mix(vec3(1),r.c,q);or_+=r.o*q*1.5;hr=mix(hr,r.h,q);grano(t,n0,up,cr,or_,hr);}
@@ -309,6 +309,13 @@ float kr=smoothstep(.16,.3,1.-dot(n0,up)+x0*.06);if(kr>.01&&t<4e3){Mat r=pared(t
 a=mix(a,a*1.35,smoothstep(.1,.3,s0)*.5);
 }`,
 };
+// Color de las copas vistas de lejos: el mismo que toman los árboles de ese mundo (hojaC en flora.js), sin el tinte, que se aplica después
+const copaDe = ({ hoja, tinte: t = [1, 1, 1] }) => {
+  const q = PALETA.bosque,
+    c = hoja && new T.Color(hoja),
+    l = q[0] * 0.3 + q[1] * 0.6 + q[2] * 0.1;
+  return V(...(c ? [c.r, c.g, c.b].map((v, i) => (q[i] * 0.15 + l * v * 2.21) / t[i]) : q));
+};
 const tms = BD.map(
   (b, i) =>
     new T.ShaderMaterial({
@@ -320,6 +327,7 @@ const tms = BD.map(
         eb: { value: V() },
         rz: { value: ESCALAS.map(() => V()) },
         tinte: { value: V(...(b.tinte || [1, 1, 1])) },
+        copa: { value: copaDe(b) },
         arb: { value: 400 },
         tc: texColor,
         tf: texForma,
@@ -365,9 +373,10 @@ float hum=1.-smoothstep(.2,1.3,alt);a*=mix(1.,.5,hum);ru=mix(ru,.3,hum);
 float w=moj.x*(1.-smoothstep(.4,.65,min(a.r,min(a.g,a.b)))),cha=0.;
 if(w>.01){
 #if DETALLE>0
-if(t<220.)cha=smoothstep(.3,.9,w)*smoothstep(.05,.015,1.-dot(n0,up))*smoothstep(.56,.6,rui(0).a+(rui(1).a-.5)*.3)*(1.-smoothstep(90.,220.,t));
+// El agua llena primero los huecos de la foto del suelo (ao), y alrededor queda una orla de barro
+if(t<220.){float q=rui(0).a+(rui(1).a-.5)*.9+(textureLod(ruido,(rz[0]+pa/TS[0])*3.,max(log2(fp*4.),0.)).a-.5)*.4-(ao-.8)*.14,k=smoothstep(.3,.9,w)*smoothstep(.045,.012,1.-dot(n0,up))*(1.-smoothstep(90.,220.,t));cha=k*smoothstep(.645,.665+fp*.1,q);a*=1.-.35*k*smoothstep(.56,.65,q);}
 #endif
-a*=(1.-.4*w)*(1.-.45*cha);ru=mix(mix(ru,.42,w*.7),.06,cha);n=normalize(mix(n,up,cha*.97));ao=mix(ao,1.,cha);}
+a*=(1.-.35*w)*(1.-.4*cha);ru=mix(mix(ru,.42,w*.7),.06,cha);n=normalize(mix(n,up,cha*.97));ao=mix(ao,1.,cha);}
 float nv=max(dot(n,-d),.001),nl=max(dot(n,sun),0.),nu=dot(n,up);vec3 hv=normalize(sun-d);float nh=max(dot(n,hv),0.),r2=ru*ru*ru*ru,dd=nh*nh*(r2-1.)+1.,sp_=min(r2/(3.14*dd*dd),8.)*(.03+.97*pow(1.-clamp(dot(hv,sun),0.,1.),5.))*.25;
 // El polvo sin aire devuelve la luz hacia quien la envía: apenas se oscurece de lado y brilla con el sol a la espalda
 if(ar<.15){float ls=2.*nl/(nl+nv+.02),fa_=acos(clamp(dot(-d,sun),-1.,1.));nl=mix(nl,min(ls,1.6)*.5*(.74+.5*exp(-fa_*2.4)),.8)*smoothstep(0.,.03,nl);sp_=0.;}

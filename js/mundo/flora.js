@@ -767,7 +767,7 @@ vec3 n=normalize(vN);n.z=max(n.z,.05);n=normalize(n);gl_FragColor=modo<.5?vec4(s
 const filaHorno = fila => {
   const s = new T.Scene(),
     pon = (e, x, z, k, g) => {
-      const m = new T.Mesh(GEOF_[e], matHorno);
+      const m = new T.Mesh((fila < 6 ? GEOF_ : GEOFB)[e], matHorno);
       m.position.set(x, 0, z);
       m.scale.setScalar(k);
       m.rotation.y = g;
@@ -1079,14 +1079,24 @@ const DETF = [
     [45, 92],
   ],
   listaCerca = () => {
-    const { l, p } = obra,
-      lim = CELLS[act_] && calidad().flora * 19.1;
+    const { l, p, f, i, j } = obra,
+      r = calidad().flora,
+      dir = V();
+    // Hasta dónde llega de verdad el círculo de celdas: miden 19 m en el centro de cada cara del cubo y menos hacia las esquinas
+    let lim = r * 19.1;
+    for (let g = 0; g < 16; g++) {
+      const u = ((i + 0.5 + r * Math.cos(g * 0.3927)) / CELLS[act_]) * 2 - 1,
+        v = ((j + 0.5 + r * Math.sin(g * 0.3927)) / CELLS[act_]) * 2 - 1;
+      dir.set(...dirOf(f, u, v)).multiplyScalar(p.length());
+      lim = Math.min(lim, dir.distanceTo(p) - 12);
+    }
     anchor.copy(p);
     plantas = [];
     adornos = [];
     caps = [];
     vetas = [];
-    let n = 0;
+    let n = 0,
+      llega = lim; // en un bosque muy denso la lista se llena antes: desde ahí siguen los trozos lejanos
     for (const c of l) {
       const t = c[0];
       if (rotas.has(c.k)) continue;
@@ -1112,14 +1122,14 @@ const DETF = [
             n * 8,
           );
           n++;
-        }
+        } else llega = Math.min(llega, d);
       } else adornos.push(c);
       // Las plantas acompañantes, solo de cerca: cada disparo recorre la lista entera
       if (!c.n_ || d < 150) plantas.push(c);
     }
     mLam.geometry.instanceCount = n;
     mLam.geometry.attributes.iP.needsUpdate = mLam.geometry.attributes.iQ.data.needsUpdate = true;
-    uPl.nRad.value = lim;
+    uPl.nRad.value = llega;
     puntoC.x = 1e9;
   },
   mFl = new T.Matrix4(),

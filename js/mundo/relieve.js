@@ -610,10 +610,10 @@ function crearRelieve(BD) {
   // Colores del suelo (cuánta luz devuelve cada uno, en rojo, verde y azul). Los usan el shader del terreno y lo que crece encima.
   const PALETA = {
     pastoV: [0.058, 0.07, 0.026], // hierba fresca
-    pastoS: [0.14, 0.138, 0.054], // hierba seca
+    pastoS: [0.133, 0.138, 0.052], // hierba seca
     bosque: [0.021, 0.032, 0.0105], // copas de los árboles
     hojas: [0.075, 0.052, 0.03], // suelo del bosque
-    tierra: [0.13, 0.108, 0.064],
+    tierra: [0.126, 0.112, 0.063],
     playa: [0.4, 0.33, 0.225],
     canchal: [0.17, 0.155, 0.135],
     rocaA: [0.166, 0.157, 0.144], // capas claras y oscuras de la roca
@@ -623,7 +623,7 @@ function crearRelieve(BD) {
     duna: [0.47, 0.265, 0.125],
     dunaR: [0.33, 0.145, 0.066],
     costra: [0.43, 0.31, 0.2], // barro seco
-    paramo: [0.33, 0.275, 0.165], // desierto de los mundos con pradera
+    paramo: [0.31, 0.275, 0.165], // desierto de los mundos con pradera
     estratoA: [0.45, 0.235, 0.125],
     estratoB: [0.2, 0.075, 0.04],
     mar: [0.07, 0.069, 0.071], // mares de lava de las lunas
