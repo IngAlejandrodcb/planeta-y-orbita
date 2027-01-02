@@ -254,10 +254,14 @@ const disparar = () => {
 };
 const moverFija = () => {
   const k = elegida(),
-    a = ready && puedeDisparar() && !esFinal(k) ? apuntar() : null,
+    a = ready && puedeDisparar() && (!esFinal(k) || k == 'meteoros') ? apuntar() : null,
     o =
       a &&
-      (k == 'laser' ? fijar(a, COMBATE.laser[a.clase].ayuda, COMBATE.laser[a.clase].alcance) : fijar(a, 0.3, alcanceMisil(a))),
+      (k == 'meteoros'
+        ? senalado()
+        : k == 'laser'
+          ? fijar(a, COMBATE.laser[a.clase].ayuda, COMBATE.laser[a.clase].alcance)
+          : fijar(a, 0.3, alcanceMisil(a))),
     q = o && pj(o.p.clone().sub(C));
   if (o && o != fijo && mode == 'nave') beep(1250, 0.05);
   fijo = o;

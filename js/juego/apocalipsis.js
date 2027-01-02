@@ -1,5 +1,5 @@
 // ARMAS APOCALÍPTICAS: bombas atómicas (×10, ×100 y ×10000), lluvia de meteoros y rayo orbital. Sus números están en config/combate.js.
-// Todas caen del cielo sobre el punto del suelo al que se apunta.
+// Todas caen del cielo sobre el punto del suelo al que se apunta. Los meteoros, si se apunta a un enemigo, lo persiguen.
 // No se recargan: se puede lanzar otra mientras la anterior sigue en marcha.
 const marcaF = document.createElement('div');
 marcaF.className = 'mk en';
@@ -8,8 +8,8 @@ $('marcas').append(marcaF);
 let mundoF = -1,
   bombas = [], // { p destino, t, k }
   hongos = [], // { p, u, a, b, t, k escala, c números de la bomba, n nubes, dio si ya golpeó al jugador }
-  lluvia = [], // meteoros en el aire: { p destino, o origen, d dirección, r radio, g si es grande, t, h }
-  tormenta = null, // la lluvia en marcha: { c centro, quedan, h }
+  lluvia = [], // meteoros en el aire: { p destino, o origen, d dirección, r radio, g si es grande, t, h, dur; si va a por un enemigo: e enemigo, off de dónde viene respecto a él }
+  tormenta = null, // la lluvia en marcha: { c centro, quedan, h, e enemigo señalado }
   golpesM = [], // fogonazos de los meteoros pequeños: { p, r, t }
   ruidoM = 0,
   haz = null, // { p, t, fin, tic, cr, ult }
@@ -96,14 +96,20 @@ const atomica = (k, c) => {
   barrido('sine', 420, 880, 1.3, 0.08);
   toast(nombreArma(k) + ' en camino: aléjate' + (c.onda > 2000 ? ' más de ' + km(c.onda) : ''), 3);
 };
+// El enemigo que se señala para los meteoros, o nada si se apunta al suelo
+const senalado = () => {
+  const a = apuntar();
+  return fijar(a, COMBATE.finales.meteoros.ayuda, alcanceMisil(a));
+};
 const LANZAR = {
   // Si ya está lloviendo, la tormenta se muda a donde apuntas y vuelve a empezar
   meteoros(k) {
     const nueva = !tormenta;
-    tormenta = { c: puntoF(), quedan: k.cantidad, h: 0 };
+    const e = senalado();
+    tormenta = { c: e ? alPiso(e.p) : puntoF(), quedan: k.cantidad, h: 0, e, guiada: !!e, i: 0 };
     if (!nueva) return;
     barrido('sawtooth', 50, 160, 2.5, 0.07);
-    toast('Lluvia de meteoros ×100: mira al cielo', 3);
+    toast(e ? 'Lluvia de meteoros sobre el enemigo' : 'Lluvia de meteoros ×100: mira al cielo', 3);
   },
   orbital() {
     if (haz) return;
@@ -116,7 +122,7 @@ const LANZAR = {
 const dispararFinal = k => {
   const c = COMBATE.finales[k],
     j = jugador().p;
-  if (j.length() - R - gr0(up(j)) > (c.alcance || COMBATE.alcanceFinal.nave)) {
+  if (!(k == 'meteoros' && senalado()) && j.length() - R - gr0(up(j)) > (c.alcance || COMBATE.alcanceFinal.nave)) {
     toast(`Baja a menos de ${km(c.alcance || COMBATE.alcanceFinal.nave)} del suelo para usar esta arma`);
     return 1;
   }
@@ -152,16 +158,56 @@ const detonar = (p, k) => {
   barrido('sine', 75 / Math.sqrt(e), 22, 5 * Math.sqrt(e), 0.35);
 };
 // ---- Simulación ----
+// Enemigo al que mandar el siguiente meteoro: el señalado y, cuando ya le caen bastantes, los que tenga cerca
+const presaMeteoro = k => {
+  const q = tormenta,
+    l = objetivos().filter(o => o.vivo() && !cohetes.includes(o));
+  if (!l.includes(q.e)) {
+    const c = q.pos || q.c;
+    q.e = l.filter(o => o.p.distanceTo(c) < k.salta).sort((a, b) => a.p.distanceTo(c) - b.p.distanceTo(c))[0] || null;
+  }
+  if (!q.e) return null;
+  q.pos = q.e.p.clone();
+  const falta = o => lluvia.filter(m => m.e == o).length * k.dano < o.hp;
+  return [q.e, ...l.filter(o => o != q.e && o.p.distanceTo(q.pos) < k.salta)].find(falta) || null;
+};
 const moverMeteoros = dt => {
   const k = COMBATE.finales.meteoros;
   ruidoM -= dt;
   if (tormenta) {
+    if (tormenta.guiada) {
+      const e = tormenta.e;
+      if (e?.vivo()) tormenta.c = alPiso(e.p.clone().addScaledVector(e.v || V(), k.caida * 0.8));
+    }
     const u = up(tormenta.c),
       a = tang(u, V(0.3, 0.8, 0.5)),
       b = V().crossVectors(u, a);
     for (tormenta.h += dt * k.tasa; tormenta.h >= 1 && tormenta.quedan > 0; tormenta.h--) {
       // El primero cae justo donde se apunta y es grande
-      const primero = tormenta.quedan == k.cantidad,
+      if (tormenta.guiada && ++tormenta.i % k.guiados == 0 && lluvia.length < MAXM) {
+        const e = presaMeteoro(k);
+        if (e) {
+          const off = up(e.p)
+            .multiplyScalar(1300)
+            .addScaledVector(a, 700)
+            .addScaledVector(b, (Math.random() - 0.5) * 900);
+          tormenta.quedan--;
+          lluvia.push({
+            p: e.p.clone(),
+            o: e.p.clone().add(off),
+            d: off.clone().negate().normalize(),
+            r: k.radio * (0.9 + Math.random() * 0.6),
+            g: false,
+            t: 0,
+            h: 0,
+            dur: k.caidaGuiado,
+            e,
+            off,
+          });
+          continue;
+        }
+      }
+      const primero = !tormenta.guiada && tormenta.quedan == k.cantidad,
         g = primero || tormenta.quedan % k.grandes == 0,
         ang = Math.random() * 6.28,
         s = primero ? 0 : k.zona * Math.sqrt(Math.random()),
@@ -175,23 +221,37 @@ const moverMeteoros = dt => {
       tormenta.quedan--;
       if (lluvia.length >= MAXM) continue;
       const r = g ? k.radioG[0] + Math.random() * (k.radioG[1] - k.radioG[0]) : k.radio * (0.5 + Math.random());
-      lluvia.push({ p, o, d: p.clone().sub(o).normalize(), r, g, t: 0, h: 0 });
+      lluvia.push({ p, o, d: p.clone().sub(o).normalize(), r, g, t: 0, h: 0, dur: k.caida });
     }
     if (tormenta.quedan <= 0) tormenta = null;
   }
   const caen = [];
   lluvia = lluvia.filter(m => {
-    if ((m.t += dt) >= k.caida) caen.push(m);
+    // Los guiados se mueven con su enemigo: no fallan
+    if (m.e) {
+      if (m.e.vivo()) m.p.copy(m.e.p);
+      else m.p.addScaledVector(m.e.v || V(), dt);
+      m.o.copy(m.p).add(m.off);
+    }
+    if ((m.t += dt) >= m.dur) caen.push(m);
     else if (m.g && (m.h -= dt) <= 0) {
       m.h = 0.1;
-      humo(m.o.clone().lerp(m.p, m.t / k.caida), m.r * 0.5, 1.1, '#5a4a42');
+      humo(m.o.clone().lerp(m.p, m.t / m.dur), m.r * 0.5, 1.1, '#5a4a42');
     }
-    return m.t < k.caida;
+    return m.t < m.dur;
   });
   if (!caen.length) return;
   const l = objetivos(),
     j = jugador();
   for (const m of caen) {
+    if (m.e) {
+      estallido(m.p, m.r, m.e.v);
+      if (m.e.vivo()) {
+        tocado = 1;
+        m.e.herir(k.dano);
+      }
+      continue;
+    }
     const p = alPiso(m.p);
     if (m.g) {
       explotar(p, m.r, k.dano * 2, true);
@@ -347,7 +407,7 @@ modulo({
       m4.compose(
         m.o
           .clone()
-          .lerp(m.p, m.t / k.meteoros.caida)
+          .lerp(m.p, m.t / m.dur)
           .sub(C),
         q4.setFromUnitVectors(ade, m.d),
         e3.setScalar(m.r * 0.4),

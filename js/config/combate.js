@@ -36,6 +36,12 @@ const COMBATE = {
       grandes: 20,
       radioG: [35, 90],
       zona: 900,
+      // Si se señala a un enemigo: ayuda es el margen al apuntar (radianes), guiados uno de cada tantos va a por él,
+      // caidaGuiado lo que tarda y salta hasta dónde pasa al siguiente enemigo
+      ayuda: 0.15,
+      guiados: 6,
+      caidaGuiado: 1.1,
+      salta: 1800,
     },
     orbital: { cadencia: 0.3, dano: 5, radio: 13 },
   },
