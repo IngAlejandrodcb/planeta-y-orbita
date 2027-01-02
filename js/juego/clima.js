@@ -48,6 +48,7 @@ const sky = (dt, t) => {
   scene.fog.density = U.ds.value.w;
   const e = u.dot(sun);
   aurora.visible = !!BD[act_].auroras && h < 5e7 && (h > 8e4 || e < 0.05);
+  aurora.renderOrder = h < 9e4 ? -6 : 4; // vista desde abajo, las nubes la tapan
   U.au.value = BD[act_].auroras ? 1 - ss(-0.1, 0, e) : 0;
   wl.visible = k > 0.05 && !calm;
   if (wl.visible) {
