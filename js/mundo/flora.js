@@ -1299,7 +1299,15 @@ const llegaTrozo = (o, r) => {
   o.listo = true;
   if (!r.n) return;
   const m = mallaLam(r.P, r.Q, r.n, true);
-  m.geometry.boundingSphere = new T.Sphere(V(0, 15, 0), o.lado * 0.8 + 60);
+  // Esfera que lo encierra, con la altura del terreno: si no, en lo alto desaparecían trozos a la vista
+  const a = V(1e9, 1e9, 1e9),
+    z = V(-1e9, -1e9, -1e9),
+    q = V();
+  for (let i = 0; i < r.n * 4; i += 4) {
+    a.min(q.set(r.P[i], r.P[i + 1], r.P[i + 2]));
+    z.max(q);
+  }
+  m.geometry.boundingSphere = new T.Sphere(a.clone().add(z).multiplyScalar(0.5), a.distanceTo(z) / 2 + 45);
   m.cen = V(...r.c);
   m.visible = false;
   scene.add(m);
@@ -1386,12 +1394,14 @@ const bosqueLejano = (p, h) => {
         o.dist = Math.hypot(dx, dy, h);
         return o;
       },
+      hijos = o => [0, 1, 2, 3].map(g => nodo(o.l - 1, o.i * 2 + (g & 1), o.j * 2 + (g >> 1))),
+      lleno = o => o.listo || o.dist > max || (o.l > 0 && o.dist < PARTE[o.l] && hijos(o).every(lleno)),
       ver = o => {
         if (o.dist > max) return true;
         if (o.l && o.dist < PARTE[o.l]) {
-          const k = [0, 1, 2, 3].map(g => nodo(o.l - 1, o.i * 2 + (g & 1), o.j * 2 + (g >> 1)));
+          const k = hijos(o);
           // Hasta que llegan los cuatro trozos finos se ve el grueso
-          if (k.every(c => c.listo || c.dist > max || (c.l && c.dist < PARTE[c.l]))) {
+          if (k.every(lleno)) {
             k.forEach(ver);
             return;
           }
