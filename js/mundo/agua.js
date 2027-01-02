@@ -102,7 +102,7 @@ float z=.016*(.5+.5*sin(mP.w*.57596+de*16.))*(.5+de),ba=smoothstep(z,z+.005,pr),
 if(ba<1.){vec3 c=a*(.38+.24*m.a)*(E+am)/3.14,r2=reflect(d,normalize(up-(mE1*s.x+mE2*s.y)*.12));w=mix(c,w,ba);rf=mix(mCielo(r2,up,.03),rf,ba);fr=mix(.02+.98*pow(1.-cv,5.),fr,ba);sol*=mix(.35,1.,ba);wf*=ba;}wf=max(wf,bo*.9);}
 wf=clamp(max(wf,esp),0.,1.);
 // A lo lejos el reflejo del sol se contiene: si no, quema en blanco todo el horizonte
-sol/=1.+max(sol.r,max(sol.g,sol.b))*.14*smoothstep(300.,9000.,t);
+sol/=1.+max(sol.r,max(sol.g,sol.b))*.3*smoothstep(200.,6000.,t);
 vec3 c=mix(w,rf,fr)+sol*(1.-wf);return mix(c,(E*1.02+am)*.78/3.14,wf*.93);}
 `;
 

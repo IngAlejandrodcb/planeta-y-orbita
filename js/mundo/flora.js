@@ -239,11 +239,11 @@ const fotoFl = (src, srgb) => {
 // La profundidad se calcula por vértice: sin escribirla en cada píxel, la tarjeta gráfica descarta antes lo tapado.
 const glPlantaV =
     atm +
-    `uniform float logDepthBufFC;uniform vec2 moj;varying vec3 vL,vA,vE,vI;
+    `uniform float logDepthBufFC;uniform vec2 moj;uniform float tor;varying vec3 vL,vA,vE,vI;
 void aireP(vec3 p){vec3 k=p*.001;float t=length(k);vec3 d=k/max(t,1e-6);float b=(R+H)*dot(d,Up),c=H*(2.*R+H);vE=vec3(1);vI=vec3(0);
 if(t>.05&&ar*af>0.){vec2 q=shell(b,(R+H)*length(d-Up*dot(d,Up)),90.);if(q.y>0.)vI=scat(d,b,max(q.x,0.),min(t,q.y),5,vE);}
 float mu=dot(normalize(k+Up*(R+H)),sun);vL=lightT(max(altAt(b,c,t),0.),mu)*20.*smoothstep(-.05,.06,mu)*nubeS(k);
-vA=vec3(.35,.5,.8)*1.5*luzSombra(mu)*mix(.04,1.,min(ar*1.3,1.))*mix(vec3(1),solc,.5)+vec3(.026,.034,.056)+vec3(.02,.1,.06)*au+vec3(.5,.62,1.)*moj.y;}
+vA=vec3(.35,.5,.8)*1.5*luzSombra(mu)*mix(.04,1.,min(ar*1.3,1.))*mix(vec3(1),solc,.5)+vec3(.026,.034,.056)+ds.rgb*tor*9.+vec3(.02,.1,.06)*au+vec3(.5,.62,1.)*moj.y;}
 void fondoP(){gl_Position.z=(log2(max(1e-6,1.+gl_Position.w))*logDepthBufFC-1.)*gl_Position.w;}
 vec3 arribaP(vec3 p){return normalize(p*.001+Up*(R+H));}
 `,
