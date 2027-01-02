@@ -79,6 +79,9 @@ const U = {
   gv: { value: 0 },
   gm: { value: 5 },
   gc: { value: V(1, 1, 1) },
+  nub: { value: new T.Vector4(1.5, 5, 1, 0) }, // nubes (mundo/nubes.js): base, techo, cantidad y si hay
+  mapaN: { value: null }, // mapa de su sombra, y dónde está
+  lugN: { value: new T.Vector4(0, 0, 0, 4) },
 };
 const ld = '#include <common>\n#include <logdepthbuf_pars_vertex>\n',
   lf = '#include <common>\n#include <logdepthbuf_pars_fragment>\n';

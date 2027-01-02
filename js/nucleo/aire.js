@@ -6,7 +6,26 @@ const conAire = m => {
   m.customProgramCacheKey = () => 'aire' + clave.call(m);
   m.onBeforeCompile = (s, r) => {
     antes.call(m, s, r);
-    for (const k of ['H', 'R', 'ar', 'af', 'au', 'tm', 'ds', 'sk', 'Up', 'sun', 'bR', 'wat', 'solc', 'cp']) s.uniforms[k] = U[k];
+    for (const k of [
+      'H',
+      'R',
+      'ar',
+      'af',
+      'au',
+      'tm',
+      'ds',
+      'sk',
+      'Up',
+      'sun',
+      'bR',
+      'wat',
+      'solc',
+      'cp',
+      'nub',
+      'mapaN',
+      'lugN',
+    ])
+      s.uniforms[k] = U[k];
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + atm + 'varying vec3 aiE,aiI;').replace(
       '#include <fog_vertex>',
       `#include <fog_vertex>
