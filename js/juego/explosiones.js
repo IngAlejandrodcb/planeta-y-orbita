@@ -20,8 +20,15 @@ gl_FragColor=vec4(mix(mix(vec3(.12,.01,0.),vec3(1.5,.26,.02),smoothstep(.15,.6,c
   });
 const brilla = (c, k) => fm(new T.Color(c).multiplyScalar(k)),
   // Llama o cola que sale hacia atrás (+Z)
-  cola = (r, l, c, k) =>
-    new T.Mesh(new T.ConeGeometry(r, l, 14, 1, true).rotateX(Math.PI / 2).translate(0, 0, l / 2), brilla(c, k));
+  // La forma y el material se guardan para no crearlos en cada disparo
+  hechas = {},
+  cola = (r, l, c, k) => {
+    const q = (hechas[[r, l, c, k]] ||= [
+      new T.ConeGeometry(r, l, 14, 1, true).rotateX(Math.PI / 2).translate(0, 0, l / 2),
+      brilla(c, k),
+    ]);
+    return new T.Mesh(...q);
+  };
 // Ondas expansivas: cúpulas de las que solo se ve el borde
 const ondas = [...Array(8)].map(() => {
   const m = new T.Mesh(
@@ -58,7 +65,7 @@ const onda = (p, r, dur, v) => {
   o.v.copy(v || V());
 };
 // Estelas: cintas de luz que dejan cazas y misiles. Siguen a su dueño con seguir() y se apagan solas.
-const MAXS = 48,
+const MAXS = 84,
   TRAMOS = 30,
   estelas = [],
   gE = new T.BufferGeometry(),

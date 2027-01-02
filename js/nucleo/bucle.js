@@ -21,9 +21,17 @@ const sim = dt => {
     save();
   }
 };
+// Cámara lenta: todo va más despacio un momento (derribos importantes y esquives)
+let lentoT = 0,
+  pulso = 1;
+const camaraLenta = () => {
+  if (!calm) lentoT = COMBATE.aire.lenta.dura;
+};
 const frame = t => {
-  const raw = (t - last) / 1000,
-    dt = Math.min(0.1, Math.max(0, raw));
+  const raw = (t - last) / 1000;
+  if (play) lentoT = Math.max(0, lentoT - Math.min(0.1, raw));
+  pulso += ((lentoT > 0 ? COMBATE.aire.lenta.ritmo : 1) - pulso) * Math.min(1, Math.max(0, raw) * 10);
+  const dt = Math.min(0.1, Math.max(0, raw)) * pulso;
   last = t;
   if (play) sim(dt);
   camera(dt);

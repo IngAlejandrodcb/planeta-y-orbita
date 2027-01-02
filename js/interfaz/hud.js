@@ -25,7 +25,7 @@ const mark = (e, p, t) => {
   const fr = x > w / 2 - 215;
   e.classList.toggle('r', fr);
   e.style.transform = `translate(${w / 2 + x}px,${h / 2 + y}px)` + (fr ? ' translateX(-100%)' : '');
-  e.textContent = t + ' · ' + km(D);
+  e.textContent = (t && t + ' · ') + km(D);
 };
 const OB = ['Camina hasta la nave y {pulsa} {entrar}', 'Despega: {acelerar} o {subir}', 'Sube hasta el espacio, a 100 km'];
 const goalT = () => {
