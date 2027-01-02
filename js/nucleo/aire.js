@@ -21,10 +21,9 @@ const conAire = m => {
       'wat',
       'solc',
       'cp',
-      'tcl',
-      'rui',
       'nub',
-      'vie',
+      'mapaN',
+      'lugN',
     ])
       s.uniforms[k] = U[k];
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + atm + 'varying vec3 aiE,aiI;').replace(

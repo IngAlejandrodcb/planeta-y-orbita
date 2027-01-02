@@ -90,6 +90,7 @@ Object.assign(U, {
   sol: { value: 0.0047 }, // radio aparente de la estrella, en radianes
   alto: { value: 720 }, // píxeles de alto de la imagen
   par: { value: calm ? 0 : 1 }, // parpadeo de las estrellas
+  pasC: { value: 18 }, // pasos de cada rayo por el aire
 });
 // Fondo de estrellas para los rayos que curva el agujero negro; en los demás sistemas son puntos (más abajo)
 const glEstrellas = `uniform float sol;uniform vec4 bh,otr[3];uniform vec3 bn;uniform mat3 gir;uniform samplerCube via;
@@ -107,13 +108,13 @@ p=n;}if(!cae)o+=tr*estrellas(normalize(v))*ve;return o;}
 // El cielo se dibuja después de lo sólido y solo donde no hay nada delante
 full(
   glEstrellas +
-    `void main(){${ray}vec3 col=vec3(0);vec2 g=shell(b,s,0.),k=shell(b,s,90.);bool hit=g.x>0.&&g.x<1e8;
+    `uniform int pasC;void main(){${ray}vec3 col=vec3(0);vec2 g=shell(b,s,0.),k=shell(b,s,90.);bool hit=g.x>0.&&g.x<1e8;
 if(!hit){float day=smoothstep(-.16,.0,dot(Up,sun))*exp(-H/8.5)*min(1.,ar*3.),no=exp(-day*50.);if(bh.w>.5)col=agujero(d,no);else{float li=1.;for(int i=0;i<3;i++)li*=step(dot(d,otr[i].xyz),otr[i].w);
 col=lactea(d)*no*li;
 // Sol: el borde es más oscuro y rojizo que el centro, y el aire lo aplasta cerca del horizonte
 vec3 q=d-sun;q+=Up*dot(q,Up)*.22*smoothstep(.12,0.,dot(sun,Up))*min(ar,1.)*exp(-H/8.5);float r=length(q)/sol,w=fwidth(r);if(ms>.9&&r<1.+w)col+=vec3(1,.97,.93)*solc*300.*li*smoothstep(1.+w,1.-w,r)*(1.-vec3(.42,.55,.7)*(1.-sqrt(max(1.-r*r,0.))));
 col+=vec3(1,.95,.88)*solc*.5*pow(max(ms,0.),1500.)*li;}}else col=vec3(.01,.02,.03);
-if(k.y>0.&&ar*af>0.){vec3 e;vec3 i=scat(d,b,max(k.x,0.),hit?g.x:k.y,18,e);col=col*e+i;if(!hit&&bh.w<.5)col+=NOCHE*min(ar,1.)*exp(-H/120.);}gl_FragColor=vec4(mix(tone(col),ds.rgb,clamp(sk*(1.-.3*max(dot(d,Up),0.)),0.,1.)),1.);}`,
+if(k.y>0.&&ar*af>0.){vec3 e;vec3 i=scat(d,b,max(k.x,0.),hit?g.x:k.y,pasC,e);col=col*e+i;if(!hit&&bh.w<.5)col+=NOCHE*min(ar,1.)*exp(-H/120.);}gl_FragColor=vec4(mix(tone(col),ds.rgb,clamp(sk*(1.-.3*max(dot(d,Up),0.)),0.,1.)),1.);}`,
   {
     vertexShader: 'varying vec2 xy;void main(){xy=position.xy;gl_Position=vec4(position.xy,.9999,1.);}',
     depthWrite: false,
@@ -214,6 +215,7 @@ const haciaM = V(),
       U.sol.value = SISTEMAS[s].sol || 0.0047;
     }
     U.alto.value = ren.domElement.height;
+    U.pasC.value = calidad().nubes ? 18 : 12;
     // El aire del mundo se ve hasta la misma distancia que el de su superficie
     U.af.value = 1 - ss(1.5e8, 4e8, C.length() - R);
     estrellasP.visible = U.bh.value.w < 0.5;

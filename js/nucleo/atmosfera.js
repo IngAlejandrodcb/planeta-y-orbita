@@ -1,12 +1,11 @@
 // ATMÓSFERA: funciones GLSL compartidas por el terreno, el cielo, las nubes y las auroras. Distancias en km, respecto a la cámara.
 // BLANCO: equilibrio de blancos, para que el sol de mediodía se vea neutro a través del aire · NOCHE: brillo del cielo sin sol
 // Luz: dispersión en los gases y en el polvo, la capa de ozono (que azula el crepúsculo), la sombra del planeta y la luz que rebota varias veces.
-// Nubes: rui es el ruido en 3D y tcl el mapa del tiempo del mundo (los prepara mundo/nubes.js). nub: base, techo, cuánto nublado y muestras de su sombra (0 = sin nubes) · vie: viento
+// Nubes: solo su sombra; el resto está en mundo/nubes.js. nub: base, techo, cuánto nublado y si hay nubes · mapaN: mapa de sombras · lugN: de su centro a la cámara, y su escala en km
 const atm = /* glsl */ `
-precision highp sampler3D;
 uniform vec4 ds;uniform float sk,au,tm;
 uniform float H,R,ar,af;uniform vec3 Up,sun,bR,wat,solc,cp;
-uniform samplerCube tcl;uniform sampler3D rui;uniform vec4 nub;uniform vec3 vie;
+uniform sampler2D mapaN;uniform vec4 nub,lugN;
 const vec3 OZ=vec3(.00065,.00188,.000085),BLANCO=vec3(.96,1.,1.09),NOCHE=vec3(.009,.0135,.021);
 const mat3 GIR=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6);
 float altAt(float b,float c,float t){float q=c+2.*b*t+t*t;return q/(sqrt(max(q+R*R,0.))+R);}
@@ -32,19 +31,11 @@ vec3 dst(vec3 c,float t,float fa){float q=ds.w*t;return mix(c,ds.rgb*fa,1.-exp(-
 float h3(vec3 p){uvec3 q=uvec3(ivec3(p));uint n=q.x*374761393u+q.y*668265263u+q.z*1440662683u;n=(n^(n>>13))*1274126177u;n^=n>>16;return float(n&65535u)/65535.;}
 float vn(vec3 p,float per){vec3 f=floor(p),u=p-f;u=u*u*(3.-2.*u);vec3 a=per>0.?mod(f,per):f,b=per>0.?mod(f+1.,per):f+1.;
 return mix(mix(mix(h3(a),h3(vec3(b.x,a.yz)),u.x),mix(h3(vec3(a.x,b.y,a.z)),h3(vec3(b.xy,a.z)),u.x),u.y),mix(mix(h3(vec3(a.xy,b.z)),h3(vec3(b.x,a.y,b.z)),u.x),mix(h3(vec3(a.x,b.yz)),h3(b),u.x),u.y),u.z);}
-// Nubes en un punto. p: km desde el centro del mundo · q: el mismo punto en el espacio del ruido, movido por el viento · pie: tamaño de un píxel allí, en km
-// Lo vertical cuenta menos: así cada nube crece hacia arriba desde una base plana
-vec3 nubeQ(vec3 p){float r=length(p);return GIR*(p*(1.-.28*(r-R-nub.x)/r))+vie;}
-// Tiempo que hace: cuánto nublado (0 a 1), tipo (0 capa baja, 1 torre) y nubes altas
-vec3 nubeT(vec3 p,vec3 q,float pie){vec3 c=textureLod(tcl,p,log2(max(pie*489./R,1.))).rgb;float f=smoothstep(.12,.7,pie);c.r=max(c.r,.2*nub.z*(1.-f));if(c.r<.01)return c;
-// Claros y grupos de nubes. De lejos se mezclan dos tamaños para que no se vea que el ruido se repite
-vec2 m=textureLod(rui,q/48.,log2(max(pie*2.,1.))).ra;if(f>0.)m=mix(m,m*.45+textureLod(rui,q.zxy/160.,log2(max(pie*.6,1.))).ra*.55,f);c.r=clamp(c.r+((m.x-.5)*.62+(m.y-.5)*.9)*mix(3.2,2.4,f)*c.r*(1.-c.r),0.,1.);return c;}
-// Densidad. h: altura dentro de la capa, de 0 a 1 · roe: lo que el detalle fino le quita a los bordes. De lejos ya no se ven nubes sueltas: queda una capa más o menos espesa
-float lejN(float pie){return smoothstep(.25,1.3,pie);}
-float nubeB(vec3 q,float h,vec3 w,float pie,float roe){float te=mix(.3,1.,w.y),k=h/te,f=lejN(pie),d=0.;if(k>=1.||h<=0.)return 0.;
-if(f<1.){float n=textureLod(rui,q/6.,log2(max(pie*16.,1.))).r;d=clamp((n-1.+w.x*1.25-.45*k*k-roe)*4.5,0.,1.);}if(f>0.)d=mix(d,-log(1.-.965*w.x*w.x*(3.-2.*w.x))*.034/(te*(nub.y-nub.x)),f);return d*smoothstep(0.,.045,h-roe*.11)*(1.-smoothstep(.75,1.,k));}
+const float LSN=3.37;
+mat2x3 ejesS(){vec3 a=normalize(cross(sun,abs(sun.y)<.9?vec3(0,1,0):vec3(1,0,0)));return mat2x3(a,cross(sun,a));}
+vec2 planoS(vec3 k){return k*ejesS();}
 // Cuánto sol dejan pasar las nubes hasta un punto (0 a 1). k: posición en km respecto a la cámara; cp + k es respecto al centro del mundo
-float nubeS(vec3 k){if(nub.w<.5)return 1.;vec3 p=cp+k;float r=length(p),a=r-R,mu=dot(p,sun)/r,z=nub.y-nub.x,o=0.;if(abs(length(cp)-R-H)>5.+.001*R||mu<.02)return 1.;
-float pie=length(k)*.0015;for(int i=0;i<2;i++){if(float(i)>=nub.w)break;float h=i<1?.14:.42,y=R+nub.x+z*h;if(a>y-R)continue;vec3 x=p+sun*((y-r)*(y+r)/(r*mu+sqrt(max(r*r*(mu*mu-1.)+y*y,0.))));vec3 q=nubeQ(x),w=nubeT(x,q,pie);if(w.x>.02)o+=nubeB(q,h,w,pie+.05,.2)*mix(1.,z*4.,lejN(pie+.05));}
-return mix(1.,exp(-o*3.2)*.86+.14,smoothstep(.02,.12,mu));}
+// Se lee de un mapa de sombras visto desde el sol, con más detalle cerca de la cámara
+float nubeS(vec3 k){if(nub.w<.5)return 1.;vec3 p=cp+k;float r=length(p),mu=dot(p,sun)/r;if(abs(length(cp)-R-H)>5.+.001*R||mu<.02)return 1.;
+vec2 q=planoS(k+lugN.xyz)/lugN.w;float l=length(q);return mix(1.,textureLod(mapaN,.5+.5*q*log(1.+l)/(max(l,1e-4)*LSN),0.).r,smoothstep(.02,.12,mu)*(1.-smoothstep(nub.x,mix(nub.x,nub.y,.5),r-R)));}
 `;

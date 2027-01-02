@@ -30,8 +30,21 @@ gl_FragColor=vec4(clamp(smoothstep(.1,.92,w*.72+f*.62+.16)*1.43-.17,0.,1.),g,b,f
   const gl = ren.getContext();
   ren.state.bindTexture(gl.TEXTURE_3D, ren.properties.get(ruidoN.texture).__webglTexture);
   gl.generateMipmap(gl.TEXTURE_3D);
-  U.rui.value = ruidoN.texture;
+  Object.assign(U, { rui: { value: ruidoN.texture }, tcl: { value: null }, vie: { value: V() } });
 }
+const glNubes = `precision highp sampler3D;uniform samplerCube tcl;uniform sampler3D rui;uniform vec3 vie;
+// Nubes en un punto. rui: ruido · tcl: mapa del tiempo · vie: viento. p: km desde el centro del mundo · q: el mismo punto en el espacio del ruido, movido por el viento · pie: tamaño de un píxel allí, en km
+// Lo vertical cuenta menos: así cada nube crece hacia arriba desde una base plana
+vec3 nubeQ(vec3 p){float r=length(p);return GIR*(p*(1.-.28*(r-R-nub.x)/r))+vie;}
+// Tiempo que hace: cuánto nublado (0 a 1), tipo (0 capa baja, 1 torre) y nubes altas
+vec3 nubeT(vec3 p,vec3 q,float pie){vec3 c=textureLod(tcl,p,log2(max(pie*489./R,1.))).rgb;float f=smoothstep(.12,.7,pie);c.r=max(c.r,.2*nub.z*(1.-f));if(c.r<.01)return c;
+// Claros y grupos de nubes. De lejos se mezclan dos tamaños para que no se vea que el ruido se repite
+vec2 m=textureLod(rui,q/48.,log2(max(pie*2.,1.))).ra;if(f>0.)m=mix(m,m*.45+textureLod(rui,q.zxy/160.,log2(max(pie*.6,1.))).ra*.55,f);c.r=clamp(c.r+((m.x-.5)*.62+(m.y-.5)*.9)*mix(3.2,2.4,f)*c.r*(1.-c.r),0.,1.);return c;}
+// Densidad. h: altura dentro de la capa, de 0 a 1 · roe: lo que el detalle fino le quita a los bordes. De lejos ya no se ven nubes sueltas: queda una capa más o menos espesa
+float lejN(float pie){return smoothstep(.25,1.3,pie);}
+float nubeB(vec3 q,float h,vec3 w,float pie,float roe){float te=mix(.3,1.,w.y),k=h/te,f=lejN(pie),d=0.;if(k>=1.||h<=0.)return 0.;
+if(f<1.){float n=textureLod(rui,q/6.,log2(max(pie*16.,1.))).r;d=clamp((n-1.+w.x*1.25-.45*k*k-roe)*4.5,0.,1.);}if(f>0.)d=mix(d,-log(1.-.965*w.x*w.x*(3.-2.*w.x))*.034/(te*(nub.y-nub.x)),f);return d*smoothstep(0.,.045,h-roe*.11)*(1.-smoothstep(.75,1.,k));}
+`;
 // Mapa del tiempo de un mundo, en un cubo. r: cuánto nublado · g: tipo de nube · b: nubes altas
 const LT = 768,
   tiempoN = new T.WebGLCubeRenderTarget(LT, {
@@ -88,10 +101,10 @@ const prepararTiempo = todo => {
     if (!todo) break;
   }
   U.tcl.value = tiempoN.texture;
-  U.nub.value.w = caraN > 5 ? (calidad().nubes > 1 ? 2 : 1) : 0;
+  U.nub.value.w = caraN > 5 ? 1 : 0;
 };
 // Nubes altas: una capa fina de hebras a 9,5 km. Da su luz, ya multiplicada por la opacidad, y la opacidad
-const glAltas = `const float AL=9.5;
+const glAltas = `${glNubes}const float AL=9.5;
 // Las distancias se guardan con poca precisión: desde muy arriba se miden a partir de las nubes altas
 float desde(float b,float s){if(H<20.)return 0.;float x=shell(b,s,AL).x;return x>0.&&x<1e8?x:0.;}
 float fase(float m,float g){float k=1.+g*g-2.*g*m;return .0796*(1.-g*g)/(k*sqrt(k));}
@@ -113,7 +126,7 @@ if(ta>0.){vec4 c=altas(d,ta,ms,ta*pa);if(c.a>.002){vec3 i=scat(d,b,a9,ta,6,e9);c
 `,
   glLuzN = `// Luz que sale de la nube hacia la cámara. f: fases · tl: nube que cruza el sol hasta aquí · cu: cuánto cubre; una capa cerrada recibe menos luz con el sol bajo
 vec3 luzNube(vec3 li,vec3 ci,float f1,float f2,float ms,float tl,float de,float h,float mu,float cu){float pol=1.-.55*exp(-tl*1.6-de*3.)*smoothstep(.6,-.4,ms),pl=mix(1.,clamp(mu*1.5+.12,0.,1.),smoothstep(.35,1.,cu));
-return li*(f1*exp(-tl)+((f2*.5+.05)*exp(-tl*.28)+.065*exp(-tl*.07))*pl)*pol+ci*(.22+.5*h)*mix(1.,.55,de)+li*max(mu,0.)*.011*(1.-h);}
+return li*(f1*exp(-tl)+((f2*.5+.05)*exp(-tl*.28)+.065*exp(-tl*.07))*pl)*pol+ci*mix(vec3(3.,2.1,1.55),vec3(1),smoothstep(-.06,.2,mu))*(.22+.5*h)*mix(1.,.55,de)+li*max(mu,0.)*.011*(1.-h);}
 float f1_(float m){return fase(m,.78)*.62+fase(m,-.25)*.38;}
 `,
   glRayoN = 'uniform mat4 ip;uniform vec3 cz;uniform float cf,pa;' + atm + glAltas + glLuzN;
@@ -134,8 +147,8 @@ if(de>0.){va=0;if(pie<.3){vec3 x=GIR*p+vie;vec2 m=textureLod(rui,x/.96,log2(max(
 // Arriba, bultos como coliflor; en la base, jirones
 e=mix(e,1.-e,.75*(1.-smoothstep(.02,.16,h)));de=nubeB(q,h,w,pie,max(1.-e,.36)*.5*cal.z*(1.-smoothstep(.1,.3,pie)))*(.45+.9*e);}}
 if(de>.0002){vec3 u=normalize(p);float mu=dot(u,sun);if(!luz){luz=true;li=20.*adapta()*lightT(al,mu)*mix(1.,clamp(mu*1.5+.12,0.,1.),smoothstep(.35,2.2,pie));ci=luzCielo(mu);}
-// Sombra de la propia nube: unos pasos hacia el sol, cada vez más largos
-vec3 so=GIR*(sun-u*mu*.28);float dl=max(.06,pie),tl=de*.05,x=0.;for(int j=0;j<6;j++){if(float(j)>=cal.y)break;float y=x+dl*.5,hl=(al+mu*y+y*y*(1.-mu*mu)/(2.*R)-ba)/gz;if(hl>1.)break;tl+=nubeB(q+so*y,hl,w,max(pie,dl*.25),.2)*dl;x+=dl;dl*=2.05;}
+// Sombra de la propia nube: unos pasos hacia el sol, cada vez más largos; menos donde ya casi no se ve
+vec3 so=GIR*(sun-u*mu*.28);float dl=max(.06,pie),tl=de*.05,x=0.,ns=pie>.6?2.:T<.35?min(cal.y,3.):cal.y;for(int j=0;j<6;j++){if(float(j)>=ns)break;float y=x+dl*.5,hl=(al+mu*y+y*y*(1.-mu*mu)/(2.*R)-ba)/gz;if(hl>1.)break;tl+=nubeB(q+so*y,hl,w,max(pie,dl*.25),.2)*dl;x+=dl;dl*=2.05;}
 float e=exp(-de*mix(24.,44.,h)*dt),k=T*(1.-e);L+=luzNube(li,ci,f1,f2,ms,tl*25.,de,h,mu,w.x)*k;zs+=tt*k;zw+=k;T*=e;}
 if(de<=0.&&fino&&++va>3)fino=false;
 t+=dt;}
@@ -195,11 +208,11 @@ gl_FragColor=vec4(c.rgb,1.-c.a);${glLejos}}`,
       `void main(){vec4 w_=ip*vec4(xy,1.,1.);vec3 d=normalize(w_.xyz);float b=(R+H)*dot(d,Up),s=(R+H)*length(d-Up*dot(d,Up)),ms=dot(d,sun);
 ${glCapa}vec3 L=vec3(0);float o=0.,z=max(ta,1.),h=.3,am=mix(ba,te,h);vec2 x=shell(b,s,am);float t=H>am?x.x:suelo?-1.:x.y;
 if(t>0.&&t<1e8&&(t<260.||H>20.)){vec3 p=cp+d*t,u=normalize(p),q=nubeQ(p),w=nubeT(p,q,t*pa);float pie=t*pa,mu=dot(u,sun),e=.5,de;if(pie<.6){vec2 m=textureLod(rui,(GIR*p+vie)/.96,log2(max(pie*100.,1.))).gb;e=mix(m.x*.6+m.y*.4,.5,smoothstep(.1,.6,pie));}de=nubeB(q,h,w,pie,(1.-e)*.34*(1.-smoothstep(.1,.6,pie)));
-if(de>.0002){vec3 v=GIR*(sun-u*mu*.28);float tl=de*.06+nubeB(q+v*.25,h+.06,w,pie+.02,.2)*.4+nubeB(q+v,h+.25,w,pie+.05,.2)*1.1;float f=lejN(pie);z=t;o=(1.-exp(-de*mix(1.4+2.6*de,29.4*(te-ba)*mix(.3,1.,w.y),f)))*smoothstep(0.,.6,abs(H-am));
+if(de>.0002){vec3 v=GIR*(sun-u*mu*.28);float tl=de*.06+nubeB(q+v*.6,h+.15,w,pie+.03,.2)*(H<am?1.3:.7);float f=lejN(pie);z=t;o=(1.-exp(-de*mix(1.4+2.6*de,29.4*(te-ba)*mix(.3,1.,w.y),f)))*smoothstep(0.,.6,abs(H-am));
 // De lejos, el relieve sale de comparar con las nubes que hay hacia el sol
 if(f>0.){vec3 y=p+(sun-u*mu)*max(pie*2.5,5.);tl+=f*clamp(nubeT(y,nubeQ(y),pie).x*1.1-w.x+.05,0.,1.)*.45;}
 L=luzNube(20.*adapta()*lightT(am,mu),luzCielo(mu),f1_(ms),fase(ms,.35),ms,max(tl+(.5-e)*.25,0.)*(H<am?25.:3.5),de,H<am?.1:.8,mu,w.x)*o;}}
-${glJunta}if(o<.003)discard;gl_FragColor=vec4(L,o);${glLejos}}`,
+${glJunta.replace(',8,e9', ',5,e9').replace(',6,e9', ',3,e9')}if(o<.003)discard;gl_FragColor=vec4(L,o);${glLejos}}`,
   ),
   // Las nubes espesas tapan lo transparente que hay detrás (la luna, las explosiones)
   tapaN = matNubes(glRayoN + glLee.replace('MAX', '.25'));
@@ -275,42 +288,73 @@ const marcharNubes = q => {
   antesN.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
   antesN.b = act_;
 };
-// Sombra de las nubes donde está la cámara, para la luz que reciben la nave, el traje y las plantas. Se lee de la tarjeta sin esperarla
-const pSombraN = lienzoN(atm + 'void main(){gl_FragColor=vec4(nubeS(vec3(0)));}', U),
-  blancoS = new T.WebGLRenderTarget(1, 1, { depthBuffer: false }),
+// Mapa de la sombra de las nubes visto desde el sol, con más detalle en el centro. Se rehace cada pocos fotogramas
+const TS = [256, 384, 512, 1024], // lado, por calidad
+  sombraN = new T.WebGLRenderTarget(TS[0], TS[0], { depthBuffer: false }),
+  pSombra = lienzoN(
+    atm +
+      glNubes +
+      `uniform float lado;void main(){float l=length(xy);if(l>=1.){gl_FragColor=vec4(1);return;}
+float g=exp(l*LSN),pie=g*LSN*lugN.w/lado,o=0.,z=nub.y-nub.x;vec3 p=cp-lugN.xyz+ejesS()*(xy*((g-1.)/max(l,1e-4)*lugN.w));float c=dot(p,sun),f=dot(p,p)-c*c;
+for(int i=0;i<3;i++){float h=.1+.17*float(i),y=R+nub.x+z*h,e=y*y-f;if(e<=0.)continue;vec3 x=p+sun*(sqrt(e)-c),q=nubeQ(x),w=nubeT(x,q,pie);if(w.x<.02)continue;
+float d=.5;if(pie<.3){vec2 m=textureLod(rui,(GIR*x+vie)/.96,log2(max(pie*100.,1.))).gb;d=mix(m.x*.6+m.y*.4,.5,smoothstep(.1,.3,pie));}o+=nubeB(q,h,w,pie+.03,(1.-d)*.44)*mix(1.,z*4.,lejN(pie+.03));}
+gl_FragColor=vec4(vec3(mix(exp(-o*2.3)*.86+.14,1.,smoothstep(.9,1.,l))),1.);}`,
+    { ...U, lado: { value: TS[0] } },
+  ),
+  antesS = { c: V(), n: V(), b: -1 }, // cámara, centro y mundo del mapa
   leidoS = new Uint8Array(4);
-let solNubes = 1, // parte del sol que llega, de 0 a 1
+U.mapaN.value = sombraN.texture;
+let turnoS = 0,
+  solNubes = 1, // parte del sol que llega a la cámara, para la luz de la nave, el traje y las plantas
   metaS = 1,
   bufferS = null,
-  avisoS = null,
-  esperaS = 0;
-const leerSombra = dt => {
+  avisoS = null;
+// El centro del mapa se lee de la tarjeta sin esperarla
+const leerSombra = () => {
   const gl = ren.getContext();
   if (avisoS) {
     const e = gl.clientWaitSync(avisoS, 0, 0);
-    if (e == gl.ALREADY_SIGNALED || e == gl.CONDITION_SATISFIED) {
-      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, bufferS);
+    if (e == gl.TIMEOUT_EXPIRED) return;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, bufferS);
+    if (e != gl.WAIT_FAILED) {
       gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, leidoS);
-      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
       metaS = leidoS[0] / 255;
     }
-    if (e != gl.TIMEOUT_EXPIRED) {
-      gl.deleteBuffer(bufferS);
-      gl.deleteSync(avisoS);
-      avisoS = null;
-    }
-  } else if (!(esperaS = (esperaS + 1) % 8)) {
-    ren.setRenderTarget(blancoS);
-    ren.render(pSombraN.s, camN);
-    bufferS = gl.createBuffer();
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, bufferS);
-    gl.bufferData(gl.PIXEL_PACK_BUFFER, 4, gl.STREAM_READ);
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, 0);
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-    avisoS = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    ren.setRenderTarget(null);
+    gl.deleteBuffer(bufferS);
+    gl.deleteSync(avisoS);
   }
-  solNubes += (metaS - solNubes) * (dt > 0 ? 1 - Math.exp(-3 * dt) : 1);
+  bufferS = gl.createBuffer();
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, bufferS);
+  gl.bufferData(gl.PIXEL_PACK_BUFFER, 4, gl.STREAM_READ);
+  gl.readPixels(sombraN.width / 2, sombraN.width / 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  avisoS = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+};
+const sombrearNubes = h => {
+  const s = U.lugN.value,
+    n = TS[calidad().nubes],
+    toca = antesS.b != act_ || n != sombraN.width || antesS.c.distanceTo(C) > s.w * 100;
+  turnoS = (turnoS + 1) % (calidad().nubes ? 4 : 8);
+  if (toca || !turnoS) {
+    if (n != sombraN.width) sombraN.setSize(n, n);
+    pSombra.u.lado.value = n;
+    antesS.b = act_;
+    antesS.c.copy(C);
+    // Centro: la cámara si está bajo las nubes; si no, el suelo que tiene debajo
+    antesS.n.copy(C);
+    if (h > 6000) antesS.n.setLength(R);
+    s.w = Math.max(4, Math.min(h * 0.0007, R / 30000));
+  }
+  s.x = (C.x - antesS.n.x) / 1000;
+  s.y = (C.y - antesS.n.y) / 1000;
+  s.z = (C.z - antesS.n.z) / 1000;
+  if (!toca && turnoS) return;
+  const f = ren.info.render.frame;
+  ren.setRenderTarget(sombraN);
+  ren.render(pSombra.s, camN);
+  if (ren.info.render.frame == f) antesS.b = -1;
+  else if (h < 6000) leerSombra();
+  ren.setRenderTarget(null);
 };
 modulo({
   dibujar(dt) {
@@ -324,8 +368,10 @@ modulo({
     clouds.visible = U.nub.value.w > 0 && h < 4e8;
     tapaNubes.visible = clouds.visible && !!q;
     if (!clouds.visible) return;
+    sombrearNubes(h);
     if (h < 6000) {
-      leerSombra(dt);
+      const m = 1 - (1 - metaS) * ss(0.02, 0.12, U.Up.value.dot(sun)) * (1 - ss(1500, 3300, h));
+      solNubes += (m - solNubes) * (dt > 0 ? 1 - Math.exp(-3 * dt) : 1);
       dl.intensity *= solNubes;
     }
     clouds.material = q ? matVolumen : matPlanas;
