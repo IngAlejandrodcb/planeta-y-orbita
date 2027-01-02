@@ -1,4 +1,4 @@
-// EFECTOS: rayas del hiperturbo, motas en vuelo rasante, y polvo de aterrizaje.
+// EFECTOS: rayas del hiperturbo, motas en vuelo rasante y polvo de aterrizaje.
 const NS = 170,
   sB = new Float32Array(NS * 6),
   sP = [...Array(NS)].map(() => V(Math.random(), Math.random(), Math.random()).multiplyScalar(140)),
@@ -23,8 +23,8 @@ const cPolvoE = new T.Color(),
   dirPo = V();
 const fx = dt => {
   const fly = mode == 'nave' && !S.land,
-    sp = S.v.length();
-  const u = up(S.p),
+    sp = S.v.length(),
+    u = up(S.p),
     g = gr0(u),
     ag = S.p.length() - R - g,
     viaje = cru || libre,
@@ -66,7 +66,10 @@ const fx = dt => {
       dirPo.copy(a).multiplyScalar(Math.cos(w)).addScaledVector(b, Math.sin(w));
       const q = soplo(F_HUMO, u, 1.2, 5 + Math.random() * 4, 1.3 + Math.random());
       q.p.multiplyScalar(R + g + 0.7).addScaledVector(dirPo, 1.5 + Math.random() * 3);
-      q.v.copy(dirPo).multiplyScalar(11 + 13 * Math.random()).addScaledVector(u, 0.8);
+      q.v
+        .copy(dirPo)
+        .multiplyScalar(11 + 13 * Math.random())
+        .addScaledVector(u, 0.8);
       q.fre = 1.5;
       q.a = 0.5 * k;
       q.h = 0.7;

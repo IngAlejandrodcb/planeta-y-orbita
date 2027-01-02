@@ -20,7 +20,11 @@ ruido3.needsUpdate = true;
 const haceRuido = (function* () {
   let s = 77123;
   const az = () => (s = (s * 16807) % 2147483647) / 2147483647,
-    redes = [4, 8, 16].map(n => ({ n, p: Float32Array.from({ length: n ** 3 * 3 }, az), v: Float32Array.from({ length: n ** 3 }, az) })),
+    redes = [4, 8, 16].map(n => ({
+      n,
+      p: Float32Array.from({ length: n ** 3 * 3 }, az),
+      v: Float32Array.from({ length: n ** 3 }, az),
+    })),
     d = ruido3.image.data;
   const bulto = ({ n, p }, x, y, z) => {
     const i = Math.floor((x *= n)),
@@ -66,7 +70,7 @@ const haceRuido = (function* () {
 })();
 let ruidoListo = false;
 const prepararRuido = ms => {
-  for (const t = performance.now(); !ruidoListo && performance.now() - t < ms; ) ruidoListo = haceRuido.next().done;
+  for (const t = performance.now(); !ruidoListo && performance.now() - t < ms;) ruidoListo = haceRuido.next().done;
 };
 // ---- Luz de las explosiones: alumbra el suelo, las naves, los árboles y el humo ----
 const LUCES = U.fuP.value.length,
@@ -88,19 +92,20 @@ const luzDe = (p, r, dur, fuerza = 1, color = '#ffb066', v) => {
   return l;
 };
 const moverLuces = d => {
-  let n = 0;
   for (const l of luces) {
     l.t += d;
     const k = l.t / l.dur;
     l.p.addScaledVector(l.v, d);
     l.f = k < 1 ? l.i * (l.pulso ? l.pulso(l.t) : (1 - k) ** 2) * (calm ? Math.min(1, l.t * 4) * 0.5 : 1) : 0;
-    const q = U.fuP.value[n],
-      c = U.fuC.value[n++];
-    q.set(l.p.x - C.x, l.p.y - C.y, l.p.z - C.z, l.r * l.r);
-    c.set(l.c.r, l.c.g, l.c.b).multiplyScalar(l.f * 6);
   }
   luces.sort((a, b) => b.f - a.f);
-  U.fuN.value = luces[0].f > 0 ? 1 : 0;
+  let n = 0;
+  for (const l of luces) {
+    if (l.f <= 0 || (n > 1 && !grano())) break;
+    U.fuP.value[n].set(l.p.x - C.x, l.p.y - C.y, l.p.z - C.z, l.r * l.r);
+    U.fuC.value[n++].set(l.c.r, l.c.g, l.c.b).multiplyScalar(l.f * 6);
+  }
+  U.fuN.value = n;
   // Los objetos normales de Three.js las reciben por dos focos
   const on = grano() > 0;
   focos.forEach((q, i) => {
@@ -148,8 +153,8 @@ FUEGO.capas.forEach((src, c) => {
   };
   i.src = src;
 });
-const MAXV = 720,
-  soplos = [...Array(MAXV)].map(() => ({
+const MAXNUBES = 720,
+  soplos = [...Array(MAXNUBES)].map(() => ({
     t: 9,
     dur: 1,
     capa: 0,
@@ -180,8 +185,8 @@ const MAXV = 720,
   vientoF = V();
 let iS = 0;
 const soplo = (capa, p, r0, r1, dur, v) => {
-  let s = soplos[iS++ % MAXV];
-  for (let i = 0; i < 60 && s.t < s.dur; i++) s = soplos[iS++ % MAXV];
+  let s = soplos[iS++ % MAXNUBES];
+  for (let i = 0; i < 60 && s.t < s.dur; i++) s = soplos[iS++ % MAXNUBES];
   s.t = 0;
   s.dur = dur;
   s.capa = capa;
@@ -225,7 +230,7 @@ const atr = (g, n, l, k) => {
       a.needsUpdate = true;
     }
   },
-  [sP_, sA_, sC_, sE_] = ['iP', 'iA', 'iC', 'iE'].map(k => atr(gSoplos, k, MAXV, 4)),
+  [sP_, sA_, sC_, sE_] = ['iP', 'iA', 'iC', 'iE'].map(k => atr(gSoplos, k, MAXNUBES, 4)),
   uVol = { ruido: { value: ruido3 } };
 const mallaSoplos = new T.Mesh(
   gSoplos,
@@ -342,7 +347,7 @@ const trazos = (max, tipo) => {
           ld +
           `attribute vec4 iP;attribute vec3 iD,iC;varying vec2 q_;flat varying vec4 vC;
 void main(){vec3 p=iP.xyz;float t=length(p),w=max(iP.w,t*.0011);vec3 d=p/t,e=iD-d*dot(iD,d);float l=length(e);e=l>1e-4?e/l:normalize(cross(d,vec3(.3,.8,.5)));
-vec3 s=cross(d,e);float x=position.x>0.?l+w*3.:-w*3.;q_=vec2(x/w,position.y*3.);vC=vec4(iC*min(1.,iP.w/w*1.6),l/w);p+=(x>0.?iD+e*w*3.:-e*w*3.)+s*position.y*w*3.;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+vec3 s=cross(d,e);float x=position.x>0.?l+w*2.2:-w*2.2;q_=vec2(x/w,position.y*2.2);vC=vec4(iC*min(1.,iP.w/w*1.6),l/w);p+=(x>0.?iD+e*w*2.2:-e*w*2.2)+s*position.y*w*2.2;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 #include <logdepthbuf_vertex>
 }`,
         fragmentShader:
@@ -352,7 +357,7 @@ vec3 s=cross(d,e);float x=position.x>0.?l+w*3.:-w*3.;q_=vec2(x/w,position.y*3.);
 float L=max(vC.w,1e-3),u=clamp(q_.x/L,0.,1.)*smoothstep(.3,3.,L),x=q_.x<0.?q_.x:max(q_.x-L,0.);
 #ifdef METEORO
 float w=mix(.9,.5,smoothstep(0.,.3,u)),y=q_.y/w,h=exp(-dot(q_,q_)*1.3),c=exp(-y*y*1.1-x*x)*pow(1.-u,1.3);
-vec3 k=vC.rgb*mix(vec3(1.),vec3(1.,.55,.35),u)*(c*mix(2.6,.8,smoothstep(0.,.45,u)))+vec3(1.,.74,.48)*min(1.,dot(vC.rgb,vec3(.4)))*(h*4.5+c*2.6*exp(-u*9.))+vec3(.12,.9,.5)*exp(-q_.y*q_.y*.5)*exp(-u*5.)*.22*step(0.,q_.x);
+vec3 k=vC.rgb*mix(vec3(1.),vec3(1.,.55,.35),u)*(c*mix(2.6,.8,smoothstep(0.,.45,u)))+vec3(1.,.74,.48)*min(1.,dot(vC.rgb,vec3(.4)))*(h*4.5+c*2.6*exp(-u*9.))+vec3(.12,.9,.5)*exp(-q_.y*q_.y*.8)*(1.-abs(q_.y)*.45)*exp(-u*5.)*.22*step(0.,q_.x);
 #else
 #ifdef PAREJO
 u=0.;
@@ -433,7 +438,12 @@ gl_FragColor=vec4(o,0.);}`,
 // La forma y el material se guardan para no crearlos en cada disparo
 const hechas = {},
   cola = (r, l, c, k) => {
-    const q = (hechas[[r, l, c, k]] ||= [cy(r * 2, r * 2, l, 16).rotateX(Math.PI / 2).translate(0, 0, l / 2), matCola(r, l, c, k)]),
+    const q = (hechas[[r, l, c, k]] ||= [
+        cy(r * 2, r * 2, l, 16)
+          .rotateX(Math.PI / 2)
+          .translate(0, 0, l / 2),
+        matCola(r, l, c, k),
+      ]),
       m = new T.Mesh(...q);
     m.renderOrder = 6.6;
     return m;
@@ -538,10 +548,17 @@ const pintarVolumenes = () => {
   ren.setRenderTarget(de);
   ren.setClearColor(colorV, a);
 };
+let mundoS = -1;
 modulo({
   dibujar(dt) {
     prepararRuido(5);
     const d = play ? dt : 0;
+    // Al cambiar de mundo no queda nada del anterior
+    if (mundoS != act_) {
+      mundoS = act_;
+      for (const s of orden) s.t = s.dur;
+      for (const l of luces) l.t = l.dur;
+    }
     moverLuces(d);
     moverSoplos(d);
     // Debajo de las nubes del cielo se dibuja después que ellas; por encima, antes

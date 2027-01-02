@@ -91,10 +91,7 @@ const DURA = 100,
           ...U,
           ...uVol,
           ...Object.fromEntries(
-            CAMPOS_H.map(k => [
-              k,
-              { value: k[0] == 'f' ? new T.Vector4() : k == 'M' ? new T.Matrix3() : k == 'tie' ? 0 : V() },
-            ]),
+            CAMPOS_H.map(k => [k, { value: k[0] == 'f' ? new T.Vector4() : k == 'M' ? new T.Matrix3() : k == 'tie' ? 0 : V() }]),
           ),
           pasos: { value: 48 },
           luzN: { value: 4 },
@@ -102,7 +99,7 @@ const DURA = 100,
         vertexShader:
           '#include <common>\nvarying vec3 w_;void main(){vec4 w=modelMatrix*vec4(position,1.);w_=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
         // f1: alto, radio y grosor del anillo, radio del tallo · f2: radio y alto de la oleada, calor, cuánto se ha deshecho
-        // f3: fase del giro, viento, radio y opacidad de la nube de condensación · f4: subida del tallo, semilla, fogonazo, velo sobre el sombrero
+        // f3: fase del giro, viento, radio y opacidad de la nube de condensación · f4: subida del tallo, semilla, fogonazo, collar del tallo
         fragmentShader:
           '#include <common>\n' +
           atm +
@@ -117,7 +114,7 @@ vec3 rueda(vec3 p,float r,float g){vec2 q=vec2(r-f1.y,p.y);float s=sin(g),c=cos(
 // Devuelve cuánto se está dentro de la nube (negativo: distancia a ella). N bulto en ese punto · q pieza: 0 sombrero, 1 tallo, 2 oleada
 float nube(vec3 p,bool fino,out float N,out float q){p.x-=f3.y*pow(max(p.y,0.)*.33,1.4);float r=length(p.xz),b=f1.z;
 vec2 e=vec2(r-f1.y,(p.y-f1.x)*mix(1.,1.18,smoothstep(.1,.5,f1.y)));float s=length(e)-b,k=length(vec3(p.x,(p.y-f1.x-.3*b)*1.55,p.z))-(f1.y+.4*b);s=sm(s,k,.4*b);
-float h=clamp(p.y/f1.x,0.,1.),w=f1.w*(.8+2.6*exp(-h*9.)+.5*exp(-h*3.)+1.5*smoothstep(.5,1.,h)*smoothstep(.5,1.,h)),c=max(r-w,p.y-f1.x);float g=(r-f2.x)/(.22*f2.x+.06),a=f2.y*(.16+.84*exp(-g*g))*(1.-smoothstep(f2.x,f2.x*1.3,r));if(p.y<f2.y*2.2)a*=.35+1.5*texture(ruido,vec3(p.xz/(f2.x*2.6),f4.y)).a;float o=(p.y-a)*.8;
+float h=clamp(p.y/f1.x,0.,1.),w=f1.w*(.8+2.6*exp(-h*9.)+.5*exp(-h*3.)+1.5*smoothstep(.5,1.,h)*smoothstep(.5,1.,h)+f4.w*exp(-pow((h-.6+.05*r/f1.z)*13.,2.))),c=max(r-w,p.y-f1.x);float g=(r-f2.x)/(.22*f2.x+.06),a=f2.y*(.16+.84*exp(-g*g))*(1.-smoothstep(f2.x,f2.x*1.3,r));if(p.y<f2.y*2.2)a*=.35+1.5*texture(ruido,vec3(p.xz/(f2.x*2.6),f4.y)).a;float o=(p.y-a)*.8;
 N=.6;q=s<c&&s<o?0.:c<o?1.:2.;float am=q<.5?.44*b:q<1.5?.8*w:.85*a+.02,d=min(s,min(c,o));if(d>am)return am*.55-d;
 vec3 v=vec3(f4.y,0.,f4.y*1.7);
 if(q<.5){vec3 u=(p-vec3(0.,f1.x,0.))/b;float R_=f3.x,i=fract(R_),j=fract(R_+.5);vec3 z=vec3(p.x,p.y-f1.x,p.z);
@@ -151,6 +148,7 @@ lu+=brasa(clamp(e,0.,1.5))*(1.+f4.z);
 float w=(1.-al)*x;col+=lu*w;al+=w;dz+=t*w;pz+=w;t+=ds;}}
 if(wa[1]>0.){float w=(1.-al)*wa[1];col+=cw*w;al+=w;dz+=wt[1]*w;pz+=w;}
 if(al<.003){c0=c1=vec4(0);return;}
+col/=1.+max(col.r,max(col.g,col.b))/(al*16.);
 float tt=dz/max(pz,1e-4);vec3 ex,in_=velo(dw*tt,5,ex);c0=vec4(col*ex+in_*al,al);c1=vec4(tt*1000.*al,al,0.,al);}`,
         side: T.BackSide,
         transparent: true,
@@ -225,11 +223,11 @@ const dispararFinal = k => {
 };
 const detonar = (p, k) => {
   const u = up(p),
-    a = tang(u, V(0.3, 0.8, 0.5)),
+    a = tang(u, V(0.7, 0.1, -0.7)), // hacia donde sopla el viento (fuego.js)
     d = jugador().p.distanceTo(p),
     e = k.radio / 90,
-    n = [0, 1, 2].find(i => !hongos.some(h => h.n == i)) ?? hongos.shift().n;
-  const agua = gh(u) < 0,
+    n = [0, 1, 2].find(i => !hongos.some(h => h.n == i)) ?? hongos.shift().n,
+    agua = gh(u) < 0,
     polvo = new T.Color(agua ? '#e8eef2' : BD[act_].polvo).multiplyScalar(agua ? 0.8 : 0.42);
   hongos.push({
     p,
@@ -268,7 +266,7 @@ const presaMeteoro = k => {
   return [q.e, ...l.filter(o => o != q.e && o.p.distanceTo(q.pos) < k.salta)].find(falta) || null;
 };
 const sitioM = V(),
-  CHOQUES = [0, 40, 100, 200]; // explosiones pequeñas por segundo según la calidad
+  CHOQUES = [0, 40, 80, 160]; // explosiones pequeñas por segundo según la calidad
 const moverMeteoros = dt => {
   const k = COMBATE.finales.meteoros;
   ruidoM -= dt;
@@ -482,7 +480,14 @@ const moverFinales = dt => {
         s.h = 0;
         s.f0 = 3;
         s.c.setScalar(0.05);
-        const h = soplo(F_HUMO, haz.p, k.radio * 0.9, k.radio * (3.4 + Math.random()), grano() ? 5.5 : 2.5, u.clone().multiplyScalar(26));
+        const h = soplo(
+          F_HUMO,
+          haz.p,
+          k.radio * 0.9,
+          k.radio * (3.4 + Math.random()),
+          grano() ? 5.5 : 2.5,
+          u.clone().multiplyScalar(26),
+        );
         h.sube = 9;
         h.vi = 1;
         h.fre = 0.5;
@@ -527,29 +532,34 @@ const tender = (a, b, t, tau) => a + (b - a) * (1 - Math.exp(-Math.max(0, t) / t
       y = (0.12 + 0.24 * g) * e + tender(0, 2.55, t - 0.8, 24) * e * (0.25 + 0.75 * aire),
       rb = tender(0.3, 2.35, t - 0.4, 15) * e,
       hb = tender(0.03, 0.27, t - 0.3, 9) * e,
-      vida = ss(DURA * 0.66, DURA, t),
+      // Sin aire que la sujete, la nube se abre y se pierde enseguida
+      vida = Math.max(ss(DURA * 0.66, DURA, t), (1 - aire) * ss(4, 24, t)),
       calor = Math.max(1.55 * Math.exp(-((t / 11) ** 1.3)), 0.82 * Math.exp(-t / 17)),
       rw = (h.c.velOnda * t) / 1000,
       cond = aire * ss(0.9, 1.9, t) * (1 - ss(3.2, 6.6, t)),
       viento = (0.008 * t * aire * (1 + 2 * WX.g)) ** 1.1,
-      R_ = Math.max((a + b * 1.5) * 1 + viento * 1.7, rb * 1.36, cond > 0 ? rw : 0),
+      R_ = Math.max(a + b * 1.5 + viento * 1.7, rb * 1.36, cond > 0 ? rw : 0),
       H_ = Math.max(y + b * 1.6, cond > 0 ? rw : 0);
     ejeH.crossVectors(h.a, h.u);
     baseH.makeBasis(h.a, h.u, ejeH);
     q.M.value.setFromMatrix4(baseH);
     m.quaternion.setFromRotationMatrix(baseH);
-    m.position
-      .subVectors(h.p, C)
-      .addScaledVector(h.u, H_ * 500);
+    m.position.subVectors(h.p, C).addScaledVector(h.u, H_ * 500);
     m.scale.set(R_ * 2000, H_ * 1000 + 160, R_ * 2000);
     const r = solH.subVectors(C, h.p).multiplyScalar(0.001);
     q.ro.value.set(r.dot(h.a), r.dot(h.u), r.dot(ejeH));
     q.so.value.set(sun.dot(h.a), sun.dot(h.u), sun.dot(ejeH));
     q.f1.value.set(y, a, b, (0.07 + tender(0, 0.13, t, 7)) * e);
-    q.f2.value.set(rb, hb, calor, Math.max(vida, 0));
+    q.f2.value.set(rb, hb, calor, vida);
+    if (vida > 0.97) m.visible = false;
     q.f3.value.set(1.4 * Math.log(1 + t * 0.55), viento, rw, cond);
-    q.f4.value.set(tender(0, 3.4, t, 26) * e, h.sem, 7 * Math.exp(-t * 2.4), 0);
-    q.pol.value.set(...h.pol);
+    q.f4.value.set(
+      tender(0, 3.4, t, 26) * e,
+      h.sem,
+      7 * Math.exp(-t * 2.4),
+      2.1 * aire * ss(8, 16, t) * (1 - 0.7 * ss(40, 70, t)),
+    );
+    q.pol.value.fromArray(h.pol);
     q.tie.value = ss(5, 45, t);
     const n = Math.min(3, hongos.length);
     q.pasos.value = [26, 38, 56, 84][grano()] / (1 + 0.25 * (n - 1));

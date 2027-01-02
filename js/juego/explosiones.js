@@ -106,7 +106,15 @@ const estela = (color, brillo, ancho, vida = 0.8, humo_ = 0, claro = 0.55) => {
       sin: 0,
     };
     estelas.push(e);
-    if (estelas.length > MAXS) estelas.shift();
+    // Si no caben, se quitan antes las de los trozos que las de cazas y misiles
+    if (estelas.length > MAXS)
+      estelas.splice(
+        Math.max(
+          0,
+          estelas.findIndex(q => q.breve),
+        ),
+        1,
+      );
     return e;
   },
   // base: velocidad del combate; la cinta la acompaña en parte para que se vea la curva
@@ -162,9 +170,23 @@ const estela = (color, brillo, ancho, vida = 0.8, humo_ = 0, claro = 0.55) => {
       // La llama del motor, mientras siga encendido
       const [q, z] = e.pts;
       if (e.humo && z && q.t < 0.05) {
-        rumboE.subVectors(z.p, q.p).normalize().multiplyScalar(e.ancho * 9);
+        rumboE
+          .subVectors(z.p, q.p)
+          .normalize()
+          .multiplyScalar(e.ancho * 7);
         const { r, g, b } = e.c;
-        llamasE.pon(q.p.x - C.x, q.p.y - C.y, q.p.z - C.z, rumboE.x, rumboE.y, rumboE.z, e.ancho * 0.45, r * 1.6, g * 1.6, b * 1.6);
+        llamasE.pon(
+          q.p.x - C.x,
+          q.p.y - C.y,
+          q.p.z - C.z,
+          rumboE.x,
+          rumboE.y,
+          rumboE.z,
+          e.ancho * 0.24,
+          r * 1.3,
+          g * 1.3,
+          b * 1.3,
+        );
       }
       for (let i = 0; i < e.pts.length - 1; i++) {
         const o = n++ * 4;
@@ -262,9 +284,10 @@ const pavesa = (p, v, dur, tam) => {
   q.p.copy(p);
   q.v.copy(v);
   q.e = estela('#ff9238', 5, tam, 0.25, dur * 1.6, 0.12);
+  q.e.breve = true;
 };
 // ---- Hogueras: humo que sigue saliendo de donde hubo una explosión y se lleva el viento ----
-const hogueras = [...Array(6)].map(() => ({ t: 9, dur: 0, r: 1, p: V(), h: 0 }));
+const hogueras = [...Array(6)].map(() => ({ t: 9, dur: 0, r: 1, p: V(), h: 0, m: -1 }));
 let iHo = 0;
 const hoguera = (p, r, dur) => {
   const n = [0, 2, 4, 6][grano()];
@@ -275,10 +298,11 @@ const hoguera = (p, r, dur) => {
   q.r = r;
   q.p.copy(p);
   q.h = 0.5;
+  q.m = act_;
 };
 const moverHogueras = d => {
   for (const q of hogueras) {
-    if ((q.t += d) >= q.dur || (q.h -= d) > 0) continue;
+    if (q.m != act_ || (q.t += d) >= q.dur || (q.h -= d) > 0) continue;
     const k = q.t / q.dur;
     q.h = 0.42 + 0.3 * k;
     const r = q.r * (1 - 0.5 * k),
@@ -368,7 +392,7 @@ const colorP = new T.Color(),
       s.p.addScaledVector(u, -Math.max(0, alto) - r * 0.06);
     } else s.g = Math.random() * 6.28;
     // Otras más pequeñas a los lados, para que no haya dos explosiones iguales
-    for (let i = 0; i < (r < 3 || poco ? 0 : q ? 2 : 1); i++) {
+    for (let i = 0; i < (r < 3 || poco || !q ? 0 : 2); i++) {
       const o = soplo(F_AIRE, p, r * 1.1, r * 2.1, dur * (0.95 + 0.5 * Math.random()), v);
       o.rit = 0.5;
       o.p.addScaledVector(azar3(), r * 1.5).addScaledVector(u, piso ? r * 0.7 : 0);
