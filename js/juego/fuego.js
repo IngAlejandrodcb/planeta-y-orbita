@@ -3,7 +3,7 @@
 //   cola() chorro de un motor · trazos() rayas de luz (chispas, trazadoras, meteoros) · pintarVolumenes() nubes calculadas rayo a rayo, a menor resolución
 const grano = () => calidad().detalle;
 // Color de lo que arde según su temperatura: 0 apagado, rojo oscuro, naranja, amarillo y 1 blanco
-const glBrasa = `vec3 brasa(float e){e=max(e,0.);return 11.*pow(e,1.7)*vec3(1.,.125+.7*pow(e,1.35),.008+.5*pow(max(e-.25,0.),2.));}
+const glBrasa = `vec3 brasa(float e){e=max(e,0.);return 11.*pow(e,1.7)*vec3(1.,.22+.64*pow(e,1.35),.008+.5*pow(max(e-.25,0.),2.));}
 `,
   // Luz del sol y del cielo en un punto, igual que en el terreno. k: posición en km respecto a la cámara
   glLuzAire = `void luzAire(vec3 k,out vec3 so,out vec3 am){vec3 u=normalize(k+Up*(R+H));float mu=dot(u,sun),al=max(H+dot(k,Up),0.);so=lightT(al,mu)*20.*smoothstep(-.05,.06,mu)*nubeS(k);

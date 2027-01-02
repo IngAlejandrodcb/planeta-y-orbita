@@ -57,7 +57,7 @@ const mHaz = oculto(
       uniforms: { ...uVol, tm: U.tm, p: { value: V() }, u: { value: V() }, r: { value: 1 }, f: { value: 0 } },
       vertexShader:
         ld +
-        `uniform vec3 p,u;uniform float r;varying vec3 v_;void main(){float y=position.y*.5+.5,h=y*y*14000.-6.;vec3 c=p+u*h,d=normalize(c),s=normalize(cross(u,d));float w=max(r,length(c)*.0014);v_=vec3(position.x*5.,h,r/w);gl_Position=projectionMatrix*viewMatrix*vec4(c+s*position.x*w*5.,1.);
+        `uniform vec3 p,u;uniform float r;varying vec3 v_;void main(){float y=position.y*.5+.5,h=y*y*14000.-6.;vec3 c=p+u*h,d=normalize(c),s=normalize(cross(u,d));float w=max(r,length(c)*.002);v_=vec3(position.x*5.,h,r/w);gl_Position=projectionMatrix*viewMatrix*vec4(c+s*position.x*w*5.,1.);
 #include <logdepthbuf_vertex>
 }`,
       fragmentShader:
@@ -65,8 +65,8 @@ const mHaz = oculto(
         `precision highp sampler3D;uniform sampler3D ruido;uniform float tm,f,r;varying vec3 v_;void main(){
 #include <logdepthbuf_fragment>
 float x=v_.x,n=texture(ruido,vec3(x*.12,v_.y*.0011/max(r*.08,.2)+tm*2.3,tm*.11)).g,q=x*x,a=1.-smoothstep(5000.,13500.,v_.y);
-vec3 c=vec3(1.,.93,.86)*exp(-q*16.)*(13.+7.*n)+vec3(1.,.42,.16)*exp(-q*3.2)*(1.2+3.6*n)+vec3(.75,.16,.3)*exp(-abs(x)*1.7)*.5*max(0.,1.-abs(x)*.2);
-gl_FragColor=vec4(c*a*f*min(1.,v_.z*2.),0.);}`,
+vec3 c=vec3(1.,.93,.86)*exp(-q*16.)*(13.+7.*n)+vec3(1.,.47,.13)*exp(-q*3.2)*(1.2+3.6*n)+vec3(.8,.24,.12)*exp(-abs(x)*1.7)*.5*max(0.,1.-abs(x)*.2);
+c*=a*f*min(1.,v_.z*2.5);gl_FragColor=vec4(c,min(.85,dot(c,vec3(.2))));}`,
       premultipliedAlpha: true,
       transparent: true,
       depthWrite: false,
