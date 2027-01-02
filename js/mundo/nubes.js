@@ -32,12 +32,15 @@ gl_FragColor=vec4(clamp(smoothstep(.1,.92,w*.72+f*.62+.16)*1.43-.17,0.,1.),g,b,f
   gl.generateMipmap(gl.TEXTURE_3D);
   Object.assign(U, { rui: { value: ruidoN.texture }, tcl: { value: null }, vie: { value: V() } });
 }
-const glNubes = `precision highp sampler3D;uniform samplerCube tcl;uniform sampler3D rui;uniform vec3 vie;
+const glNubes = `precision highp sampler3D;uniform samplerCube tcl;uniform sampler3D rui;uniform vec3 vie;uniform vec4 hue;
 // Nubes en un punto. rui: ruido · tcl: mapa del tiempo · vie: viento. p: km desde el centro del mundo · q: el mismo punto en el espacio del ruido, movido por el viento · pie: tamaño de un píxel allí, en km
 // Lo vertical cuenta menos: así cada nube crece hacia arriba desde una base plana
 vec3 nubeQ(vec3 p){float r=length(p);return GIR*(p*(1.-.28*(r-R-nub.x)/r))+vie;}
 // Tiempo que hace: cuánto nublado (0 a 1), tipo (0 capa baja, 1 torre) y nubes altas
-vec3 nubeT(vec3 p,vec3 q,float pie){vec3 c=textureLod(tcl,p,log2(max(pie*489./R,1.))).rgb;float f=smoothstep(.12,.7,pie);c.r=max(c.r,.2*nub.z*(1.-f));if(c.r<.01)return c;
+vec3 nubeT(vec3 p,vec3 q,float pie){vec3 c=textureLod(tcl,p,log2(max(pie*489./R,1.))).rgb;float f=smoothstep(.12,.7,pie);c.r=max(c.r,.2*nub.z*(1.-f));
+// hue: claro que abre la bomba atómica, centro y radio en km
+if(hue.w>0.)c.r*=smoothstep(hue.w*.7,hue.w*1.25,distance(p,hue.xyz));
+if(c.r<.01)return c;
 // Claros y grupos de nubes. De lejos se mezclan dos tamaños para que no se vea que el ruido se repite
 vec2 m=textureLod(rui,q/48.,log2(max(pie*2.,1.))).ra;if(f>0.)m=mix(m,m*.45+textureLod(rui,q.zxy/160.,log2(max(pie*.6,1.))).ra*.55,f);c.r=clamp(c.r+((m.x-.5)*.62+(m.y-.5)*.9)*mix(3.2,2.4,f)*c.r*(1.-c.r),0.,1.);return c;}
 // Densidad. h: altura dentro de la capa, de 0 a 1 · roe: lo que el detalle fino le quita a los bordes. De lejos ya no se ven nubes sueltas: queda una capa más o menos espesa

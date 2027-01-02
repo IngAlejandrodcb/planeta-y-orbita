@@ -83,6 +83,7 @@ const U = {
   gm: { value: 5 },
   gc: { value: V(1, 1, 1) },
   nub: { value: new T.Vector4(1.5, 5, 1, 0) }, // nubes (mundo/nubes.js): base, techo, cantidad y si hay
+  hue: { value: new T.Vector4() }, // claro que abre en las nubes la bomba atómica: centro y radio en km (juego/apocalipsis.js)
   mapaN: { value: null }, // mapa de su sombra, y dónde está
   lugN: { value: new T.Vector4(0, 0, 0, 4) },
   moj: { value: new T.Vector2() }, // suelo y plantas: cuánto están mojados, de 0 a 1, y luz del relámpago (juego/lluvia.js)

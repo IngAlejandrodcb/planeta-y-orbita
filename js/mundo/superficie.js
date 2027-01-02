@@ -350,7 +350,7 @@ void main(){
 #include <logdepthbuf_fragment>
 float t=length(vp);vec3 d=vp/t,up=normalize(vp*.001+Up*(R+H)),n0=normalize(vn_),n=n0,a=vec3(.1);float mu=dot(up,sun),ao=1.,ru=.9,agu=0.;
 vo=vl+off;alt=vc.w;vt=va.xy;dX=dFdx(vt);dY=dFdy(vt);dA=vec2(dFdx(alt),dFdy(alt));vec3 gx=dFdx(vl),gy=dFdy(vl);float la=max(length(gx),1e-5),lb=max(length(gy),1e-5);fp=pow(max(la,lb),.6)*pow(min(la,lb),.4);
-vec3 li=lightT(max(alt*.001,0.),mu)*20.*smoothstep(-.05,.06,mu),am=vec3(.35,.5,.8)*1.5*smoothstep(-.2,.3,mu)*mix(.04,1.,min(ar*1.3,1.))*mix(vec3(1),solc,.5)+vec3(.012,.016,.028)+vec3(.02,.1,.06)*au+vec3(.5,.62,1.)*moj.y;
+vec3 li=lightT(max(alt*.001,0.),mu)*20.*smoothstep(-.05,.06,mu),am=vec3(.35,.5,.8)*1.5*smoothstep(-.2,.3,mu)*mix(.04,1.,min(ar*1.3,1.))*mix(vec3(1),solc,.5)+vec3(.026,.034,.056)+vec3(.02,.1,.06)*au+vec3(.5,.62,1.)*moj.y;
 float sd=vs_.x;if(son>.5)sd*=sombra(vp,n);else for(int i=0;i<2;i++){vec3 q=sh[i].xyz-vp;float al=dot(q,sun);if(al>-.5&&al<60.)sd*=1.-.8*smoothstep(sh[i].w,sh[i].w*.55,length(q-sun*al));}
 sd*=nubeS(vp*.001);
 vec3 c=vec3(0);

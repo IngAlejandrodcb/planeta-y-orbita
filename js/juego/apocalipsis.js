@@ -628,6 +628,16 @@ modulo({
     }
     for (const i of [0, 1, 2]) dibujarHongo(i);
     pintarVolumenes();
+    // La onda de la última bomba barre las nubes, que se cierran cuando el hongo se deshace
+    const u = hongos[hongos.length - 1];
+    if (u)
+      U.hue.value.set(
+        u.p.x / 1000,
+        u.p.y / 1000,
+        u.p.z / 1000,
+        1.5 * u.k ** 0.5 * (1 - Math.exp(-u.t / 5)) * (1 - ss(DURA * 0.6, DURA, u.t)),
+      );
+    else U.hue.value.w = 0;
     if (play) destello = Math.max(0, destello - dt * 0.7);
     $('destello').style.opacity = calm ? destello * 0.25 : destello;
     const b = bombas[0];

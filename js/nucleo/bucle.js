@@ -34,12 +34,20 @@ const prepararMateriales = () => {
   const k = cfg.graf + nivelAuto;
   if (play || preparado == k || !shown.length) return;
   preparado = k;
-  const suelos = new T.Group();
-  for (const s of new Set(BD.map(b => b.suelo)))
-    suelos.add(new T.Mesh(shown[0].mesh.geometry, tms[BD.findIndex(b => b.suelo == s)]));
+  // Un suelo de cada clase, como se ve al llegar; de lejos los mundos se pintan con transparencia
+  const suelos = new T.Group(),
+    lejos = [];
+  for (const s of new Set(BD.map(b => b.suelo))) {
+    const m = tms[BD.findIndex(b => b.suelo == s)];
+    lejos.push([m, m.transparent, m.blending]);
+    m.transparent = false;
+    m.blending = T.NormalBlending;
+    suelos.add(new T.Mesh(shown[0].mesh.geometry, m));
+  }
   ren.setRenderTarget(lienzo);
   ren.compile(scene, cam);
   ren.compile(suelos, cam, scene);
+  for (const [m, t, b] of lejos) ((m.transparent = t), (m.blending = b));
   ren.setRenderTarget(null);
 };
 const frame = t => {
