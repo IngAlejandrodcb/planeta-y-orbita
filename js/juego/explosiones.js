@@ -204,6 +204,7 @@ const estallido = (p, r, base, humos_ = 6) => {
 // r es el radio del cráter. La onda expansiva llega al doble y pierde fuerza con la distancia.
 const explotar = (p, r, dano, conCrater, deEnemigo, base, humos_) => {
   estallido(p, r, base, humos_);
+  empujar(p, r * 4, 9 * Math.sqrt(r));
   for (const o of objetivos()) {
     const d = o.p.distanceTo(p) - o.r;
     if (d < r * 2) o.herir(dano * (1 - (Math.max(0, d) / (r * 2)) * 0.7));

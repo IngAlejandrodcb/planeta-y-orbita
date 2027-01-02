@@ -74,6 +74,7 @@ const moverAliados = (dt, j) => {
   }
   for (const a of [...aliados]) {
     a.t += dt;
+    if (a.modo == 'forma') llevarEmpuje(a, dt);
     const dist = a.p.distanceTo(j.p);
     if (dist > 4500) {
       quitarAliado(a);

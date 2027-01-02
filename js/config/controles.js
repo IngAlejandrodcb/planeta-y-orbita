@@ -36,6 +36,7 @@ const ACCION = {
   arma6: 'Arma6',
   arma7: 'Arma7',
   arma8: 'Arma8',
+  arma9: 'Arma9',
   dios: 'KeyG',
   ir: 'KeyH',
   gusano: 'KeyB',
@@ -69,6 +70,7 @@ const GRUPOS = {
     arma6: 'Elegir bomba atómica ×10000',
     arma7: 'Elegir lluvia de meteoros',
     arma8: 'Elegir rayo orbital',
+    arma9: 'Elegir agujero negro',
     dios: 'Modo dios',
   },
   Nave: {
@@ -96,7 +98,7 @@ const GRUPOS = {
 const AYUDA = {
   'A pie': [
     [['fuego'], 'disparar el arma elegida'],
-    [['arma1', 'arma8'], 'elegir arma, de la primera a la última'],
+    [['arma1', 'arma9'], 'elegir arma, de la primera a la última'],
     [['cambiar'], 'arma siguiente'],
     [['disparar'], 'láser directo'],
     [['meteoros', 'orbital'], 'meteoros, rayo orbital'],
@@ -113,7 +115,7 @@ const AYUDA = {
   ],
   'En la nave': [
     [['fuego'], 'disparar el arma elegida'],
-    [['arma1', 'arma8'], 'elegir arma, de la primera a la última'],
+    [['arma1', 'arma9'], 'elegir arma, de la primera a la última'],
     [['cambiar'], 'arma siguiente'],
     [['disparar'], 'láser directo'],
     [['meteoros', 'orbital'], 'meteoros, rayo orbital'],

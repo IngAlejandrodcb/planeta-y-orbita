@@ -80,6 +80,9 @@ const laser = () => {
     const q = toca(c[1].clone().addScaledVector(up(c[1]), z[0] * c[3]), z[1] * c[3]);
     if (q) ((t = q), (da = null), (pl = c));
   }
+  // Lo que haya suelto por medio sale empujado
+  const cu = darCuerpo(a.o, a.d, t);
+  if (cu) ((t = cu), (da = pl = null), (suelo = true));
   const fin = a.o.clone().addScaledVector(a.d, t),
     ref = jugador().p;
   // En la nave disparan las dos alas a la vez
@@ -108,7 +111,10 @@ const laser = () => {
     if (n >= (pl[0] == 6 ? 5 : 3)) {
       golpes.delete(pl.k);
       if (pl[0] == 6) cobrarVeta(pl);
-      else rotas.add(pl.k);
+      else {
+        rotas.add(pl.k);
+        arrancar(pl, a.o, 2.5);
+      }
       esquirlas(fin, 16, 6, 0.25 * pl[3], pl[0] < 2 || pl[0] == 3 ? '#3d6b24' : '#8d867f');
       humo(fin, 2 * pl[3], 0.8, '#8a8078');
       vk = '';
@@ -250,7 +256,7 @@ const elegir = k => {
 const disparar = () => {
   const k = elegida();
   if (esFinal(k)) return dispararFinal(k);
-  ({ laser, misil: lanzar, enjambre: lanzarEnjambre })[k]();
+  ({ laser, misil: lanzar, enjambre: lanzarEnjambre, gravedad: lanzarPozo })[k]();
   return COMBATE[k].cadencia;
 };
 const moverFija = () => {

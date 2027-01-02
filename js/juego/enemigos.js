@@ -82,6 +82,8 @@ const crearDron = (i, n) => {
     drones.splice(drones.indexOf(d), 1);
     estallido(d.p, 4, d.v.clone().multiplyScalar(0.3));
     onda(d.p, 22, 0.5);
+    romper(d.p, d.v, 7, 0.45, 9, 'chapa', METAL);
+    empujar(d.p, 14, 9);
     racha = rachaT > 0 ? racha + 1 : 1;
     rachaT = 5;
     celebrar(d, COMBATE.dron.premio, Math.min(racha, 5));
@@ -146,6 +148,7 @@ const moverDrones = (dt, j) => {
     if (q.length() > 26) q.setLength(26);
     d.v.lerp(q.add(j.v), 1 - Math.exp(-3 * dt));
     d.p.addScaledVector(d.v, dt);
+    llevarEmpuje(d, dt);
     sobreSuelo(d.p, 3);
     if ((d.esp -= dt) <= 0 && dist < 110) {
       d.esp = 1.6 + Math.random() * 1.8;
@@ -265,6 +268,7 @@ const armarPuesto = () => {
           '¡Puesto enemigo destruido! +' + (k.premio + COMBATE.premioPuesto) + ' ' + MINERALES[BD[act_].mineral].n.toLowerCase(),
           6,
         );
+      romper(e.p, V(), k.tipo == 'tanque' ? 12 : 22, k.r * 0.3, 14, k.tipo == 'tanque' ? 'chapa' : 'bloque', HORMIGON, k.r * 0.5);
       explotar(e.p.clone(), k.crater, k.tipo == 'tanque' ? 10 : 4, true, true);
     };
     e.alto = k.alto;
