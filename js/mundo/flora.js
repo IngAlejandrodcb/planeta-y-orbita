@@ -13,7 +13,7 @@ function crearFlora({ pn, ss, hash, hei, dirOf, colorSuelo }, BD) {
   const arbolado = (x, y, z, a) => {
     const w = pn(x / 420, y / 420, z / 420, 501) * 1.4 + pn(x / 2600, y / 2600, z / 2600, 502),
       m = w + pn(x / 110, y / 110, z / 110, 504) * 0.45;
-    return [w, ss(-0.02, 0.36, m) * ss(7, 24, a) * (1 - ss(1250, 1750, a + w * 250))];
+    return [w, ss(-0.1, 0.28, m) * ss(7, 24, a) * (1 - ss(1250, 1750, a + w * 250))];
   };
   // ¿Está nevado el suelo en los mundos con pradera?
   const nevado = (b, d, a) => BD[b].suelo == 'pradera' && colorSuelo(d[0], d[1], d[2], a, 0)[2] > 0.42;
@@ -381,7 +381,8 @@ const hacerPlanta = (esp, parte = 1, vistas = 3) => {
     u = [],
     d = [],
     f = [],
-    ix = [...I],
+    // La madera viene de más a menos importante: la versión sencilla se queda con el tronco y las ramas grandes
+    ix = [...I.subarray(0, Math.round(ni * (parte < 1 ? 0.35 : 1)) * 3)],
     an = ANCHO[esp], // el abeto de la foto es muy estrecho
     [rad, bajo, alto] = [e.r[0] * an, e.r[1], e.r[2]],
     v = V(),
@@ -861,7 +862,7 @@ aireP(c);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);fondoP();}`,
 void main(){float t=length(vP);vec3 d=vP/t,up=arribaP(vP);
 vec4 h=mix(texture2D(lamC,vA0),texture2D(lamC,vA1),vK);vec2 g=fwidth(vA0)*vec2(textureSize(lamC,0));float al=corteP(h.a*(1.+min(max(log2(max(g.x,g.y)),0.),4.)*.25),.42);if(vF<.999){al=min(al,vF+(ruidoP()-.5)/max(a2c,1.));if(al<(a2c>.5?.03:.5))discard;}
 vec4 m=mix(texture2D(lamN,vA0),texture2D(lamN,vA1),vK);vec2 q=m.xy*2.-1.;vec3 n=normalize(vX*q.x+vY*q.y-d*sqrt(max(1.-dot(q,q),.02)));
-float l=dot(h.rgb,vec3(.3,.6,.1));vec3 a=h.rgb*h.rgb*mix(vec3(1.06,1.,.86),vec3(.86,.98,.95),vT.x)*(.7+.24*fract(vT.x*7.3));a=mix(a,dot(a,vec3(.3,.6,.1))*hojaC.rgb*2.6,hojaC.w);a=nieveP(a,n,up,vT.y,h.g*1.6);
+float l=dot(h.rgb,vec3(.3,.6,.1));vec3 a=h.rgb*h.rgb*mix(vec3(1.06,1.,.86),vec3(.86,.98,.95),vT.x)*(.7+.24*fract(vT.x*7.3));a=mix(a,dot(a,vec3(.3,.6,.1))*hojaC.rgb*2.6,hojaC.w);a=nieveP(a,n,up,vT.y,h.g*2.8-.74);
 // Sombra que la propia copa se da: por detrás llega poco sol
 float s=sombraP(vP)*mix(.5,1.,smoothstep(-.35,.35,dot(n,sun)))*mix(.5,1.,m.b);
 gl_FragColor=salidaP(luzP(a,n,d,up,t,m.b,s,.45*m.b,.12),t,al);}`,
@@ -1219,7 +1220,7 @@ const plants = (p, h) => {
   const z = U.scas?.value;
   uPl.alcS.value = z && z[0].x > 2.5 && z[2].x ? z[0].y / z[2].x : 90;
   const [, lim] = DETF[q.detalle];
-  uPl.pasoL.value.set(lim * 0.8, lim);
+  uPl.pasoL.value.set(lim * 0.91, lim);
   bosqueLejano(p, h);
   mLam.visible = on;
   mLam.children[0].visible = !!q.sombras;
