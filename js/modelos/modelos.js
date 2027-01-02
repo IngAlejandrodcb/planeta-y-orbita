@@ -32,14 +32,12 @@ const geo = ps => {
   g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
   return g;
 };
-const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.15 }),
-  leaf = new T.MeshStandardMaterial({ vertexColors: true });
+const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.15 });
 const cy = (a, b, h, s = 14) => new T.CylinderGeometry(a, b, h, s),
   sp = (r, a = 18, b = 12) => new T.SphereGeometry(r, a, b),
   bx = (x, y, z) => new T.BoxGeometry(x, y, z),
   cap = (r, h) => new T.CapsuleGeometry(r, h, 6, 12);
 const W = '#dfe3e6',
-  O = '#ff5a2a',
   K = '#23282f';
 // ---- Taller de formas ----
 // Cada modelo es una sola malla que se va llenando por piezas. Cada vértice lleva, además de la posición:
@@ -1818,7 +1816,7 @@ const calcasNave = ({ casco, PM, alas, ptDer, mDer, aroPiel }) => {
 // ---- Nave del jugador ----
 // Avión espacial blanco y naranja: fuselaje fundido con las góndolas de los dos motores, alas con alerones, derivas gemelas y panza de
 // losetas negras contra el calor de la reentrada.
-const { ship, gear, fl, moverNave, NAVE } = (() => {
+const { ship, fl, moverNave, NAVE } = (() => {
   const F = FORJA,
     { ac, curva, selip, unir, poner, torno, red, tapa, caja, tubo, plancha, ala, ambos, en } = F,
     H = Math.PI / 2,
@@ -2098,7 +2096,6 @@ const { ship, gear, fl, moverNave, NAVE } = (() => {
   // ---- Alas ----
   const uvAla = (x, z, abajo) => [((z + 1.2) * PM + (abajo ? 680 : 0)) / LADO, (x * PM + 770) / LADO],
     alas = {};
-  const enPiezas = {};
   ambos(
     d,
     () => {

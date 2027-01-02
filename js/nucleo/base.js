@@ -19,7 +19,7 @@ const MODULOS = [],
     for (const m of MODULOS) m[gancho]?.(...x);
   };
 const BD = MUNDOS,
-  { setHoyos, colorSuelo, setB, N, hei, dirOf, build, pn, ss, hash, PALETA, habitat } = crearRelieve(MUNDOS);
+  { setHoyos, colorSuelo, setB, N, hei, dirOf, build, pn, ss, hash, PALETA, ribera } = crearRelieve(MUNDOS);
 let R = BD[0].R;
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -85,6 +85,7 @@ const U = {
   nub: { value: new T.Vector4(1.5, 5, 1, 0) }, // nubes (mundo/nubes.js): base, techo, cantidad y si hay
   mapaN: { value: null }, // mapa de su sombra, y dónde está
   lugN: { value: new T.Vector4(0, 0, 0, 4) },
+  moj: { value: new T.Vector2() }, // suelo y plantas: cuánto están mojados, de 0 a 1, y luz del relámpago (juego/lluvia.js)
   fuP: { value: [...Array(4)].map(() => new T.Vector4()) }, // explosiones que alumbran: posición y tamaño, color y cuántas hay (juego/fuego.js)
   fuC: { value: [...Array(4)].map(() => V()) },
   fuN: { value: 0 },

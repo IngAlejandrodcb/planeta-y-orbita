@@ -14,17 +14,22 @@ Sin compilación: `index.html` carga los archivos en orden y comparten variables
 | Acciones, ayuda del menú y nombres de las teclas | `js/config/controles.js` |
 | Panel para cambiar las teclas | `js/interfaz/teclas.js` |
 | Añadir un mundo, o su gravedad, cielo, mar o nubes | `js/config/mundos.js` |
-| Montañas, cráteres, dunas y color del suelo | `js/mundo/relieve.js` |
+| Forma del terreno: montañas, ríos, cráteres y dunas | `js/mundo/relieve.js` |
+| Aspecto del suelo: materiales, charcos y luz | `js/mundo/superficie.js`, `js/nucleo/texturas.js` |
+| Mar: oleaje, espuma, orilla y reflejos | `js/mundo/agua.js` |
+| Lluvia, nieve y rayos | `js/juego/lluvia.js` |
 | Árboles, rocas, cactus, cristales y cápsulas | `js/mundo/flora.js` |
-| Cielo, nubes y auroras | `js/mundo/cielo.js`, `js/nucleo/atmosfera.js` |
+| Cielo, estrellas y auroras | `js/mundo/cielo.js`, `js/nucleo/atmosfera.js` |
+| Nubes con volumen y su sombra | `js/mundo/nubes.js` |
 | Cómo vuela la nave | `js/nave/vuelo.js` |
 | Caminar, saltar y jetpack | `js/juego/astronauta.js` |
 | Movimiento del cuerpo del astronauta | `js/juego/animacion.js` |
-| Estrellas y su luz | `js/config/sistemas.js` |
+| Estrellas, su luz y su tamaño en el cielo | `js/config/sistemas.js` |
 | Agujero de gusano | `js/nave/gusano.js` |
-| Calidad gráfica: sombras, hierba, resplandor | `js/config/graficos.js` |
+| Calidad gráfica: ultra, alta, media y baja | `js/config/graficos.js` |
 | Luz, sombras y reflejos | `js/nucleo/luz.js` |
-| Resplandor y paso final a pantalla | `js/nucleo/imagen.js` |
+| Imagen de cámara: exposición, resplandor, rayos de sol y película | `js/nucleo/imagen.js` |
+| Bruma sobre los objetos lejanos | `js/nucleo/aire.js` |
 | Hierba y piedras | `js/mundo/hierba.js` |
 | Agujero negro | `js/nave/agujeronegro.js` |
 | Mapa espacial | `js/interfaz/mapa.js` |
@@ -33,7 +38,7 @@ Sin compilación: `index.html` carga los archivos en orden y comparten variables
 | Tormentas | `js/juego/clima.js` |
 | Minerales, mejoras, sus costes y efectos | `js/config/mejoras.js` |
 | Extracción e inventario | `js/juego/recursos.js` |
-| Daño, vida, oleadas y puesto enemigo | `js/config/combate.js` |
+| Armas, inventario nuclear, daño, vida y oleadas | `js/config/combate.js` |
 | Selección de armas, láser y misiles | `js/juego/armas.js` |
 | Cuerpos rígidos, empujes y agujero negro | `js/juego/fisica.js` |
 | Furia, rachas, refuerzos y sorpresas de cada oleada | `js/juego/locura.js` |
@@ -43,13 +48,20 @@ Sin compilación: `index.html` carga los archivos en orden y comparten variables
 | Forma de las naves de combate | `js/modelos/cazas.js` |
 | Bomba nuclear, meteoros y rayo orbital | `js/juego/apocalipsis.js` |
 | Drones, torretas y salud | `js/juego/enemigos.js` |
-| Explosiones, ondas y estelas | `js/juego/explosiones.js` |
+| Explosiones, trozos y huellas | `js/juego/explosiones.js` |
+| Fuego, humo y la luz que dan | `js/juego/fuego.js` |
 | Terreno destruible | `js/mundo/crateres.js` |
 | Panel del taller | `js/interfaz/taller.js` |
 | Forma de la nave | `js/modelos/modelos.js` |
 | Traje y lanzador del astronauta | `js/modelos/traje.js` |
 | Datos en pantalla | `js/interfaz/hud.js`, `css/estilo.css` |
 | Cámara | `js/nucleo/camara.js` |
+| Interior de la cabina | `js/modelos/cabina.js` |
+| Pantallas y visor de la cabina | `js/interfaz/instrumentos.js` |
+| Horizonte, cintas de vuelo y marcas del objetivo | `js/interfaz/guias.js` |
+| Fuerzas G, vapor, estelas y barrera del sonido | `js/nave/aerodinamica.js` |
+| Sonido | `js/juego/sonido.js` |
+| Fotos y mallas, guardadas como texto | `js/datos/` |
 
 ## Añadir una función nueva
 
@@ -72,4 +84,4 @@ Los ganchos disponibles están descritos en `js/nucleo/base.js`.
 
 ## Créditos
 
-Fotos del suelo y la corteza: [Poly Haven](https://polyhaven.com), licencia CC0.
+Fotos y mallas del suelo, la vegetación, las rocas y los materiales de las naves: [Poly Haven](https://polyhaven.com), licencia CC0. Las explosiones, las nubes, el oleaje y los sonidos están calculados para este juego.

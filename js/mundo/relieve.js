@@ -689,12 +689,14 @@ function crearRelieve(BD) {
       t = b.tinte;
     return t ? q.map((a, g) => a * t[g]) : q;
   }
+  // Metros hasta la orilla del río en el último punto pedido a hei, que estaba a altura h. Negativo dentro del agua
+  const ribera = h => Math.abs(rio) + (1 - cauce) * 2500 - 30 - 150 * ss(60, 5, h);
   // Lo que necesita saber quien coloque plantas, hierba o rocas. Temperatura en grados; rio: metros hasta la orilla (negativo dentro del agua); roca: 0 a 1
   function habitat(x, y, z) {
     const h = hei(x, y, z, 0),
       o = [0, 0, 0],
       s = BD[bi].suelo,
-      r = Math.abs(rio) + (1 - cauce) * 2500 - 30 - 150 * ss(60, 5, h);
+      r = ribera(h);
     AMBIENTE[s]([x, y, z], h, 1, x * R, y * R, z * R, o);
     return s == 'pradera'
       ? { h, humedad: o[0], temperatura: o[1] * 40, fertilidad: o[2], rio: r, roca: 0 }
@@ -819,5 +821,5 @@ function crearRelieve(BD) {
       }
     return { pos, nor, col, aux, som };
   }
-  return { setHoyos, colorSuelo, setB, N, hei, dirOf, build, pn, ss, hash, PALETA, habitat };
+  return { setHoyos, colorSuelo, setB, N, hei, dirOf, build, pn, ss, hash, PALETA, habitat, ribera };
 }

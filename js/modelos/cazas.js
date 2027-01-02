@@ -378,7 +378,7 @@ const { geoCaza, geoAs, geoBomba, geoNodriza, geoLuces, geoMisil, matCaza, matAs
         }
         return d;
       };
-    const cascoBomba = F.casco(db, {
+    F.casco(db, {
       F: formaB,
       zs: [-8.68, -8.5, -8.1, ...sec(-7.6, 7, 15), 7, 7.5, 7.8],
       lados: 20,

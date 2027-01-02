@@ -120,6 +120,7 @@ const AYUDA = {
     [['avanzar', 'atras'], 'potencia'],
     [['izquierda', 'derecha'], 'inclinar y virar; doble toque, tonel evasivo'],
     ['Ratón', 'dirigir'],
+    ['Alt + ratón', 'mirar alrededor en la cabina'],
     [['subir', 'bajar'], 'subir y bajar'],
     [['correr'], 'turbo'],
     [['frenar'], 'frenar'],

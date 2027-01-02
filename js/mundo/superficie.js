@@ -338,7 +338,7 @@ ex=vec3(1);ins=q.y>0.&&ar*af>0.?scat(d,b,max(q.x,0.),min(t,q.y),t<2.5?4:t<25.?7:
         atm +
         glSombra +
         glLuces +
-        `uniform float cal;uniform vec4 sh[2];uniform float lamp,fa;centroid varying vec3 vs_;centroid varying vec4 vc;varying vec4 va;centroid varying vec3 vn_,ex,ins;varying vec3 vp,vl;` +
+        `uniform vec2 moj;uniform float cal;uniform vec4 sh[2];uniform float lamp,fa;centroid varying vec3 vs_;centroid varying vec4 vc;varying vec4 va;centroid varying vec3 vn_,ex,ins;varying vec3 vp,vl;` +
         glCapas +
         glMezcla +
         `vec3 cielo(vec3 r,vec3 up){float c=max(dot(r,up),.02);vec3 q=normalize(r+up*(c-dot(r,up))),e;float b=(R+H)*dot(q,Up),s=(R+H)*length(q-Up*dot(q,Up));vec2 k=shell(b,s,90.);return ar*af>0.&&k.y>0.?scat(q,b,max(k.x,0.),k.y,5,e):vec3(0);}
@@ -350,7 +350,7 @@ void main(){
 #include <logdepthbuf_fragment>
 float t=length(vp);vec3 d=vp/t,up=normalize(vp*.001+Up*(R+H)),n0=normalize(vn_),n=n0,a=vec3(.1);float mu=dot(up,sun),ao=1.,ru=.9,agu=0.;
 vo=vl+off;alt=vc.w;vt=va.xy;dX=dFdx(vt);dY=dFdy(vt);dA=vec2(dFdx(alt),dFdy(alt));vec3 gx=dFdx(vl),gy=dFdy(vl);float la=max(length(gx),1e-5),lb=max(length(gy),1e-5);fp=pow(max(la,lb),.6)*pow(min(la,lb),.4);
-vec3 li=lightT(max(alt*.001,0.),mu)*20.*smoothstep(-.05,.06,mu),am=vec3(.35,.5,.8)*1.5*smoothstep(-.2,.3,mu)*mix(.04,1.,min(ar*1.3,1.))*mix(vec3(1),solc,.5)+vec3(.012,.016,.028)+vec3(.02,.1,.06)*au;
+vec3 li=lightT(max(alt*.001,0.),mu)*20.*smoothstep(-.05,.06,mu),am=vec3(.35,.5,.8)*1.5*smoothstep(-.2,.3,mu)*mix(.04,1.,min(ar*1.3,1.))*mix(vec3(1),solc,.5)+vec3(.012,.016,.028)+vec3(.02,.1,.06)*au+vec3(.5,.62,1.)*moj.y;
 float sd=vs_.x;if(son>.5)sd*=sombra(vp,n);else for(int i=0;i<2;i++){vec3 q=sh[i].xyz-vp;float al=dot(q,sun);if(al>-.5&&al<60.)sd*=1.-.8*smoothstep(sh[i].w,sh[i].w*.55,length(q-sun*al));}
 sd*=nubeS(vp*.001);
 vec3 c=vec3(0);
@@ -359,12 +359,20 @@ pinta(t,d,up,n0,a,n,ao,ru,agu);
 a=clamp(a,0.,.95)*mix(tinte,vec3(1),smoothstep(.55,.8,min(a.r,min(a.g,a.b)))*.6);
 a*=1.-.6*smoothstep(.45,1.,vs_.y);
 float hum=1.-smoothstep(0.,2.5,alt);a*=mix(1.,.5,hum);ru=mix(ru,.3,hum);
+// Lluvia: el suelo se oscurece y brilla, y en lo llano se forman charcos. La nieve no
+float w=moj.x*(1.-smoothstep(.4,.65,min(a.r,min(a.g,a.b)))),cha=0.;
+if(w>.01){
+#if DETALLE>0
+if(t<220.)cha=smoothstep(.3,.9,w)*smoothstep(.05,.015,1.-dot(n0,up))*smoothstep(.56,.6,rui(0).a+(rui(1).a-.5)*.3)*(1.-smoothstep(90.,220.,t));
+#endif
+a*=(1.-.4*w)*(1.-.45*cha);ru=mix(mix(ru,.42,w*.7),.06,cha);n=normalize(mix(n,up,cha*.97));ao=mix(ao,1.,cha);}
 float nv=max(dot(n,-d),.001),nl=max(dot(n,sun),0.),nu=dot(n,up);vec3 hv=normalize(sun-d);float nh=max(dot(n,hv),0.),r2=ru*ru*ru*ru,dd=nh*nh*(r2-1.)+1.,sp_=min(r2/(3.14*dd*dd),8.)*(.03+.97*pow(1.-clamp(dot(hv,sun),0.,1.),5.))*.25;
 // El polvo sin aire devuelve la luz hacia quien la envía: apenas se oscurece de lado y brilla con el sol a la espalda
 if(ar<.15){float ls=2.*nl/(nl+nv+.02),fa_=acos(clamp(dot(-d,sun),-1.,1.));nl=mix(nl,min(ls,1.6)*.5*(.74+.5*exp(-fa_*2.4)),.8)*smoothstep(0.,.03,nl);sp_=0.;}
 // Luz del cielo por arriba y rebote del suelo soleado por abajo
 vec3 cie=am*(ar<.15?1.:2.1)*ao*(.55+.45*nu)*mix(.75,1.,sd),reb=li*max(mu,0.)*.11*(1.15-nu)*ao*mix(vec3(.16,.14,.11),a,.5)*2.2;
-c=(a*(li*nl*sd+luzF(vp,n)+cie+reb+vec3(1.,.93,.8)*lamp*9.*exp(-t/45.)))/3.14+li*sp_*nl*sd+am*hum*.04;}
+c=(a*(li*nl*sd+luzF(vp,n)+cie+reb+vec3(1.,.93,.8)*lamp*9.*exp(-t/45.)))/3.14+li*sp_*nl*sd+am*hum*.04;
+if(w>.01){vec3 re=reflect(d,n);c=mix(c,mix(cielo(re,up),ds.rgb,min(tor*1.2,1.)),(.02+.98*pow(1.-nv,5.))*w*mix(.1*smoothstep(.1,.5,dot(re,up)),1.,cha));}}
 if(alt<=0.||agu>.01){if(alt<=0.)a=vec3(.3,.26,.18);vec3 w=agua(d,t,up,li,am,mu,sd,alt<=0.?a:a*.6,alt<=0.?-alt:10.+hon*4.)+luzF(vp,up)*.06;c=alt<=0.?w:mix(c,w,agu);}
 gl_FragColor=vec4(dst(tone(c*ex+ins),t,fa),1.);}`,
     }),

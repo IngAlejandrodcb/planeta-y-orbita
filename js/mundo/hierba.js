@@ -126,6 +126,7 @@ const rejillaSuelo = (f, i, j) => {
     d0 = V(...dirOf(f, ((i + 0.5) / N) * 2 - 1, ((j + 0.5) / N) * 2 - 1)),
     cen = d0.clone().multiplyScalar(R + hei(d0.x, d0.y, d0.z, 0)),
     alt = new Float32Array(n * n),
+    agua = new Float32Array(n * n),
     dir = [],
     v = V(),
     w = V();
@@ -134,6 +135,7 @@ const rejillaSuelo = (f, i, j) => {
       const k = y * n + x,
         d = (dir[k] = dirOf(f, ((i + x / REJ) / N) * 2 - 1, ((j + y / REJ) / N) * 2 - 1)),
         a = (alt[k] = hei(...d, 0));
+      agua[k] = Math.max(0, Math.min(1, 1 - ribera(a) / 3)); // dentro de los ríos no crece nada
       for (let q = 0; q < 3; q++) G[k * 12 + q] = d[q] * (R + a) - cen.getComponent(q);
     }
   for (let y = 0; y < n; y++)
@@ -154,7 +156,10 @@ const rejillaSuelo = (f, i, j) => {
         Z = d[2] * R;
       G.set([v.x, v.y, v.z], k * 12 + 3);
       G.set(colorSuelo(...d, alt[k], Math.max(0, 1 - (v.x * d[0] + v.y * d[1] + v.z * d[2]))), k * 12 + 6);
-      G.set([pn(X / 9, Y / 9, Z / 9, 905), pn(X / 27, Y / 27, Z / 27, 906), pn(X / 7, Y / 7, Z / 7, 907)], k * 12 + 9);
+      G.set(
+        [pn(X / 9, Y / 9, Z / 9, 905) - 4 * agua[k], pn(X / 27, Y / 27, Z / 27, 906), pn(X / 7, Y / 7, Z / 7, 907)],
+        k * 12 + 9,
+      );
     }
   const [fer, bos] = arboladoDe(d0.x * R, d0.y * R, d0.z * R, alt[(n * n) >> 1]);
   return { G, cen, fer, bos, alt: alt[(n * n) >> 1], up: d0 };

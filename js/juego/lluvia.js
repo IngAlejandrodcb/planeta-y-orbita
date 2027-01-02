@@ -27,6 +27,8 @@ const forzarLluvia = (f, rayo) => {
   Object.assign(TORM, { on: f > 0, t: f > 0 ? 90 : tormEntre(TORM.espera), f: f > 0 ? 1 : 0, m: f, b: act_ });
   TORM.c.copy(C).normalize();
   MAR.media = 7 + 6 * f;
+  mojB = act_;
+  U.moj.value.x = tormNieve(act_) ? 0 : Math.min(1, f * 1.8);
   if (marP) marP.espIni = true;
   if (rayo == 1) TORM.rayoT = 0.3;
   if (rayo == 2) caerRayo(0.05, 2300).fijo = true;
@@ -340,6 +342,7 @@ let lluMojado = 0, // gotas que quedan en el cristal
   lluCam = V(),
   lluSuelo = { t: -9, b: -1, c: null }, // color del suelo, que se ve en las gotas
   lluVel = 0,
+  mojB = -1, // mundo del que es el suelo mojado
   salR = 0,
   envTorm = 0;
 const lluCaja = (v, d, dt, lado) => {
@@ -356,6 +359,10 @@ const pintarLluvia = (dt, t) => {
     nieve = tormNieve(act_);
   if (first && lluMojado > 0.02) reflejarCielo(true);
   U.llu.value = nieve ? 0 : f;
+  // El suelo se moja en unos segundos y tarda más de un minuto en secarse
+  if (mojB != act_) ((mojB = act_), (U.moj.value.x = 0));
+  const moja = nieve ? 0 : Math.min(1, f * 1.8);
+  U.moj.value.x += Math.max(-dt / 80, Math.min(dt / 18, moja - U.moj.value.x));
   U.tor.value = g;
   // Luz del rayo: aparece de golpe y se apaga en una fracción de segundo
   let br = 0;
@@ -374,6 +381,7 @@ const pintarLluvia = (dt, t) => {
   }
   TORM.destello = br * Math.min(1, 2600 / (RAYO.d + 900));
   const des = TORM.destello * (RAYO.dentro ? 0.6 : 1);
+  U.moj.value.y = des * 1.2;
   const lejos = TORM.c.distanceTo(u) * R;
   nubarron.visible = TORM.f > 0 && TORM.b == act_ && lejos < TORM.radio + 1e5 + h * 3 && h < 2e6;
   if (nubarron.visible) {
