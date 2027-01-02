@@ -109,11 +109,7 @@ if(t<14.){Mat r=pared(1.25,n,up,vec2(.37));float q=1.-smoothstep(5.,14.,t);c*=mi
 #endif
 }
 // Franjas horizontales de la roca según la altura
-float estrato(float m,float d){
-#if DETALLE==0
-return .5+.45*sin(alt*19./m+d*30.);
-#endif
-float l=log2((abs(dA.x)+abs(dA.y))*64./m+1e-6);return textureLod(ruido,vec3(alt/m,.37+d,.5),clamp(l,0.,6.)).a;}
+float estrato(float m,float d){float l=log2((abs(dA.x)+abs(dA.y))*64./m+1e-6);return textureLod(ruido,vec3(alt/m,.37+d,.5),clamp(l,0.,6.)).a;}
 `,
   // Mezcla de los dos suelos con más peso: gana el que sobresale (piedras entre la hierba, hierba entre las grietas)
   glMezcla = `
