@@ -71,7 +71,8 @@ const place = t => {
   // Claridad general muy suave: cielo nocturno, auroras y luz que rebota de un lado a otro
   hl.position.copy(u);
   hl.color.set(U.au.value > 0.3 ? '#8fe8c4' : '#a9c8ff');
-  hl.intensity = 0.07 + 0.55 * U.au.value + 0.1 * day;
+  const luna = ss(0.02, -0.14, e) * Math.min(1, air * 1.5); // luna llena, como en el suelo (luzLuna en atmosfera.js)
+  hl.intensity = 0.07 + 0.55 * U.au.value + 0.1 * day + 0.2 * luna;
   cam.updateMatrixWorld();
   U.ip.value.copy(new T.Matrix4().extractRotation(cam.matrixWorld)).multiply(cam.projectionMatrixInverse);
   U.cz.value.set(0, 0, -1).applyQuaternion(cam.quaternion);

@@ -69,7 +69,7 @@ void main(){vec3 d=rayoCara(xy),w=vec3(fb(d*3.,4,.5),fb(d*3.+20.,4,.5),fb(d*3.+4
 float nu=.5+fb(d*7.+w,6,.6)*1.5,disco=exp(-abs(l)*mix(15.,8.,q))*mix(.45,1.,q*q),bul=exp(-(l*l*26.+(1.-ce)*7.));
 // Polvo: una veta que parte el disco por la mitad y ramas que salen de ella
 float ra=abs(l+.02+w.y*.10),ve=smoothstep(.085,.0,ra+fb(d*9.+w*2.,6,.62)*.16),hi=smoothstep(.08,.42,fb(d*5.+w*1.5+9.,7,.64)+.12*exp(-l*l*90.))*exp(-l*l*40.);
-float pol=clamp(ve*mix(.5,.93,q)+hi*.75,0.,.95);vec3 o=(mix(vec3(.62,.74,1.),vec3(1.,.82,.58),clamp(bul*1.4+q*q*.45,0.,1.))*(disco*nu*.55+bul*(.6+.5*nu)))*mix(vec3(1),vec3(.16,.09,.05),pol);
+float pol=clamp(ve*mix(.5,.93,q)+hi*.75,0.,.95);vec3 o=(mix(vec3(.62,.74,1.),vec3(1.,.82,.58),clamp(bul*1.4+q*q*.45,0.,1.))*(disco*nu*.55+bul*(.6+.5*nu)))*mix(vec3(1),vec3(.13,.095,.075),pol);
 // Grano: cúmulos de estrellas sin resolver, y alguna nebulosa rosada
 float gr=pow(max(wo(d*90.,0),0.),7.)*.9+pow(max(wo(d*190.+7.,0),0.),8.)*.8;o*=.72+gr*1.1;o+=vec3(1.,.28,.36)*pow(max(pe(d*11.+33.,0)*1.7,0.),5.)*disco*1.1*(1.-pol);
 o+=vec3(.5,.62,1.)*.012;gl_FragColor=vec4(sqrt(clamp(o,0.,1.)),1.);}`,
@@ -94,7 +94,7 @@ Object.assign(U, {
 });
 // Fondo de estrellas para los rayos que curva el agujero negro; en los demás sistemas son puntos (más abajo)
 const glEstrellas = `uniform float sol;uniform vec4 bh,otr[3];uniform vec3 bn;uniform mat3 gir;uniform samplerCube via;
-vec3 lactea(vec3 d){vec3 c=textureCube(via,d*gir).rgb;return c*c*.8;}
+vec3 lactea(vec3 d){vec3 c=textureCube(via,d*gir).rgb;return c*c*.6;}
 vec3 estrellas(vec3 d){vec3 o=textureLod(via,d*gir,0.).rgb;o*=o*.8;for(int i=0;i<2;i++){float e=i<1?170.:330.;vec3 q=d*e,c=floor(q);float r=h3(c+400.+float(i)*50.);if(r>(i<1?.985:.97))o+=exp(-dot(q-c-.5,q-c-.5)*(i<1?70.:40.))*(.3+9.*pow(fract(r*991.),9.))*mix(vec3(.6,.75,1),vec3(1,.8,.6),fract(r*77.));}return o;}
 // Agujero negro: sigue cada rayo de luz mientras la gravedad lo curva y suma el disco de gas que atraviesa. Unidad: radio del horizonte
 vec3 agujero(vec3 d,float ve){vec3 p=-bh.xyz,v=d;float b=dot(p,d),q=dot(p,p)-b*b,r=length(p);if(r>18.&&(b>0.||q>324.)){if(b<0.)v=normalize(d-(p-d*b)*2./q);return estrellas(v)*ve;}

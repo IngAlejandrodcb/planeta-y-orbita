@@ -37,12 +37,14 @@ const glNubes = `precision highp sampler3D;uniform samplerCube tcl;uniform sampl
 // Lo vertical cuenta menos: así cada nube crece hacia arriba desde una base plana
 vec3 nubeQ(vec3 p){float r=length(p);return GIR*(p*(1.-.28*(r-R-nub.x)/r))+vie;}
 // Tiempo que hace: cuánto nublado (0 a 1), tipo (0 capa baja, 1 torre) y nubes altas
-vec3 nubeT(vec3 p,vec3 q,float pie){vec3 c=textureLod(tcl,p,log2(max(pie*489./R,1.))).rgb;float f=smoothstep(.12,.7,pie);c.r=max(c.r,.2*nub.z*(1.-f));
+vec3 nubeT(vec3 p,vec3 q,float pie){vec3 c=textureLod(tcl,p,log2(max(pie*489./R,1.))).rgb;float f=smoothstep(.12,.7,pie);c.r=max(c.r,.2*nub.z*(1.-smoothstep(.4,2.,pie)));
 // hue: claro que abre la bomba atómica, centro y radio en km
 if(hue.w>0.)c.r*=smoothstep(hue.w*.7,hue.w*1.25,distance(p,hue.xyz));
 if(c.r<.01)return c;
 // Claros y grupos de nubes. De lejos se mezclan dos tamaños para que no se vea que el ruido se repite
-vec2 m=textureLod(rui,q/48.,log2(max(pie*2.,1.))).ra;if(f>0.)m=mix(m,m*.45+textureLod(rui,q.zxy/160.,log2(max(pie*.6,1.))).ra*.55,f);c.r=clamp(c.r+((m.x-.5)*.62+(m.y-.5)*.9)*mix(3.2,2.4,f)*c.r*(1.-c.r),0.,1.);return c;}
+vec2 m=textureLod(rui,q/48.,log2(max(pie*2.,1.))).ra;if(f>0.)m=mix(m,m*.45+textureLod(rui,q.zxy/160.,log2(max(pie*.6,1.))).ra*.55,f);c.r=clamp(c.r+((m.x-.5)*.62+(m.y-.5)*.9)*mix(3.2,2.4,f)*c.r*(1.-c.r),0.,1.);
+// De lejos las nubes sueltas ya no se distinguen: se agrupan en masas de varios tamaños y en calles a lo largo del viento
+if(pie>.03&&c.r>.02){const vec3 E=vec3(.878,0.,.479);float n=textureLod(rui,(q-E*dot(q,E)*.62).yzx/21.,log2(max(pie*4.6,1.))).r;c.r=clamp(c.r+(n-.5)*smoothstep(.03,.25,pie)*.85*smoothstep(0.,.2,c.r)*(1.-c.r),0.,1.);}return c;}
 // Densidad. h: altura dentro de la capa, de 0 a 1 · roe: lo que el detalle fino le quita a los bordes. De lejos ya no se ven nubes sueltas: queda una capa más o menos espesa
 float lejN(float pie){return smoothstep(.25,1.3,pie);}
 float nubeB(vec3 q,float h,vec3 w,float pie,float roe){float te=mix(.3,1.,w.y),k=h/te,f=lejN(pie),d=0.;if(k>=1.||h<=0.)return 0.;
@@ -129,7 +131,7 @@ if(ta>0.){vec4 c=altas(d,ta,ms,ta*pa);if(c.a>.002){vec3 i=scat(d,b,a9,ta,6,e9);c
 `,
   glLuzN = `// Luz que sale de la nube hacia la cámara. f: fases · tl: nube que cruza el sol hasta aquí · cu: cuánto cubre; una capa cerrada recibe menos luz con el sol bajo
 vec3 luzNube(vec3 li,vec3 ci,float f1,float f2,float ms,float tl,float de,float h,float mu,float cu){float pol=1.-.55*exp(-tl*1.6-de*3.)*smoothstep(.6,-.4,ms),pl=mix(1.,clamp(mu*1.5+.12,0.,1.),smoothstep(.35,1.,cu));
-return li*(f1*exp(-tl)+((f2*.5+.05)*exp(-tl*.28)+.065*exp(-tl*.07))*pl)*pol+ci*mix(vec3(3.,2.1,1.55),vec3(1),smoothstep(-.06,.2,mu))*(.22+.5*h)*mix(1.,.55,de)+li*max(mu,0.)*.011*(1.-h);}
+return li*(f1*exp(-tl)+((f2*.5+.05)*exp(-tl*.28)+.065*exp(-tl*.07))*pl)*pol+ci*mix(vec3(3.,2.1,1.55),vec3(1),max(smoothstep(-.06,.2,mu),smoothstep(-.07,-.17,mu)))*(.22+.5*h)*mix(1.,.55,de)+li*max(mu,0.)*.011*(1.-h);}
 float f1_(float m){return fase(m,.78)*.62+fase(m,-.25)*.38;}
 `,
   glRayoN = 'uniform mat4 ip;uniform vec3 cz;uniform float cf,pa;' + atm + glAltas + glLuzN;
@@ -151,7 +153,7 @@ if(de>0.){va=0;if(pie<.3){vec3 x=GIR*p+vie;vec2 m=textureLod(rui,x/.96,log2(max(
 e=mix(e,1.-e,.75*(1.-smoothstep(.02,.16,h)));de=nubeB(q,h,w,pie,max(1.-e,.36)*.5*cal.z*(1.-smoothstep(.1,.3,pie)))*(.45+.9*e);}}
 if(de>.0002){vec3 u=normalize(p);float mu=dot(u,sun);if(!luz){luz=true;li=20.*adapta()*lightT(al,mu)*mix(1.,clamp(mu*1.5+.12,0.,1.),smoothstep(.35,2.2,pie));ci=luzCielo(mu);}
 // Sombra de la propia nube: unos pasos hacia el sol, cada vez más largos; menos donde ya casi no se ve
-vec3 so=GIR*(sun-u*mu*.28);float dl=max(.06,pie),tl=de*.05,x=0.,ns=pie>.6?2.:T<.35?min(cal.y,3.):cal.y;for(int j=0;j<6;j++){if(float(j)>=ns)break;float y=x+dl*.5,hl=(al+mu*y+y*y*(1.-mu*mu)/(2.*R)-ba)/gz;if(hl>1.)break;tl+=nubeB(q+so*y,hl,w,max(pie,dl*.25),.2)*dl;x+=dl;dl*=2.05;}
+vec3 so=GIR*(sun-u*mu*.28);float dl=max(.06,pie),tl=de*.05,x=0.,ns=pie>.35?2.:T<.55?min(cal.y,3.):cal.y;for(int j=0;j<6;j++){if(float(j)>=ns)break;float y=x+dl*.5,hl=(al+mu*y+y*y*(1.-mu*mu)/(2.*R)-ba)/gz;if(hl>1.)break;tl+=nubeB(q+so*y,hl,w,max(pie,dl*.25),.2)*dl;x+=dl;dl*=2.05;}
 float e=exp(-de*mix(24.,44.,h)*dt),k=T*(1.-e);L+=luzNube(li,ci,f1,f2,ms,tl*25.,de,h,mu,w.x)*k;zs+=tt*k;zw+=k;T*=e;}
 if(de<=0.&&fino&&++va>3)fino=false;
 t+=dt;}
@@ -194,6 +196,11 @@ float f=exp(-dot(o,o)*esc*esc*.6),a=min(k*(.5+f),1.);vec4 c=mix(bi,texelFetch(a0
 // En la escena: una malla a pantalla completa con la distancia de la nube, para que montañas y naves la tapen o queden dentro
 const glLejos = 'gl_FragDepth=log2(1.+z*1000.*max(dot(d,cz),.001))*logDepthBufFC*.5;',
   uNubes = { ...U, n0: { value: null }, n1: { value: null }, pa: { value: 0.001 } },
+  // Cuánto dejan ver las nubes de algo que está a t km en la dirección d: se pierde poco a poco, sin cortes. hn: si hay nubes calculadas
+  uVelo = { n0: uNubes.n0, n1: uNubes.n1, hn: { value: 0 } },
+  glVelo = `uniform sampler2D n0,n1;uniform float hn;float trasNubes(vec2 u,vec3 d,float t){if(hn<.5)return 1.;vec2 g=texture(n1,u).rg;float m=dot(d,Up),z=g.r/max(g.g,1e-3);if(H>=20.){float q=shell((R+H)*m,(R+H)*length(d-Up*m),9.5).x;if(q>0.&&q<1e8)z+=q;}
+float e=.35+.06*z;return mix(1.,texture(n0,u).a,smoothstep(-e,e,t-z));}
+`,
   matNubes = fs =>
     new T.ShaderMaterial({
       uniforms: uNubes,
@@ -210,8 +217,8 @@ gl_FragColor=vec4(c.rgb,1.-c.a);${glLejos}}`,
   matPlanas = matNubes(
     glRayoN +
       `void main(){vec4 w_=ip*vec4(xy,1.,1.);vec3 d=normalize(w_.xyz);float b=(R+H)*dot(d,Up),s=(R+H)*length(d-Up*dot(d,Up)),ms=dot(d,sun);
-${glCapa}vec3 L=vec3(0);float o=0.,z=max(ta,1.),h=.3,am=mix(ba,te,h);vec2 x=shell(b,s,am);float t=H>am?x.x:suelo?-1.:x.y;
-if(t>0.&&t<1e8&&(t<260.||H>20.)){vec3 p=cp+d*t,u=normalize(p),q=nubeQ(p),w=nubeT(p,q,t*pa);float pie=t*pa,mu=dot(u,sun),e=.5,de;if(pie<.6){vec2 m=textureLod(rui,(GIR*p+vie)/.96,log2(max(pie*100.,1.))).gb;e=mix(m.x*.6+m.y*.4,.5,smoothstep(.1,.6,pie));}de=nubeB(q,h,w,pie,(1.-e)*.34*(1.-smoothstep(.1,.6,pie)));
+${glCapa}vec3 L=vec3(0);float o=0.,z=max(ta,1.),h=.2,am=mix(ba,te,h);vec2 x=shell(b,s,am);float t=H>am?x.x:suelo?-1.:x.y;
+if(t>0.&&t<1e8&&(t<260.||H>20.)){vec3 p=cp+d*t,u=normalize(p),q=nubeQ(p),w=nubeT(p,q,t*pa);float pie=t*pa,mu=dot(u,sun),e=.5,de;if(pie<.6){vec2 m=textureLod(rui,(GIR*p+vie)/.96,log2(max(pie*100.,1.))).gb;e=mix(m.x*.6+m.y*.4,.5,smoothstep(.1,.6,pie));}de=nubeB(q,h,w,pie,((1.-e)*.34-.12)*(1.-smoothstep(.1,.6,pie)));
 if(de>.0002){vec3 v=GIR*(sun-u*mu*.28);float tl=de*.06+nubeB(q+v*.6,h+.15,w,pie+.03,.2)*(H<am?1.3:.7);float f=lejN(pie);z=t;o=(1.-exp(-de*mix(1.4+2.6*de,29.4*(te-ba)*mix(.3,1.,w.y),f)))*smoothstep(0.,.6,abs(H-am));
 // De lejos, el relieve sale de comparar con las nubes que hay hacia el sol
 if(f>0.){vec3 y=p+(sun-u*mu)*max(pie*2.5,5.);tl+=f*clamp(nubeT(y,nubeQ(y),pie).x*1.1-w.x+.05,0.,1.)*.45;}
@@ -368,15 +375,22 @@ modulo({
     // El viento mueve el ruido; el mapa del tiempo no se mueve
     U.vie.value.x = (U.vie.value.x + dt * 0.011) % 480;
     U.vie.value.z = (U.vie.value.z + dt * 0.006) % 480;
-    U.cf.value = 1 - ss(1.5e8, 4e8, h);
+    U.cf.value = (1 - ss(1.5e8, 4e8, h)) * (1 - TORM.tapa); // los nubarrones las sustituyen
     clouds.visible = U.nub.value.w > 0 && h < 4e8;
     tapaNubes.visible = clouds.visible && !!q;
+    uVelo.hn.value = tapaNubes.visible && TORM.tapa < 0.99 ? 1 : 0;
     if (!clouds.visible) return;
     sombrearNubes(h);
     if (h < 6000) {
       const m = 1 - (1 - metaS) * ss(0.02, 0.12, U.Up.value.dot(sun)) * (1 - ss(1500, 3300, h));
       solNubes += (m - solNubes) * (dt > 0 ? 1 - Math.exp(-3 * dt) : 1);
       dl.intensity *= solNubes;
+    }
+    // Bajo los nubarrones no se ven: ni se calculan
+    if (TORM.tapa > 0.99) {
+      clouds.visible = tapaNubes.visible = false;
+      cuentaN = 0;
+      return;
     }
     clouds.material = q ? matVolumen : matPlanas;
     uNubes.pa.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / ren.domElement.height;

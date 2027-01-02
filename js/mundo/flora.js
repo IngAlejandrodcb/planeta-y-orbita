@@ -243,7 +243,7 @@ const glPlantaV =
 void aireP(vec3 p){vec3 k=p*.001;float t=length(k);vec3 d=k/max(t,1e-6);float b=(R+H)*dot(d,Up),c=H*(2.*R+H);vE=vec3(1);vI=vec3(0);
 if(t>.05&&ar*af>0.){vec2 q=shell(b,(R+H)*length(d-Up*dot(d,Up)),90.);if(q.y>0.)vI=scat(d,b,max(q.x,0.),min(t,q.y),5,vE);}
 float mu=dot(normalize(k+Up*(R+H)),sun);vL=lightT(max(altAt(b,c,t),0.),mu)*20.*smoothstep(-.05,.06,mu)*nubeS(k);
-vA=vec3(.35,.5,.8)*1.5*smoothstep(-.2,.3,mu)*mix(.04,1.,min(ar*1.3,1.))*mix(vec3(1),solc,.5)+vec3(.026,.034,.056)+vec3(.02,.1,.06)*au+vec3(.5,.62,1.)*moj.y;}
+vA=vec3(.35,.5,.8)*1.5*luzSombra(mu)*mix(.04,1.,min(ar*1.3,1.))*mix(vec3(1),solc,.5)+vec3(.026,.034,.056)+vec3(.02,.1,.06)*au+vec3(.5,.62,1.)*moj.y;}
 void fondoP(){gl_Position.z=(log2(max(1e-6,1.+gl_Position.w))*logDepthBufFC-1.)*gl_Position.w;}
 vec3 arribaP(vec3 p){return normalize(p*.001+Up*(R+H));}
 `,
@@ -263,7 +263,7 @@ vec3 nieveP(vec3 a,vec3 n,vec3 up,float k,float g){return k<.5?a:mix(a,vec3(.74,
 float corteP(float a,float c){a=clamp((a-c)/max(fwidth(a),1e-3)+.5,0.,1.);if(a<(a2c>.5?.03:.5))discard;return a;}
 // a color, n normal, d de la cámara al punto, ao cielo visible, s sol que llega, tr luz que atraviesa la hoja, br brillo
 vec3 luzP(vec3 a,vec3 n,vec3 d,vec3 up,float t,float ao,float s,float tr,float br){
-a*=1.-.3*moj.x;br+=.3*moj.x;float nl=dot(n,sun),mu=max(dot(up,sun),0.);vec3 li=vL*s,c=a*(luzF(d*t,n)+li*mix(max(nl,0.),max(nl*.55+.45,0.)*.8,min(tr*1.5,.5))+vA*ao*(.62+.38*dot(n,up))+vL*mu*a*ao*.35*(.7-.3*dot(n,up))+vec3(1.,.93,.8)*lamp*9.*exp(-t/45.)*ao);
+a*=1.-.3*moj.x;br+=.3*moj.x;float nl=dot(n,sun),mu=max(dot(up,sun),0.);vec3 li=vL*s,c=a*(luzF(d*t,n)+luzLuna(n,up)*ao+li*mix(max(nl,0.),max(nl*.55+.45,0.)*.8,min(tr*1.5,.5))+vA*ao*(.62+.38*dot(n,up))+vL*mu*a*ao*.35*(.7-.3*dot(n,up))+vec3(1.,.93,.8)*lamp*9.*exp(-t/45.)*ao);
 c+=a*vec3(1.3,1.3,.5)*li*tr*(max(-nl,0.)*.5+pow(max(dot(d,sun),0.),6.)*1.3);
 vec3 h=normalize(sun-d);float nh=max(dot(n,h),0.);return c/3.14+li*br*pow(nh,22.)*max(nl,0.)*(.04+.96*pow(max(1.-max(dot(h,sun),0.),0.),5.))+vA*br*ao*.05*pow(max(1.-abs(dot(n,d)),0.),4.);}
 vec4 salidaP(vec3 c,float t,float a){return vec4(dst(tone(c*vE+vI),t,fa),a);}
