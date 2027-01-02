@@ -217,8 +217,8 @@ gl_FragColor=vec4(c.rgb,1.-c.a);${glLejos}}`,
   matPlanas = matNubes(
     glRayoN +
       `void main(){vec4 w_=ip*vec4(xy,1.,1.);vec3 d=normalize(w_.xyz);float b=(R+H)*dot(d,Up),s=(R+H)*length(d-Up*dot(d,Up)),ms=dot(d,sun);
-${glCapa}vec3 L=vec3(0);float o=0.,z=max(ta,1.),h=.3,am=mix(ba,te,h);vec2 x=shell(b,s,am);float t=H>am?x.x:suelo?-1.:x.y;
-if(t>0.&&t<1e8&&(t<260.||H>20.)){vec3 p=cp+d*t,u=normalize(p),q=nubeQ(p),w=nubeT(p,q,t*pa);float pie=t*pa,mu=dot(u,sun),e=.5,de;if(pie<.6){vec2 m=textureLod(rui,(GIR*p+vie)/.96,log2(max(pie*100.,1.))).gb;e=mix(m.x*.6+m.y*.4,.5,smoothstep(.1,.6,pie));}de=nubeB(q,h,w,pie,(1.-e)*.34*(1.-smoothstep(.1,.6,pie)));
+${glCapa}vec3 L=vec3(0);float o=0.,z=max(ta,1.),h=.2,am=mix(ba,te,h);vec2 x=shell(b,s,am);float t=H>am?x.x:suelo?-1.:x.y;
+if(t>0.&&t<1e8&&(t<260.||H>20.)){vec3 p=cp+d*t,u=normalize(p),q=nubeQ(p),w=nubeT(p,q,t*pa);float pie=t*pa,mu=dot(u,sun),e=.5,de;if(pie<.6){vec2 m=textureLod(rui,(GIR*p+vie)/.96,log2(max(pie*100.,1.))).gb;e=mix(m.x*.6+m.y*.4,.5,smoothstep(.1,.6,pie));}de=nubeB(q,h,w,pie,((1.-e)*.34-.12)*(1.-smoothstep(.1,.6,pie)));
 if(de>.0002){vec3 v=GIR*(sun-u*mu*.28);float tl=de*.06+nubeB(q+v*.6,h+.15,w,pie+.03,.2)*(H<am?1.3:.7);float f=lejN(pie);z=t;o=(1.-exp(-de*mix(1.4+2.6*de,29.4*(te-ba)*mix(.3,1.,w.y),f)))*smoothstep(0.,.6,abs(H-am));
 // De lejos, el relieve sale de comparar con las nubes que hay hacia el sol
 if(f>0.){vec3 y=p+(sun-u*mu)*max(pie*2.5,5.);tl+=f*clamp(nubeT(y,nubeQ(y),pie).x*1.1-w.x+.05,0.,1.)*.45;}
