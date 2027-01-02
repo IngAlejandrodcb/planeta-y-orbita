@@ -1,74 +1,325 @@
-// SUPERFICIE: malla del terreno con niveles de detalle (quadtree por mundo, generado en workers).
-// Capas de datos/texturas.js que usa cada suelo: llano, pendiente, orilla y cumbre (-1 = ninguna)
-const CAPAS = { pradera: [0, 1, 2, 3], arena: [2, 1, -1, -1], nieve: [3, 1, -1, -1], regolito: [4, 1, -1, -1] };
+// SUPERFICIE: aspecto del terreno (shader) y malla con niveles de detalle (quadtree por mundo, generado en workers).
+// El color no va en los vértices: cada píxel decide su material con lo que trae la malla (humedad, temperatura, altura,
+// pendiente, ríos: ver AMBIENTE en relieve.js) y con ruido a varias escalas. Así hay detalle desde el suelo hasta la órbita.
+//
+// Capas de datos/texturas.js: 0 pasto · 1 roca · 2 arena · 3 nieve · 4 regolito · 5 hojas · 6 tierra · 7 canchal · 8 grietas · 9 aérea · 10 copas
+const SUELOS = { pradera: 0, arena: 1, nieve: 2, regolito: 3 };
+// El ruido 3D se lee a seis escalas, cada una ocho veces mayor que la anterior (metros que mide una repetición) y girada
+const ESCALAS = [48, 384, 3072, 24576, 196608, 1572864],
+  GIROS = [
+    [0.3, 0.52, 0.21, 0.77],
+    [-0.44, 0.17, 0.61, 0.64],
+  ].map(q =>
+    new T.Matrix4()
+      .makeRotationFromQuaternion(new T.Quaternion(...q).normalize())
+      .elements.filter((_, i) => i % 4 < 3 && i < 12)
+      .map(v => +v.toFixed(7)),
+  ),
+  // Dónde cae el centro de un trozo dentro de cada repetición. Se calcula aquí porque en el shader no hay precisión para ello.
+  origenRuido = c =>
+    ESCALAS.map((e, i) => {
+      const g = GIROS[i % 2];
+      return V(...[0, 1, 2].map(k => ((((g[k] * c.x + g[k + 3] * c.y + g[k + 6] * c.z) / e) % 1) + 1) % 1));
+    }),
+  // Ejes de las coordenadas de textura en cada pareja de caras del cubo
+  EJES = [
+    [V(0, 1, 0), V(0, 0, 1)],
+    [V(1, 0, 0), V(0, 0, 1)],
+    [V(1, 0, 0), V(0, 1, 0)],
+  ];
 // Sombras de objetos sobre el suelo, suavizadas con 9 muestras
 const glSombra = `
 #include <packing>
 uniform sampler2D smap;uniform mat4 smat;uniform float son;
 float sombra(vec3 p,vec3 n){vec4 q=smat*vec4(p+n*.08,1.);vec3 c=q.xyz/q.w;vec2 b=abs(c.xy-.5)*2.;float f=max(b.x,b.y);if(f>=1.||c.z>1.)return 1.;vec2 x=1.1/vec2(textureSize(smap,0));float s=0.;
 for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=step(c.z-.0009,unpackRGBAToDepth(texture2D(smap,c.xy+vec2(i,j)*x)));return mix(s/9.,1.,smoothstep(.85,1.,f));}`;
+const glNum = v => v.toFixed(7),
+  // Lectura del ruido y de las fotos
+  glCapas = `precision highp sampler2DArray;precision highp sampler3D;
+uniform sampler2DArray tc,tf;uniform sampler3D ruido;uniform vec3 ea,eb,off,rz[6],tinte;uniform float arb;
+${Object.entries(PALETA)
+  .map(([k, c]) => `const vec3 c_${k}=vec3(${c.map(glNum)});`)
+  .join('')}
+const float TS[6]=float[6](${ESCALAS.map(e => e.toFixed(1))});
+const mat3 GA=mat3(${GIROS[0].map(glNum)}),GB=mat3(${GIROS[1].map(glNum)});
+vec3 vo,T_,B_,pa,pb;float fp,kn,alt,hon=1.;vec2 vt,dX,dY,dA;
+// Ruido a la escala i. Lo que no cabe en un píxel ya llega promediado.
+vec4 rui(int i){float l=log2(fp*64./TS[i]);if(l>4.6)return vec4(.5);return textureLod(ruido,rz[i]+(i%2==0?pa:pb)/TS[i],max(l,0.));}
+vec3 sube(vec4 q,int i){vec3 g=q.rgb-.5;return i%2==0?g*GA:g*GB;}
+// Cada tamaño de relieve fino aparece cuando la malla ya no llega a dibujarlo
+float cerca(int i,float t){return smoothstep(.6*TS[i],3.5*TS[i],t);}
+vec2 salto(float i){return fract(sin(vec2(i*12.9898,i*78.233))*437.5453);}
+struct Mat{vec3 c,o;float h;};
+const Mat LISO=Mat(vec3(1),vec3(0),.5);
+vec3 tono(vec3 p,vec2 a,vec2 b){vec3 c=textureGrad(tc,p,a,b).rgb;return c*c/.45;}
+// Foto L sobre el suelo, e repeticiones por metro. k (0 a 1) elige entre copias desplazadas para que no se note la repetición.
+// pv: dirección de la mirada sobre el suelo por la profundidad del relieve; lo alto tapa a lo bajo al mirar de lado.
+Mat capa(float L,float e,float k,vec2 pv){vec2 u=vt*e,a=dX*e,b=dY*e;Mat m=Mat(vec3(0),vec3(0),0.);
+#if DETALLE>1
+float q=k*9.,i=floor(q),f=smoothstep(.3,.7,q-i);
+for(int j=0;j<2;j++){float w=j==0?1.-f:f;if(w<.02)continue;vec3 p=vec3(u+salto(i+float(j)),L);
+if(pv!=vec2(0)){p.xy+=pv*e*(textureGrad(tf,p,a,b).b-.6);p.xy+=pv*e*.5*(textureGrad(tf,p,a,b).b-.6);}
+vec4 g=textureGrad(tf,p,a,b);m.c+=w*tono(p,a,b);m.h+=w*g.b;m.o+=w*(T_*(g.r-.502)+B_*(g.g-.502));}
+#else
+vec3 p=vec3(u,L);vec4 g=textureGrad(tf,p,a,b);m.c=tono(p,a,b);m.h=g.b;m.o=T_*(g.r-.502)+B_*(g.g-.502);
+#endif
+return m;}
+// Solo relieve, para las escalas grandes
+vec4 forma(float L,float e,out vec3 o){vec4 g=textureGrad(tf,vec3(vt*e,L),dX*e,dY*e);o=T_*(g.r-.502)+B_*(g.g-.502);return g;}
+// Pared de roca: la foto se proyecta de lado, con las capas en horizontal, y desde arriba en lo llano
+Mat pared(float e,vec3 n,vec3 up,vec2 wv){vec3 w=vec3(abs(dot(n,T_)),abs(dot(n,B_)),max(dot(n,up),0.)*.75);w*=w;w*=w;w/=w.x+w.y+w.z;Mat m=Mat(vec3(0),vec3(0),0.);float s=0.;
+#define LADO_(W,UV,DX,DY,E1,E2) if(W>.12){vec3 p=vec3((UV+wv)*e,1.);vec2 a=(DX)*e,b=(DY)*e;vec4 g=textureGrad(tf,p,a,b);s+=W;m.h+=W*g.b;m.o+=W*(E1*(g.r-.502)+E2*(g.g-.502));m.c+=W*tono(p,a,b);}
+LADO_(w.x,vec2(vt.y,-alt),vec2(dX.y,-dA.x),vec2(dY.y,-dA.y),B_,-up)
+LADO_(w.y,vec2(vt.x,-alt),vec2(dX.x,-dA.x),vec2(dY.x,-dA.y),T_,-up)
+LADO_(w.z,vt,dX,dY,T_,B_)
+m.h/=s;m.o/=s;m.c/=s;return m;}
+// Franjas horizontales de la roca según la altura
+float estrato(float m,float d){float l=log2((abs(dA.x)+abs(dA.y))*64./m+1e-6);return textureLod(ruido,vec3(alt/m,.37+d,.5),clamp(l,0.,6.)).a;}
+`,
+  // Mezcla de los dos suelos con más peso: gana el que sobresale (piedras entre la hierba, hierba entre las grietas)
+  glMezcla = `
+void mezcla(Mat a,Mat b,vec3 ca,vec3 cb,float m,inout vec3 c,inout vec3 o,inout float h){float f=smoothstep(.34,.66,m+(b.h-a.h)*.5*step(.02,m)*step(m,.98));c=mix(ca*a.c,cb*b.c,f);o=mix(a.o,b.o,f);h=mix(a.h,b.h,f);}
+`;
+// Un trozo de shader por tipo de suelo. Entra: t distancia, d mirada, up vertical, n0 normal de la malla, vc y va lo que trae la malla.
+// Sale: a color, n normal, ao sombra de los huecos, ru aspereza.
+const GLSUELO = {
+  pradera: `
+void pinta(float t,vec3 d,vec3 up,vec3 n0,inout vec3 a,inout vec3 n,inout float ao,inout float ru,inout float agu){
+float s0=1.-dot(n0,up),rug=clamp(s0*3.2+smoothstep(700.,2600.,alt)*.35,0.,1.);
+#if DETALLE>0
+vec4 N0=t<1400.?rui(0):vec4(.5);
+#else
+vec4 N0=vec4(.5);
+#endif
+vec4 N1=rui(1),N2=rui(2),N3=rui(3),N4=t>4e3?mix(vec4(.5),rui(4),smoothstep(4e3,2e4,t)):vec4(.5),N5=t>1e5?rui(5):vec4(.5);
+vec3 g=sube(N0,0)*cerca(0,t)+sube(N1,1)*cerca(1,t)+sube(N2,2)*cerca(2,t)+sube(N3,3)*cerca(3,t)+sube(N4,4)*cerca(4,t)*.6;
+n=normalize(n0-(g-up*dot(g,up))*(.09+1.15*rug));
+float sl=1.-dot(n,up),su=va.w,x0=N0.a-.5,x1=N1.a-.5,x2=N2.a-.5,x3=N3.a-.5,x4=N4.a-.5,tem=vc.y*40.+x2*5.+x1*3.,rd=abs(va.z)+(1.-vs_.z)*2500.;
+// Humedad: más en vaguadas y riberas, menos en lomos y pendientes
+float hu=vc.x+x4*.55+(N5.a-.5)*.3+x3*.5+x2*.32+x1*.16-su*.10-rug*.16+.3*(1.-smoothstep(40.,700.,rd));
+float fer=vc.z+(hu-.52)*1.3+x3*.5+x2*.45+x1*.35;
+// Pesos: 0 pasto, 1 hojas, 2 tierra, 3 canchal, 4 playa, 5 nieve
+float p[6];float cal_=smoothstep(-4.,4.,tem),bos=smoothstep(-.02,.42,fer)*cal_*(1.-smoothstep(.16,.34,sl))*smoothstep(6.,14.,alt+x1*9.);
+float ancho=30.+150.*smoothstep(60.,5.,alt),are=smoothstep(8.5,3.5,alt+x1*9.+x0*3.)+(1.-smoothstep(ancho*1.15,ancho*2.1,rd+x0*50.))*.9;
+p[0]=1.;p[1]=bos*(1.15+x0*1.2+x1*.8);p[2]=1.5*smoothstep(.34,.12,hu+x0*.35)+smoothstep(.05,.13,sl+x0*.06)*.8;p[3]=smoothstep(.10,.17,sl+x1*.08+x0*.05)*(1.2+smoothstep(900.,2000.,alt))+.8*smoothstep(.32,.5,x0+x1)*rug;
+p[4]=are*3.;p[5]=4.*smoothstep(1.5,-2.5,tem+dot(n,sun)*2.+x0*2.-su*1.5)*(1.-smoothstep(.2,.38,sl));
+float kr=smoothstep(.17,.27,sl+x1*.10+x0*.07+(s0-.1)*.3)*(1.-min(1.,p[5]*.25)*step(sl,.3));
+int A=0,B=1;for(int i=1;i<6;i++)if(p[i]>p[A])A=i;B=A==0?1:0;for(int i=0;i<6;i++)if(i!=A&&p[i]>p[B])B=i;
+// Color de cada suelo, con manchas grandes
+float seco=smoothstep(.26,.58,hu+x0*.18);vec3 C[6];
+C[0]=mix(c_pastoS,c_pastoV,seco);C[0]=mix(C[0],vec3(.044,.066,.02),smoothstep(.66,.95,hu)*.7);C[0]*=1.+x1*.35+x0*.3;C[0]=mix(C[0],vec3(.14,.12,.08),(1.-cal_)*.7);
+C[1]=c_hojas*(1.+x1*.4);C[2]=mix(c_tierra,c_costra*.85,smoothstep(.2,-.05,hu))*(1.+x1*.4+x2*.3)*mix(vec3(1),vec3(1.15,.82,.66),smoothstep(.1,.35,x3+x4));
+C[3]=c_canchal*(1.+x1*.3);C[4]=c_playa*mix(.62,1.,smoothstep(1.,5.,alt))*(1.+x1*.25);C[5]=c_nieve*(1.+x1*.04);
+float m=p[B]/(p[A]+p[B]);vec3 o=vec3(0);float h=.5;
+kn=1.-smoothstep(60.,150.,t);
+if(kn>0.&&kr<.99){float LA=A==0?0.:A==1?5.:A==2?6.:A==3?7.:A==4?2.:3.,LB=B==0?0.:B==1?5.:B==2?6.:B==3?7.:B==4?2.:3.;
+vec2 pv=vec2(0);
+#if DETALLE>1
+if(t<18.)pv=vec2(dot(d,T_),dot(d,B_))/max(-dot(d,up),.3)*.05*(1.-smoothstep(8.,18.,t))*(A==3?2.2:1.);
+#endif
+Mat ma=capa(LA,A==4||A==5?.15625:.390625,N0.a,pv),mb=LISO;if(m>.12)mb=capa(LB,B==4||B==5?.15625:.390625,N0.a,vec2(0));
+float fa=A==4?.35:A==5?.7:1.3,fb=B==4?.35:B==5?.7:1.3;ma.o*=fa;mb.o*=fb;if(A==4)ma.c=mix(vec3(1),ma.c,.8);
+mezcla(ma,mb,C[A],C[B],m,a,o,h);a=mix(mix(C[A],C[B],smoothstep(.34,.66,m)),a,kn);n=normalize(n+o*kn);ao=mix(1.,.45+.75*h,kn);}
+else a=mix(C[A],C[B],smoothstep(.34,.66,m));
+#if DETALLE>0
+// A media distancia, afloramientos de piedra en las laderas
+if(t>40.&&t<2.5e4&&kr<.99&&p[5]<2.){float q=smoothstep(40.,160.,t)*(1.-smoothstep(1e4,2.5e4,t));vec3 o2;vec4 f=forma(9.,.01220703,o2);vec3 c9=tono(vec3(vt*.01220703,9.),dX*.01220703,dY*.01220703);float lu=dot(c9,vec3(.33));
+a*=mix(1.,mix(.72+.28*lu,lu,rug),q);a=mix(a,c_canchal*lu,q*smoothstep(.55,.8,f.b+rug*.35+x1*.2-.12)*rug);n=normalize(n+o2*q*(.25+1.1*rug));}
+#endif
+// Bosque: de cerca están los árboles de verdad; de lejos, las copas vistas desde arriba
+float lej=smoothstep(arb*.75,arb*1.05,t)*step(.01,bos);
+if(lej>0.){float den=bos*.8;
+#if DETALLE>0
+if(fp<9.){vec3 o3;float e=.006103516;vec4 f=forma(10.,e,o3);vec2 sv=vec2(dot(sun,T_),dot(sun,B_))/max(dot(sun,up),.25);float th=1.-den*1.05,k=smoothstep(th,th+.05+fp*.03,f.b)*step(.06,f.b);
+float so=textureGrad(tf,vec3((vt+sv*6.)*e,10.),dX*e,dY*e).b;so=smoothstep(max(f.b,th)+.12,max(f.b,th)+.3,so);
+vec3 cc=c_bosque*tono(vec3(vt*e,10.),dX*e,dY*e)*(1.1+x1*.6+x0*.4)*mix(vec3(1.25,1.15,1.),vec3(1),seco),c0=a*(1.-.55*den);float q=1.-smoothstep(3.,9.,fp);
+a=mix(a,mix(mix(a,c_bosque*1.05,den),mix(c0,cc,k)*(1.-.7*so),q),lej);n=normalize(mix(n,n+o3*1.1,lej*k*q));}else
+#endif
+a=mix(a,c_bosque*(1.05+x1*.5+x2*.5)*mix(vec3(1.25,1.15,1.),vec3(1),seco),den*lej);}
+// Roca
+if(kr>.01){float bd=smoothstep(.3,.7,estrato(300.,x2*.2)+x0*.2);vec3 cr=mix(c_rocaB,c_rocaA,bd)*(1.+x1*.5)*mix(vec3(1),vec3(1.1,.98,.84),smoothstep(-.1,.2,x3));float hr=.5;vec3 or_=vec3(0);
+if(t<220.){Mat r=pared(.15625,n0,up,vec2(0));float q=1.-smoothstep(110.,220.,t);cr*=mix(vec3(1),r.c,q);or_+=r.o*q*1.5;hr=mix(hr,r.h,q);}
+#if DETALLE>0
+if(t>20.&&t<6e3){Mat r=pared(.01953125,n0,up,vec2(x1,x2)*26.);float q=smoothstep(20.,90.,t)*(1.-smoothstep(3e3,6e3,t));cr*=mix(vec3(1),r.c,q);or_+=r.o*q*1.7;hr=mix(hr,r.h,q*.6);}
+#endif
+float f=smoothstep(.35,.65,kr+(hr-h)*.35);a=mix(a,cr,f);n=normalize(n+or_*f);ao=mix(ao,.5+.7*hr,f);}
+ru=mix(.95,.5,min(1.,p[5]*.25));
+// Cauce: lecho de grava y, si el clima es húmedo, agua poco profunda
+if(rd<ancho*1.3&&alt<1500.){float w=ancho*.8-rd-x0*22.*(1.-smoothstep(2.,8.,fp))-x1*30.;agu=smoothstep(-1.-fp,1.5+fp,w)*smoothstep(.3,.42,vc.x+x3*.3)*cal_;hon=clamp(w*.09,0.,6.);}
+ao*=1.+.18*min(su,0.);
+if(p[5]>.5){ao=mix(ao,1.,.5);}
+}`,
+  arena: `
+void pinta(float t,vec3 d,vec3 up,vec3 n0,inout vec3 a,inout vec3 n,inout float ao,inout float ru,inout float agu){
+float s0=1.-dot(n0,up),roc=vc.z;
+#if DETALLE>0
+vec4 N0=t<1400.?rui(0):vec4(.5);
+#else
+vec4 N0=vec4(.5);
+#endif
+vec4 N1=rui(1),N2=rui(2),N3=rui(3),N4=rui(4),N5=t>1e5?rui(5):vec4(.5);
+float x0=N0.a-.5,x1=N1.a-.5,x2=N2.a-.5,x3=N3.a-.5,x4=N4.a-.5,rug=clamp(s0*3.,0.,1.)*roc;
+vec3 g=sube(N0,0)*cerca(0,t)+sube(N1,1)*cerca(1,t)+sube(N2,2)*cerca(2,t)+sube(N3,3)*cerca(3,t)+sube(N4,4)*cerca(4,t)*.7;
+n=normalize(n0-(g-up*dot(g,up))*(.05+.25*roc+.9*rug));float sl=1.-dot(n,up);
+a=mix(c_duna,c_dunaR,clamp(smoothstep(.4,.85,vc.x+x4*.6+x3*.4)+(N5.a-.5)*.7,0.,1.))*(1.+x1*.16+x2*.3+x3*.25);
+float cos_=smoothstep(.66,.86,vc.y+x2*.4+x1*.2)*smoothstep(-.05,-.3,va.w)*(1.-smoothstep(.01,.05,sl)),kr=smoothstep(.055,.15,sl+x0*.05+x1*.05)*smoothstep(.15,.5,roc),pie=roc*smoothstep(.03,.07,sl+x0*.05+x1*.06);
+a=mix(a,c_costra*.8,cos_*.7);a=mix(a,mix(c_estratoA,c_estratoB,.4)*(1.+x0*.3),pie*.7);
+vec3 o=vec3(0);float h=.5,are=(1.-cos_)*(1.-pie);
+// Rizos del viento a tres escalas: centímetros cerca, dunas pequeñas lejos
+kn=1.-smoothstep(40.,120.,t);
+if(kn>0.&&kr<.99){Mat m=capa(pie>.5?7.:cos_>.5?8.:2.,pie>.5?.390625:cos_>.5?.1953125:.3125,N0.a,vec2(0));a*=mix(vec3(1),m.c,kn*(are>.5?.75:1.));o+=m.o*kn*(are>.5?.42:1.2);ao=mix(1.,.6+.6*m.h,kn);}
+#if DETALLE>0
+if(are>.01&&t>12.&&t<9e3){vec3 q;if(t<1200.){forma(2.,.01953125,q);o+=q*.3*are*smoothstep(12.,60.,t)*(1.-smoothstep(500.,1200.,t))*(.5+x1);}
+if(t>250.){forma(2.,.0017089844,q);o+=q*.35*are*smoothstep(250.,1500.,t)*(1.-smoothstep(5e3,9e3,t));}}
+#endif
+n=normalize(n+o*(1.-kr));
+if(kr>.01){float bd=estrato(420.,x2*.1),b2=estrato(70.,x1*.1);vec3 cr=mix(c_estratoB,c_estratoA,smoothstep(.34,.62,bd*.6+b2*.4));cr=mix(cr,c_costra*1.05,smoothstep(.62,.72,bd)*.7);cr*=1.+x1*.4;vec3 or_=vec3(0);float hr=.5;
+if(t<220.){Mat r=pared(.15625,n0,up,vec2(0));float q=1.-smoothstep(110.,220.,t);cr*=mix(vec3(1),r.c,q);or_+=r.o*q*1.5;hr=mix(hr,r.h,q);}
+#if DETALLE>0
+if(t>20.&&t<9e3){Mat r=pared(.01953125,n0,up,vec2(x1,x2)*26.);float q=smoothstep(20.,90.,t)*(1.-smoothstep(4e3,9e3,t));cr*=mix(vec3(1),r.c,q);or_+=r.o*q*1.7;hr=mix(hr,r.h,q*.6);}
+#endif
+float f=smoothstep(.3,.7,kr+(hr-h)*.35);a=mix(a,cr,f);n=normalize(n+or_*f);ao=mix(ao,.5+.7*hr,f);}
+}`,
+  nieve: `
+void pinta(float t,vec3 d,vec3 up,vec3 n0,inout vec3 a,inout vec3 n,inout float ao,inout float ru,inout float agu){
+float s0=1.-dot(n0,up);
+#if DETALLE>0
+vec4 N0=t<1400.?rui(0):vec4(.5);
+#else
+vec4 N0=vec4(.5);
+#endif
+vec4 N1=rui(1),N2=rui(2),N3=rui(3),N4=rui(4),N5=t>1e5?rui(5):vec4(.5);
+float x0=N0.a-.5,x1=N1.a-.5,x2=N2.a-.5,x3=N3.a-.5,x4=N4.a-.5,rug=clamp(s0*3.,0.,1.);
+vec3 g=sube(N0,0)*cerca(0,t)+sube(N1,1)*cerca(1,t)+sube(N2,2)*cerca(2,t)+sube(N3,3)*cerca(3,t)+sube(N4,4)*cerca(4,t)*.7;
+n=normalize(n0-(g-up*dot(g,up))*(.07+.95*rug));float sl=1.-dot(n,up);
+a=mix(c_nieve,vec3(.6,.69,.79),smoothstep(.35,.9,vc.x+x4*.6+x3*.4))*(1.+x1*.05);
+// Hielo azul donde el viento se lleva la nieve, y cerca del mar
+float hie=smoothstep(.58,.78,vc.y+x3*.45+x2*.45+x1*.3+x0*.15+smoothstep(60.,5.,alt)*.5)*(1.-smoothstep(.18,.3,sl));
+vec3 ch=mix(c_hielo,vec3(.42,.6,.7),smoothstep(-.2,.3,x1+x0));
+// Grietas del glaciar: casi paralelas, se abren y se cierran
+float ga=smoothstep(.55,.72,vc.z+x3*.3)*(1.-smoothstep(.12,.25,sl)),gr=0.;
+if(ga>0.&&t<3e4){float q=abs(fract((vt.x*37.+vt.y*21.)/4096.+x2*2.4+x3*6.)-.5)*96.,w=4.5*smoothstep(.02,.24,x2+x1*.3-.03);gr=ga*step(.05,w)*(1.-smoothstep(w,w+.5+fp*1.5,q))*min(1.,w/(fp*.7+.01))*(1.-smoothstep(1.2e4,3e4,t));}
+vec3 o=vec3(0);float h=.5;kn=1.-smoothstep(50.,140.,t);float kr=smoothstep(.2,.34,sl+x0*.07+x1*.06);
+if(kn>0.&&kr<.99){Mat m=capa(hie>.5?8.:3.,hie>.5?.1220703:.15625,N0.a,vec2(0));a*=mix(vec3(1),m.c,kn*(hie>.5?0.:1.));ch*=mix(vec3(1),m.c,kn*.6);o+=m.o*kn*(hie>.5?.25:.55);ao=mix(1.,.72+.42*m.h,kn);}
+#if DETALLE>0
+if(t>10.&&t<1.2e4){vec3 q;if(t<1500.){forma(3.,.01953125,q);o+=q*.5*smoothstep(10.,60.,t)*(1.-smoothstep(600.,1500.,t));}if(t>200.){forma(3.,.0017089844,q);o+=q*.45*smoothstep(200.,1200.,t)*(1.-smoothstep(6e3,1.2e4,t));}}
+#endif
+n=normalize(n+o*(1.-kr)*(1.-hie*.7));a=mix(a,ch,hie);ru=mix(.62,.2,hie);
+a=mix(a,vec3(.045,.13,.2),gr);ao*=1.-.6*gr;
+if(kr>.01){float bd=smoothstep(.3,.7,estrato(300.,x2*.2));vec3 cr=mix(c_rocaB,c_rocaA,bd)*.9*(1.+x1*.5),or_=vec3(0);float hr=.5;
+if(t<220.){Mat r=pared(.15625,n0,up,vec2(0));float q=1.-smoothstep(110.,220.,t);cr*=mix(vec3(1),r.c,q);or_+=r.o*q*1.5;hr=mix(hr,r.h,q);}
+#if DETALLE>0
+if(t>20.&&t<6e3){Mat r=pared(.01953125,n0,up,vec2(x1,x2)*26.);float q=smoothstep(20.,90.,t)*(1.-smoothstep(3e3,6e3,t));cr*=mix(vec3(1),r.c,q);or_+=r.o*q*1.7;hr=mix(hr,r.h,q*.6);}
+#endif
+float f=smoothstep(.35,.65,kr+(hr-.55)*.5);a=mix(a,cr,f);n=normalize(n+or_*f);ao=mix(ao,.5+.7*hr,f);ru=mix(ru,.9,f);}
+}`,
+  regolito: `
+// Cráteres pequeños en una cuadrícula de c metros: inclinación (xy) y brillo del borde (z)
+vec3 hoyos_(float c,float k){vec2 q=vt/c,i=mod(floor(q),4096./c),f=fract(q);uvec2 w=uvec2(i);uint n=w.x*374761393u+w.y*668265263u+uint(k)*1274126177u;n=(n^(n>>13))*1274126177u;n^=n>>16;
+float a=float(n&255u)/255.,b=float((n>>8)&255u)/255.,z=float((n>>16)&255u)/255.,r=.035+.24*z*z*z,m=r*1.7;if((n>>28)<5u)return vec3(0);vec2 e=f-m-(1.-2.*m)*vec2(a,b);float l=length(e)/r;if(l>1.7)return vec3(0);
+float y=float((n>>24)&255u)/255.;y=.3+.7*y*y;float s=l<1.?1.05*l:-.75*(1.7-l)*(1.7-l);s=mix(s,0.,smoothstep(.9,1.,l)*(1.-smoothstep(1.,1.1,l)));return vec3(-e/max(length(e),1e-4)*s*y,y*(smoothstep(.75,1.,l)*(1.-smoothstep(1.,1.7,l))-.5*(1.-smoothstep(.0,.9,l))));}
+void pinta(float t,vec3 d,vec3 up,vec3 n0,inout vec3 a,inout vec3 n,inout float ao,inout float ru,inout float agu){
+float s0=1.-dot(n0,up);
+#if DETALLE>0
+vec4 N0=t<1400.?rui(0):vec4(.5);
+#else
+vec4 N0=vec4(.5);
+#endif
+vec4 N1=rui(1),N2=rui(2),N3=rui(3),N4=rui(4),N5=t>1e5?rui(5):vec4(.5);
+float x0=N0.a-.5,x1=N1.a-.5,x2=N2.a-.5,x3=N3.a-.5,x4=N4.a-.5,rug=clamp(s0*2.5,0.,1.);
+vec3 g=sube(N0,0)*cerca(0,t)+sube(N1,1)*cerca(1,t)+sube(N2,2)*cerca(2,t)+sube(N3,3)*cerca(3,t)+sube(N4,4)*cerca(4,t);
+n=normalize(n0-(g-up*dot(g,up))*(.12+.6*rug));
+a=mix(c_alta,c_mar,smoothstep(.05,.95,vc.x+x4*.45+x3*.25+(N5.a-.5)*.3))*(1.+x1*.16+x2*.22+x3*.25+(N5.a-.5)*.25);
+float b=vc.y*(1.+x2*.5);a*=1.+va.w*.16;vec3 o=vec3(0);
+#if DETALLE>0
+for(int i=0;i<4;i++){float c=i==0?8.:i==1?32.:i==2?128.:512.,w=(i==0?1.:smoothstep(c*.5,c*2.5,t))*(1.-smoothstep(c*60.,c*160.,t));if(w>0.){vec3 q=hoyos_(c,float(i)+1.)*w;o+=(T_*q.x+B_*q.y)*.55;b+=q.z*.22;}}
+#endif
+kn=1.-smoothstep(40.,120.,t);
+if(kn>0.){vec2 pv=vec2(0);
+#if DETALLE>1
+if(t<14.)pv=vec2(dot(d,T_),dot(d,B_))/max(-dot(d,up),.3)*.035*(1.-smoothstep(6.,14.,t));
+#endif
+Mat m=capa(4.,.2441406,N0.a,pv);a*=mix(vec3(1),m.c,kn);o+=m.o*kn*1.25;ao=mix(1.,.6+.6*m.h,kn);}
+#if DETALLE>0
+if(t>15.&&t<2e3){vec3 q;forma(4.,.029296875,q);o+=q*1.1*smoothstep(15.,70.,t)*(1.-smoothstep(900.,2e3,t));}
+#endif
+n=normalize(n+o);a*=1.+b*.85;
+// Paredes: roca desnuda más clara
+float kr=smoothstep(.16,.3,1.-dot(n0,up)+x0*.06);if(kr>.01&&t<4e3){Mat r=pared(t<90.?.15625:.01953125,n0,up,vec2(0));a=mix(a,c_alta*1.15*r.c,kr*.8);n=normalize(n+r.o*kr);}
+a=mix(a,a*1.35,smoothstep(.1,.3,s0)*.5);
+}`,
+};
 const tms = BD.map(
-  (_, i) =>
+  (b, i) =>
     new T.ShaderMaterial({
       uniforms: {
         ...U,
         ...own(i),
         off: { value: V() },
-        tc: { value: texColor },
-        tf: { value: texForma },
-        capas: { value: new T.Vector4(...CAPAS[BD[i].suelo]) },
+        ea: { value: V() },
+        eb: { value: V() },
+        rz: { value: ESCALAS.map(() => V()) },
+        tinte: { value: V(...(b.tinte || [1, 1, 1])) },
+        arb: { value: 400 },
+        tc: texColor,
+        tf: texForma,
+        ruido: { value: texRuido },
       },
+      defines: { DETALLE: calidad().detalle },
       side: T.DoubleSide,
       vertexShader:
         ld +
         atm +
-        `attribute vec4 col;attribute float som;uniform vec3 off;centroid varying float vs_;centroid varying vec4 vc;centroid varying vec3 vn_,ex,ins;varying vec3 vp,vo;
-void main(){vec4 w=modelMatrix*vec4(position,1.);vp=w.xyz;vo=position+off;vn_=normal;vc=col;vs_=som;vec3 k=w.xyz*.001;float t=length(k);vec3 d=k/max(t,1e-6);float b=(R+H)*dot(d,Up),s=(R+H)*length(d-Up*dot(d,Up));vec2 q=shell(b,s,90.);
-ex=vec3(1);ins=q.y>0.&&ar*af>0.?scat(d,b,max(q.x,0.),min(t,q.y),10,ex):vec3(0);gl_Position=projectionMatrix*viewMatrix*w;
+        `attribute vec4 col,aux;attribute vec3 som;centroid varying vec3 vs_;centroid varying vec4 vc;varying vec4 va;centroid varying vec3 vn_,ex,ins;varying vec3 vp,vl;
+void main(){vec4 w=modelMatrix*vec4(position,1.);vp=w.xyz;vl=position;vn_=normal;vc=col;va=aux;vs_=som;vec3 k=w.xyz*.001;float t=length(k);vec3 d=k/max(t,1e-6);float b=(R+H)*dot(d,Up),s=(R+H)*length(d-Up*dot(d,Up));vec2 q=shell(b,s,90.);
+ex=vec3(1);ins=q.y>0.&&ar*af>0.?scat(d,b,max(q.x,0.),min(t,q.y),t<2.5?4:t<25.?7:10,ex):vec3(0);gl_Position=projectionMatrix*viewMatrix*w;
 #include <logdepthbuf_vertex>
 }`,
       fragmentShader:
         lf +
         atm +
         glSombra +
-        `precision highp sampler2DArray;uniform sampler2DArray tc,tf;uniform float cal;uniform vec4 capas;uniform vec4 sh[2];uniform float lamp,fa;centroid varying float vs_;centroid varying vec4 vc;centroid varying vec3 vn_,ex,ins;varying vec3 vp,vo;
-vec3 pX,pY,w3;
-// Textura proyectada por los tres ejes. g: color (rgb) y altura (a); o: inclinación
-void capa(float L,float e,float con,inout vec4 g,inout vec3 o){g=vec4(0);o=vec3(0);vec3 p=vo*e,a=pX*e,b=pY*e;
-#define EJE(W,s,Q) if(W>.03){vec4 f=textureGrad(tf,vec3(p.s,L),a.s,b.s);vec2 m=(f.xy*2.-1.)*vec2(1.,-1.)*W;g.a+=f.b*W;o+=Q;if(con>.5){vec3 c=textureGrad(tc,vec3(p.s,L),a.s,b.s).rgb;g.rgb+=c*c*2.*W;}}
-EJE(w3.x,yz,vec3(0.,m))
-EJE(w3.y,xz,vec3(m.x,0.,m.y))
-EJE(w3.z,xy,vec3(m,0.))
-}
-vec3 cielo(vec3 r,vec3 up){float c=max(dot(r,up),.02);vec3 q=normalize(r+up*(c-dot(r,up))),e;float b=(R+H)*dot(q,Up),s=(R+H)*length(q-Up*dot(q,Up));vec2 k=shell(b,s,90.);return ar*af>0.&&k.y>0.?scat(q,b,max(k.x,0.),k.y,5,e):vec3(0);}
+        `uniform float cal;uniform vec4 sh[2];uniform float lamp,fa;centroid varying vec3 vs_;centroid varying vec4 vc;varying vec4 va;centroid varying vec3 vn_,ex,ins;varying vec3 vp,vl;` +
+        glCapas +
+        glMezcla +
+        `vec3 cielo(vec3 r,vec3 up){float c=max(dot(r,up),.02);vec3 q=normalize(r+up*(c-dot(r,up))),e;float b=(R+H)*dot(q,Up),s=(R+H)*length(q-Up*dot(q,Up));vec2 k=shell(b,s,90.);return ar*af>0.&&k.y>0.?scat(q,b,max(k.x,0.),k.y,5,e):vec3(0);}
 ` +
         glAgua +
-        `void main(){
+        GLSUELO[b.suelo] +
+        `
+void main(){
 #include <logdepthbuf_fragment>
-float t=length(vp);vec3 d=vp/t,up=normalize(vp*.001+Up*(R+H)),n=normalize(vn_);vec3 a=vc.rgb;float mu=dot(up,sun),ao=1.,ru=.9;
-pX=dFdx(vo);pY=dFdy(vo);
-vec3 li=lightT(max(vc.a*.001,0.),mu)*20.*smoothstep(-.05,.06,mu),am=vec3(.35,.5,.8)*1.5*smoothstep(-.2,.3,mu)*mix(.04,1.,min(ar*1.3,1.))*mix(vec3(1),solc,.5)+vec3(.012,.016,.028)+vec3(.02,.1,.06)*au;
-float sd=vs_;if(son>.5)sd*=sombra(vp,n);else for(int i=0;i<2;i++){vec3 q=sh[i].xyz-vp;float al=dot(q,sun);if(al>-.5&&al<60.)sd*=1.-.8*smoothstep(sh[i].w,sh[i].w*.55,length(q-sun*al));}
+float t=length(vp);vec3 d=vp/t,up=normalize(vp*.001+Up*(R+H)),n0=normalize(vn_),n=n0,a=vec3(.1);float mu=dot(up,sun),ao=1.,ru=.9,agu=0.;
+vo=vl+off;alt=vc.w;vt=va.xy;dX=dFdx(vt);dY=dFdy(vt);dA=vec2(dFdx(alt),dFdy(alt));vec3 gx=dFdx(vl),gy=dFdy(vl);float la=max(length(gx),1e-5),lb=max(length(gy),1e-5);fp=pow(max(la,lb),.6)*pow(min(la,lb),.4);
+vec3 li=lightT(max(alt*.001,0.),mu)*20.*smoothstep(-.05,.06,mu),am=vec3(.35,.5,.8)*1.5*smoothstep(-.2,.3,mu)*mix(.04,1.,min(ar*1.3,1.))*mix(vec3(1),solc,.5)+vec3(.012,.016,.028)+vec3(.02,.1,.06)*au;
+float sd=vs_.x;if(son>.5)sd*=sombra(vp,n);else for(int i=0;i<2;i++){vec3 q=sh[i].xyz-vp;float al=dot(q,sun);if(al>-.5&&al<60.)sd*=1.-.8*smoothstep(sh[i].w,sh[i].w*.55,length(q-sun*al));}
 sd*=nubeS(vp*.001);
-if(vc.a>0.){
-if(t<(cal>.5?80000.:110.)){float kl=cal*smoothstep(150.,900.,t)*(1.-smoothstep(3e4,8e4,t)),km=cal*(1.-smoothstep(900.,4000.,t)),kn=1.-smoothstep(25.,110.,t);w3=pow(abs(n),vec3(5.));w3/=w3.x+w3.y+w3.z;
-float az=vn(vo/8.,128.)-.5,az2=vn(vo,1024.)-.5,sl=1.-dot(n,up),L=capas.x;
-if(capas.z>=0.&&vc.a<11.+az*14.+az2*5.)L=capas.z;if(capas.w>=0.&&vc.b>.42+az*.4)L=capas.w;
-float kr=smoothstep(.09,.2,sl+az*.07+az2*.05);
-vec4 g=vec4(1,1,1,.5),h=g;vec3 o=vec3(0),q=o,gr=vec3(1);float al=.5;vec3 off_=vec3(0);
-if(kr<.99||cal<.5){if(kn>0.){capa(L,.25,1.,g,o);gr=mix(gr,g.rgb,kn);al=mix(al,g.a,kn);off_+=o*kn*1.1;}if(km>0.)capa(L,.03125,0.,h,q);gr*=mix(1.,.45+1.1*h.a,km*.8);off_+=q*km*.9;}
-if(kr>.01&&cal>.5){vec3 g2=vec3(1),f2=vec3(0);float a2=.5;if(kn>0.){capa(capas.y,.25,1.,g,o);g2=mix(g2,g.rgb,kn);a2=mix(a2,g.a,kn);f2+=o*kn*1.6;}if(km>0.)capa(capas.y,.03125,0.,h,q);g2*=mix(1.,.3+1.4*h.a,km);f2+=q*km*1.8;
-float m=smoothstep(.3,.7,kr+(a2-al)*.5);gr=mix(gr,g2,m);al=mix(al,a2,m);off_=mix(off_,f2,m);}
-if(kl>0.){capa(kr>.5?capas.y:L,.00390625,0.,h,q);gr*=mix(1.,.45+1.1*h.a,kl*.7);off_+=q*kl*.8;}
-a*=gr*(1.+az*.35*km+az2*.25*kn);n=normalize(n+off_);ao=mix(1.,smoothstep(-.1,.75,al)*.55+.5,max(kn,km*.5));ru=.95-.25*al;}
-float hum=1.-smoothstep(0.,2.5,vc.a);a*=mix(1.,.5,hum);ru=mix(ru,.35,hum);
-vec3 hv=normalize(sun-d);float nl=max(dot(n,sun),0.),nh=max(dot(n,hv),0.),r2=ru*ru*ru*ru,dd=nh*nh*(r2-1.)+1.,sp_=min(r2/(3.14*dd*dd),8.)*(.03+.97*pow(1.-clamp(dot(hv,sun),0.,1.),5.))*.25;
-if(ar<.05)nl=mix(nl,pow(nl,.7),.6);
-vec3 reb=a*li*max(mu,0.)*.06*(1.-dot(n,up)*.5);
-vec3 c=(a*(li*nl*sd+am*ao*(.65+.35*dot(n,up))+vec3(1.,.93,.8)*lamp*9.*exp(-t/45.))+reb*a*3.)/3.14+li*sp_*nl*sd+am*hum*.04;gl_FragColor=vec4(dst(tone(c*ex+ins),t,fa),1.);}
-else gl_FragColor=vec4(dst(tone(agua(d,t,up,li,am,mu,sd,a,-vc.a)*ex+ins),t,fa),1.);}`,
+vec3 c=vec3(0);
+if(alt>0.){T_=normalize(ea-up*dot(ea,up));B_=normalize(eb-up*dot(eb,up));pa=GA*vl;pb=GB*vl;
+pinta(t,d,up,n0,a,n,ao,ru,agu);
+a=clamp(a,0.,.95)*mix(tinte,vec3(1),smoothstep(.55,.8,min(a.r,min(a.g,a.b)))*.6);
+a*=1.-.72*vs_.y;
+float hum=1.-smoothstep(0.,2.5,alt);a*=mix(1.,.5,hum);ru=mix(ru,.3,hum);
+float nv=max(dot(n,-d),.001),nl=max(dot(n,sun),0.),nu=dot(n,up);vec3 hv=normalize(sun-d);float nh=max(dot(n,hv),0.),r2=ru*ru*ru*ru,dd=nh*nh*(r2-1.)+1.,sp_=min(r2/(3.14*dd*dd),8.)*(.03+.97*pow(1.-clamp(dot(hv,sun),0.,1.),5.))*.25;
+// El polvo sin aire devuelve la luz hacia quien la envía: apenas se oscurece de lado y brilla con el sol a la espalda
+if(ar<.15){float ls=2.*nl/(nl+nv+.02),fa_=acos(clamp(dot(-d,sun),-1.,1.));nl=mix(nl,min(ls,1.6)*.5*(.62+.75*exp(-fa_*2.2)),.8)*smoothstep(0.,.03,nl);sp_=0.;}
+// Luz del cielo por arriba y rebote del suelo soleado por abajo
+vec3 cie=am*(ar<.15?1.:2.1)*ao*(.55+.45*nu)*mix(.75,1.,sd),reb=li*max(mu,0.)*.11*(1.15-nu)*ao*mix(vec3(.16,.14,.11),a,.5)*2.2;
+c=(a*(li*nl*sd+cie+reb+vec3(1.,.93,.8)*lamp*9.*exp(-t/45.)))/3.14+li*sp_*nl*sd+am*hum*.04;}
+if(alt<=0.||agu>.01){if(alt<=0.)a=vec3(.3,.26,.18);vec3 w=agua(d,t,up,li,am,mu,sd,alt<=0.?a:a*.6,alt<=0.?-alt:10.+hon*4.);c=alt<=0.?w:mix(c,w,agu);}
+gl_FragColor=vec4(dst(tone(c*ex+ins),t,fa),1.);}`,
     }),
 );
+// El detalle del shader se elige al compilar: las calidades bajas no cargan con lo que no usan
+const ajustarDetalle = () => {
+  const q = calidad();
+  for (const m of tms) {
+    m.uniforms.arb.value = q.flora * 18;
+    if (m.defines.DETALLE == q.detalle) continue;
+    m.defines.DETALLE = q.detalle;
+    m.needsUpdate = true;
+  }
+};
 const M = N + 3,
   ix = [];
 for (let y = 0; y < M - 1; y++)
@@ -88,15 +339,21 @@ const got = (n, r) => {
   g.setAttribute('position', new T.BufferAttribute(r.pos, 3));
   g.setAttribute('normal', new T.BufferAttribute(r.nor, 3));
   g.setAttribute('col', new T.BufferAttribute(r.col, 4));
-  g.setAttribute('som', new T.BufferAttribute(r.som, 1));
+  g.setAttribute('aux', new T.BufferAttribute(r.aux, 4));
+  g.setAttribute('som', new T.BufferAttribute(r.som, 3));
   g.computeBoundingSphere();
   const tm = tms[n.b],
     m = new T.Mesh(g, tm);
   m.matrixAutoUpdate = true;
   m.visible = false;
-  const o = V(...n.c.toArray().map(v => ((v % 1024) + 1024) % 1024));
+  const o = V(...n.c.toArray().map(v => ((v % 1024) + 1024) % 1024)),
+    z = origenRuido(n.c),
+    u = tm.uniforms;
   m.onBeforeRender = () => {
-    tm.uniforms.off.value.copy(o);
+    u.off.value.copy(o);
+    u.ea.value.copy(EJES[n.f >> 1][0]);
+    u.eb.value.copy(EJES[n.f >> 1][1]);
+    for (let i = 0; i < z.length; i++) u.rz.value[i].copy(z[i]);
     tm.uniformsNeedUpdate = true;
   };
   if (n.mesh) {
@@ -114,7 +371,7 @@ try {
         JSON.stringify(MUNDOS) +
         ',{setHoyos,setB,build}=(' +
         crearRelieve +
-        ')(BD);onmessage=e=>{const[d,f,l,i,j,c,b,h]=e.data;setHoyos(b,h);setB(b);const r=build(f,l,i,j,c);postMessage([d,r],[r.pos.buffer,r.nor.buffer,r.col.buffer,r.som.buffer])}',
+        ')(BD);onmessage=e=>{const[d,f,l,i,j,c,b,h]=e.data;setHoyos(b,h);setB(b);const r=build(f,l,i,j,c);postMessage([d,r],[r.pos.buffer,r.nor.buffer,r.col.buffer,r.aux.buffer,r.som.buffer])}',
     ]),
   );
   for (let i = 0; i < Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 1)); i++) {
@@ -197,7 +454,7 @@ const visit = (n, hz) => {
     return;
   }
   const hid = dist > hz;
-  if (!hid && n.l < 18 && dist < n.size * 1.5) {
+  if (!hid && n.l < 18 && dist < n.size * (n.l < 4 ? 3 : 1.5)) {
     if (!n.kids) {
       const q = n.l + 1,
         a = n.i * 2,
@@ -225,6 +482,7 @@ const visit = (n, hz) => {
 };
 const terrain = () => {
   tick++;
+  ajustarDetalle();
   for (const n of shown) n.mesh && (n.mesh.visible = false);
   want = [];
   shown = [];
